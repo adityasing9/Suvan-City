@@ -1,0 +1,670 @@
+'use client';
+
+import { motion } from 'motion/react';
+import { Car, Check, Compass, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { MISSIONS } from '@/lib/game/missions';
+import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
+import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
+import { ROAD_X, ROAD_Z } from '@/lib/game/world';
+
+interface MissionDrawerProps {
+  hud: HudSnapshot;
+  onClose: () => void;
+  onStartMission: (id: MissionId) => void;
+  onCancelMission: () => void;
+  onFastTravel: (district: DistrictId) => void;
+}
+
+const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
+  { id: 'grove', name: 'Grove Cul-de-Sac', vibe: 'Safe House, Indian Tractor & Riya' },
+  { id: 'downtown', name: 'Downtown Suvan', vibe: 'Skyscrapers, Plaza & Camila' },
+  { id: 'beach', name: 'Santa Playa Beach', vibe: 'Sunset Pier & Maverick Helipad' },
+  { id: 'hills', name: 'Suvan Hills', vibe: 'Suvan City Sign & Ananya' },
+];
+
+// Map world coordinates (-235..195, -205..185) into SVG viewBox (0..400, 0..340)
+function mapX(wx: number): number {
+  return ((wx + 235) / 430) * 400;
+}
+function mapY(wz: number): number {
+  return ((wz + 205) / 390) * 340;
+}
+
+export function MissionDrawer({
+  hud,
+  onClose,
+  onStartMission,
+  onCancelMission,
+  onFastTravel,
+}: MissionDrawerProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/78 p-4 sm:p-6"
+    >
+      <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-lg bg-[#15110e] border border-stone-700/80 p-5 sm:p-7 text-stone-100 shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-stone-800 pb-4">
+          <div>
+            <h2 className="font-display text-3xl font-extrabold tracking-wide text-amber-400 uppercase">
+              Suvan City Tactical Map &amp; Missions
+            </h2>
+            <p className="mt-1 text-sm text-stone-400 tabular-nums">
+              Cash ${hud.cash.toLocaleString()} · Respect {hud.respect} · Stashes {hud.stashesFound}/
+              {hud.totalStashes} · Best Stunt {hud.bestStuntMeters}m
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-2 text-stone-400 hover:bg-stone-800 hover:text-stone-100 cursor-pointer"
+            aria-label="Close missions panel"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* 2-Column Split: Tactical City Map (Left) + Mission List (Right) */}
+        <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: Live Interactive Suvan City Map + Fast Travel */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="rounded-md border border-stone-800 bg-[#1a2219] p-3">
+              <div className="flex items-center justify-between text-xs text-stone-400 mb-2">
+                <span className="font-semibold text-stone-200">City Map (Click a Mission Beacon)</span>
+                <span className="font-mono tabular-nums">
+                  X:{hud.playerX} Z:{hud.playerZ}
+                </span>
+              </div>
+
+              <svg
+                viewBox="0 0 400 340"
+                className="w-full h-auto rounded border border-stone-800 bg-[#2d382a]"
+                role="img"
+                aria-label="Suvan City tactical map"
+              >
+                {/* Pacific Ocean */}
+                <rect x="0" y="0" width={mapX(-154)} height="340" fill="#174c66" />
+                {/* Santa Playa Sandy Coast */}
+                <rect
+                  x={mapX(-156)}
+                  y="0"
+                  width={mapX(-128) - mapX(-156)}
+                  height="340"
+                  fill="#b5945d"
+                />
+                {/* Vinewood Northern Ridge */}
+                <rect x={mapX(-130)} y="0" width="320" height={mapY(-145)} fill="#6a5842" opacity="0.65" />
+
+                {/* Road Grid */}
+                {ROAD_X.map((rx) => (
+                  <line
+                    key={`rx-${rx}`}
+                    x1={mapX(rx)}
+                    y1={mapY(-132)}
+                    x2={mapX(rx)}
+                    y2={mapY(132)}
+                    stroke="#63615f"
+                    strokeWidth="6"
+                  />
+                ))}
+                {ROAD_Z.map((rz) => (
+                  <line
+                    key={`rz-${rz}`}
+                    x1={mapX(-132)}
+                    y1={mapY(rz)}
+                    x2={mapX(144)}
+                    y2={mapY(rz)}
+                    stroke="#63615f"
+                    strokeWidth="6"
+                  />
+                ))}
+
+                {/* Grove Cul-de-Sac Circle & Pier */}
+                <circle cx={mapX(146)} cy={mapY(120)} r="14" fill="#63615f" />
+                <circle cx={mapX(146)} cy={mapY(120)} r="5" fill="#4f6d3a" />
+                <rect
+                  x={mapX(-224)}
+                  y={mapY(11)}
+                  width={mapX(-140) - mapX(-224)}
+                  height="10"
+                  fill="#8c6239"
+                />
+
+                {/* District Labels */}
+                <text x={mapX(-10)} y={mapY(-172)} fill="#fef3c7" fontSize="10" fontWeight="700" textAnchor="middle">
+                  VINEWOOD HILLS
+                </text>
+                <text x={mapX(0)} y={mapY(-4)} fill="#e7e5e4" fontSize="10" fontWeight="700" textAnchor="middle">
+                  DOWNTOWN
+                </text>
+                <text x={mapX(132)} y={mapY(152)} fill="#86efac" fontSize="10" fontWeight="700" textAnchor="middle">
+                  GROVE
+                </text>
+                <text x={mapX(-182)} y={mapY(-12)} fill="#bae6fd" fontSize="10" fontWeight="700" textAnchor="middle">
+                  SANTA PLAYA
+                </text>
+
+                {/* Pay 'n' Spray Markers */}
+                {[
+                  { x: 95, z: 96 },
+                  { x: -65, z: 16 },
+                ].map((sp, i) => (
+                  <rect
+                    key={`sp-${i}`}
+                    x={mapX(sp.x) - 5}
+                    y={mapY(sp.z) - 5}
+                    width="10"
+                    height="10"
+                    fill="#2dd4bf"
+                    stroke="#0f172a"
+                    strokeWidth="1.5"
+                  />
+                ))}
+
+                {/* Helipad Marker */}
+                <g transform={`translate(${mapX(-144)}, ${mapY(72)})`}>
+                  <circle r="7.5" fill="#0284c7" stroke="#f8fafc" strokeWidth="1.4" />
+                  <text y="3" fill="#ffffff" fontSize="9" fontWeight="800" textAnchor="middle">
+                    H
+                  </text>
+                </g>
+
+                {/* Clickable Mission Beacons */}
+                {MISSIONS.map((m) => {
+                  const hex = `#${m.markerColor.toString(16).padStart(6, '0')}`;
+                  const mx = mapX(m.startPos.x);
+                  const my = mapY(m.startPos.z);
+                  return (
+                    <g
+                      key={m.id}
+                      onClick={() => {
+                        onStartMission(m.id);
+                        onClose();
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <title>{`Start ${m.title}`}</title>
+                      <circle cx={mx} cy={my} r="7" fill={hex} stroke="#111827" strokeWidth="2" />
+                    </g>
+                  );
+                })}
+
+                {/* Girlfriend Heart Markers */}
+                {GIRLFRIENDS.map((gf) => (
+                  <g key={gf.id}>
+                    <title>{`${gf.name} — ${gf.district}`}</title>
+                    <circle
+                      cx={mapX(gf.homePos.x)}
+                      cy={mapY(gf.homePos.z)}
+                      r="6"
+                      fill="#f43f5e"
+                      stroke="#fff1f2"
+                      strokeWidth="1.8"
+                    />
+                  </g>
+                ))}
+
+                {/* Live Player Marker */}
+                <circle
+                  cx={mapX(hud.playerX)}
+                  cy={mapY(hud.playerZ)}
+                  r="6"
+                  fill="#ffffff"
+                  stroke="#18181b"
+                  strokeWidth="2.4"
+                />
+              </svg>
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] text-stone-400">
+                <span>White: You</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-rose-400">Pink: Girlfriends</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-teal-300">Square: Pay &apos;n&apos; Spray</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-sky-300">H: Helipad</span>
+              </div>
+            </div>
+
+            {/* Fast Travel Districts */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
+                Fast Travel
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {DISTRICTS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      onFastTravel(d.id);
+                      onClose();
+                    }}
+                    className="flex items-center justify-between rounded-md border border-stone-800 bg-[#1c1612] px-3 py-2.5 text-left hover:border-amber-500/60 hover:bg-[#241c16] transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="font-semibold text-xs text-stone-100 truncate">{d.name}</div>
+                      <div className="text-[11px] text-stone-400 truncate">{d.vibe}</div>
+                    </div>
+                    <Compass className="h-4 w-4 text-amber-400 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: All 7 Missions */}
+          <div className="lg:col-span-7 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
+                Street &amp; Aerial Missions ({hud.completedMissions.length}/{MISSIONS.length} Completed)
+              </h3>
+              {hud.activeMission && (
+                <button
+                  type="button"
+                  onClick={onCancelMission}
+                  className="text-xs font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
+                >
+                  Cancel Active Mission
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              {MISSIONS.map((m) => {
+                const completed = hud.completedMissions.includes(m.id);
+                const isActive = hud.activeMission?.id === m.id;
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border p-3.5 ${
+                      isActive
+                        ? 'border-amber-500/70 bg-amber-950/25'
+                        : 'border-stone-800 bg-[#1c1612]'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-display text-xl font-bold tracking-wide text-stone-100">
+                          {m.title}
+                        </span>
+                        {completed && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                            <Check className="h-3.5 w-3.5" />
+                            Done
+                          </span>
+                        )}
+                        {isActive && (
+                          <span className="text-xs font-semibold text-amber-400">Active</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-stone-300 leading-relaxed">{m.summary}</p>
+                      <div className="flex items-center gap-2 text-xs text-stone-400 tabular-nums">
+                        <span>Contact: {m.giver}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-emerald-400 font-mono">
+                          +${m.rewardCash.toLocaleString()}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-amber-300">+{m.rewardRespect} Respect</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onStartMission(m.id);
+                        onClose();
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded bg-amber-500 px-4 py-2 text-xs font-bold tracking-wider text-stone-950 uppercase hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      <span>{isActive ? 'Restart' : completed ? 'Replay' : 'Start'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+interface PauseModalProps {
+  hud: HudSnapshot;
+  onResume: () => void;
+  onSetTime: (tod: TimeOfDay) => void;
+  onToggleMute: () => void;
+  onSetMusicVolume: (pct: number) => void;
+  onSetVehicleVolume: (pct: number) => void;
+  onRespawn: () => void;
+  onOpenMissions: () => void;
+}
+
+export function PauseModal({
+  hud,
+  onResume,
+  onSetTime,
+  onToggleMute,
+  onSetMusicVolume,
+  onSetVehicleVolume,
+  onRespawn,
+  onOpenMissions,
+}: PauseModalProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-4"
+    >
+      <div className="w-full max-w-md rounded-lg bg-[#15110e] border border-stone-700/80 p-6 text-stone-100 shadow-2xl space-y-5">
+        <div className="border-b border-stone-800 pb-3">
+          <h2 className="font-display text-3xl font-extrabold tracking-wide text-amber-400 uppercase">
+            Paused
+          </h2>
+          <p className="text-xs text-stone-400 mt-0.5 tabular-nums">
+            {hud.districtName} · ${hud.cash.toLocaleString()} · Respect {hud.respect}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
+            Time of Day
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 rounded-md bg-stone-900 p-1">
+            {(['sunset', 'noon', 'night'] as TimeOfDay[]).map((tod) => (
+              <button
+                key={tod}
+                type="button"
+                onClick={() => onSetTime(tod)}
+                className={`rounded py-1.5 text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                  hud.timeOfDay === tod
+                    ? 'bg-amber-500 text-stone-950'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                {tod}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2.5 rounded-md bg-[#1c1612] border border-stone-800 p-3.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
+              Sound Mixer
+            </span>
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                hud.muted
+                  ? 'bg-rose-600 text-white hover:bg-rose-500'
+                  : 'bg-stone-800 text-stone-300 hover:bg-stone-700 hover:text-white'
+              }`}
+            >
+              {hud.muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+              <span>{hud.muted ? 'Muted' : 'Mute All'}</span>
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <Music className="h-3.5 w-3.5 shrink-0" />
+                <span>Music (Radio)</span>
+              </span>
+              <span className="font-mono tabular-nums text-stone-300">
+                {hud.muted ? '0%' : `${hud.musicVolume}%`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={hud.musicVolume}
+              onChange={(e) => onSetMusicVolume(Number(e.target.value))}
+              aria-label="Music volume"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-stone-800 accent-emerald-400"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 text-amber-300">
+                <Car className="h-3.5 w-3.5 shrink-0" />
+                <span>Vehicle Sound</span>
+              </span>
+              <span className="font-mono tabular-nums text-stone-300">
+                {hud.muted ? '0%' : `${hud.vehicleVolume}%`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={hud.vehicleVolume}
+              onChange={(e) => onSetVehicleVolume(Number(e.target.value))}
+              aria-label="Vehicle sound volume"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-stone-800 accent-amber-400"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-md bg-[#1c1612] border border-stone-800 p-3.5 text-xs text-stone-300 space-y-1.5">
+          <div className="font-semibold text-stone-100 mb-1">Controls</div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Move / Drive / Fly</span>
+            <span className="font-mono">WASD / Arrows</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Enter Tractor, Car, Bike or Chopper</span>
+            <span className="font-mono">F</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Date Nearby Girlfriend</span>
+            <span className="font-mono">E</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Switch Protagonist / Special Ability</span>
+            <span className="font-mono">V / Q</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Arsenal (Fists · 9mm · SMG · Shot · Rifle · RPG)</span>
+            <span className="font-mono">1-6 / Click or J</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Drift / Jump / Heli Ascend</span>
+            <span className="font-mono">Space</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Nitro / Sprint / Heli Descend</span>
+            <span className="font-mono">Shift</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">SuvanPhone / Map / Cheats</span>
+            <span className="font-mono">/ · Tab · `</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Camera Angles / Zoom</span>
+            <span className="font-mono">C / Scroll</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Rearview / Free-Look</span>
+            <span className="font-mono">R-Click or Alt / [</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Lowrider Hydraulics / Radio</span>
+            <span className="font-mono">X / R</span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onResume}
+            className="w-full rounded bg-amber-500 py-2.5 font-display text-lg font-bold tracking-wider text-stone-950 uppercase hover:bg-amber-400 transition-colors cursor-pointer"
+          >
+            Resume
+          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onOpenMissions}
+              className="rounded border border-stone-700 bg-stone-900 py-2 text-xs font-semibold text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer"
+            >
+              Map &amp; Missions
+            </button>
+            <button
+              type="button"
+              onClick={onRespawn}
+              className="rounded border border-stone-700 bg-stone-900 py-2 text-xs font-semibold text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer"
+            >
+              Return to Grove
+            </button>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+interface EndStateOverlayProps {
+  kind: 'wasted' | 'busted';
+  onRespawn: () => void;
+}
+
+export function EndStateOverlay({ kind, onRespawn }: EndStateOverlayProps) {
+  const isBusted = kind === 'busted';
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-black/80 p-6 text-center"
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.25 }}
+        className="space-y-4 max-w-md"
+      >
+        <h2
+          className={`font-display text-6xl sm:text-7xl font-extrabold tracking-widest uppercase drop-shadow-[0_6px_16px_rgba(0,0,0,0.9)] ${
+            isBusted ? 'text-amber-400' : 'text-rose-500'
+          }`}
+        >
+          {isBusted ? 'BUSTED' : 'WASTED'}
+        </h2>
+        <p className="text-sm sm:text-base text-stone-200">
+          {isBusted
+            ? 'The LSPD boxed you in. Paid $250 bail — your Sabre GT is waiting back at Grove.'
+            : 'Wrecked out on the streets. Paid $200 hospital fee — recover back at Grove Safe House.'}
+        </p>
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={onRespawn}
+            className="inline-flex items-center gap-2 rounded bg-amber-500 px-6 py-3 font-display text-lg font-bold tracking-wider text-stone-950 uppercase hover:bg-amber-400 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>Respawn at Grove</span>
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+interface CheatPadModalProps {
+  neverWanted: boolean;
+  onClose: () => void;
+  onActivateCheat: (code: string) => void;
+}
+
+export function CheatPadModal({
+  neverWanted,
+  onClose,
+  onActivateCheat,
+}: CheatPadModalProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/78 p-4"
+    >
+      <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-lg bg-[#15110e] border border-emerald-700/60 p-5 sm:p-6 text-stone-100 shadow-2xl space-y-4">
+        <div className="flex items-start justify-between gap-4 border-b border-stone-800 pb-3.5">
+          <div>
+            <div className="flex items-center gap-2 text-emerald-400">
+              <Terminal className="h-5 w-5" />
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide uppercase">
+                Suvan City Cheat Codes
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-stone-400">
+              Click any cheat below or type the code directly on your keyboard anytime while playing.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1.5 text-stone-400 hover:bg-stone-800 hover:text-stone-100 cursor-pointer"
+            aria-label="Close cheat codes"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {CHEAT_CODES.map((ch) => {
+            const isNeverWantedOn = ch.code === 'AEZAKMI' && neverWanted;
+            return (
+              <div
+                key={ch.code}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border border-stone-800 bg-[#1c1612] p-3"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-stone-900 border border-emerald-600/50 px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-emerald-400">
+                      {ch.code}
+                    </span>
+                    <span className="text-sm font-semibold text-stone-100 truncate">
+                      {ch.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-stone-400">{ch.description}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onActivateCheat(ch.code);
+                    onClose();
+                  }}
+                  className={`rounded px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    isNeverWantedOn
+                      ? 'bg-emerald-600 text-stone-950 hover:bg-emerald-500'
+                      : 'bg-amber-500 text-stone-950 hover:bg-amber-400'
+                  }`}
+                >
+                  {isNeverWantedOn ? 'Turn Off' : 'Activate'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
