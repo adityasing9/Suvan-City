@@ -93,7 +93,7 @@ export const NORTHWOOD_ROAD_X = [-40, 40, 120];
 export const NORTHWOOD_ROAD_Z = [-440, -360, -280];
 export const ROAD_WIDTH = 16;
 export const PLAYABLE_MIN_X = -195;
-export const PLAYABLE_MAX_X = 465;
+export const PLAYABLE_MAX_X = 548;
 export const PLAYABLE_MIN_Z = -465;
 export const PLAYABLE_MAX_Z = 445;
 
@@ -125,22 +125,24 @@ export function groundHeightAt(x: number, z: number): number {
     h -= Math.max(0, edge) * 2.1;
   }
 
-  // Vinewood Hills ridge between z = -148 and z = -268 (wide symmetrical canyon pass along x = 40)
-  if (z < -148 && z > -268 && Math.abs(x - 40) > 36) {
+  // Vinewood Hills ridge between z = -148 and z = -268 (carved flat for x = 40 Highway Pass AND x = 156 Railway Pass)
+  if (z < -148 && z > -268 && Math.abs(x - 40) > 36 && Math.abs(x - 156) > 18) {
     const mid = 1 - Math.abs(z + 208) / 60;
     const tz = Math.max(0, Math.min(1, mid * 1.4));
-    const tx = Math.min(1, (Math.abs(x - 40) - 36) / 28);
+    const txRoad = Math.min(1, (Math.abs(x - 40) - 36) / 28);
+    const txRail = Math.min(1, (Math.abs(x - 156) - 18) / 14);
+    const tx = Math.min(txRoad, txRail);
     const ridge = Math.sin(x * 0.025) * 4.5 + Math.cos(x * 0.011 + 0.8) * 5.5;
     h += tz * tz * tx * (20 + ridge);
   }
 
-  // Far northern & southern foothills beyond Northwood and Southport
+  // Far northern, eastern & southern foothills beyond Northwood, Airport and Southport
   if (z < -465) {
     const tz = Math.min(1, (-465 - z) / 75);
     h += tz * tz * (18 + Math.sin(x * 0.025) * 4);
   }
-  if (x > 465) {
-    const tx = Math.min(1, (x - 465) / 75);
+  if (x > 548) {
+    const tx = Math.min(1, (x - 548) / 75);
     h += tx * tx * (18 + Math.sin(z * 0.03) * 4);
   }
   if (z > 445) {
@@ -172,7 +174,7 @@ export function isOnPavedRoad(x: number, z: number): boolean {
     if (VENTURAS_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
     if (VENTURAS_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
   }
-  if (x >= 448 && x <= 464 && z >= -80 && z <= 80) return true;
+  if (x >= 448 && x <= 536 && z >= -130 && z <= 130) return true;
   // Southport Causeway & Harbor grid
   if (z >= 120 && z <= 260 && Math.abs(x + 40) <= halfW) return true;
   if (x >= -130 && x <= 50 && z >= 250 && z <= 430) {
@@ -189,6 +191,7 @@ export function isOnPavedRoad(x: number, z: number): boolean {
 }
 
 export function getDistrictAt(x: number, z: number): { id: DistrictId; name: string } {
+  if (x >= 448) return { id: 'airport', name: 'Suvan Intl Airport' };
   if (x >= 268) return { id: 'venturas', name: 'Venturas City' };
   if (x >= 175) return { id: 'highway', name: 'Inter-City Bridge' };
   if (z >= 250) return { id: 'southport', name: 'Southport Harbor' };
@@ -283,10 +286,12 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       const edge = Math.min((wx + 96) / 8, (-56 - wx) / 8, (-140 - vz) / 14, (vz + 460) / 14, 1);
       vy -= Math.max(0, edge) * 2.1;
     }
-    if (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36) {
+    if (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36 && Math.abs(wx - 156) > 18) {
       const mid = 1 - Math.abs(vz + 208) / 60;
       const tz = Math.max(0, Math.min(1, mid * 1.4));
-      const tx = Math.min(1, (Math.abs(wx - 40) - 36) / 28);
+      const txRoad = Math.min(1, (Math.abs(wx - 40) - 36) / 28);
+      const txRail = Math.min(1, (Math.abs(wx - 156) - 18) / 14);
+      const tx = Math.min(txRoad, txRail);
       const ridge = Math.sin(wx * 0.025) * 4.5 + Math.cos(wx * 0.011 + 0.8) * 5.5;
       vy += tz * tz * tx * (20 + ridge);
     }
@@ -294,8 +299,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       const tz = Math.min(1, (-465 - vz) / 75);
       vy += tz * tz * (18 + Math.sin(wx * 0.025) * 4);
     }
-    if (wx > 465) {
-      const tx = Math.min(1, (wx - 465) / 75);
+    if (wx > 548) {
+      const tx = Math.min(1, (wx - 548) / 75);
       vy += tx * tx * (18 + Math.sin(vz * 0.03) * 4);
     }
     if (vz > 445) {
@@ -313,8 +318,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     ) {
       tmpColor.copy(cSand);
     } else if (
-      (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36) ||
-      wx > 462 ||
+      (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36 && Math.abs(wx - 156) > 18) ||
+      wx > 545 ||
       vz > 442 ||
       vz < -462
     ) {
@@ -903,8 +908,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   }
 
   // Extra Grove Cul-de-Sac houses framing the iconic turnaround circle
-  addBungalow(166, 102, -Math.PI * 0.72, true);
-  addBungalow(168, 138, -Math.PI * 0.28, true);
+  addBungalow(170, 102, -Math.PI * 0.72, true);
+  addBungalow(171, 138, -Math.PI * 0.28, true);
   addBungalow(146, 150, Math.PI, true);
 
   // 3B. INTER-CITY SUSPENSION BRIDGE & FLOWING EASTPORT RIVER (z = -460..440)
@@ -1061,42 +1066,154 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   marinaDock.receiveShadow = true;
   root.add(marinaDock);
 
-  // Venturas East Airstrip Runway (x = 456, z = -75..75)
-  const runwayMesh = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(14, 160)),
-    track(new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.88 }))
+  // 3E-AIRPORT. SUVAN INTERNATIONAL AIRPORT (East of Venturas: x = 448..536, z = -128..128)
+  const airportTarmacMat = track(
+    new THREE.MeshStandardMaterial({ color: '#27292e', roughness: 0.86, metalness: 0.05 })
   );
+  const airportApron = new THREE.Mesh(track(new THREE.PlaneGeometry(88, 256)), airportTarmacMat);
+  airportApron.rotation.x = -Math.PI / 2;
+  airportApron.position.set(492, 0.035, 0);
+  airportApron.receiveShadow = true;
+  root.add(airportApron);
+
+  // Main Runway (24m wide x 230m long at x = 510, z = 0)
+  const runwayMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(24, 230)), airportTarmacMat);
   runwayMesh.rotation.x = -Math.PI / 2;
-  runwayMesh.position.set(456, 0.04, 0);
+  runwayMesh.position.set(510, 0.05, 0);
   runwayMesh.receiveShadow = true;
   root.add(runwayMesh);
 
-  // 3F. INTER-CITY RAILWAY TRACK (x = 158, z = -440..420) & ELEVATED SKY METRO MONORAIL (y = 14.2, z = -40)
+  const stripeMat = track(new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
+  const dashGeo = track(new THREE.PlaneGeometry(0.9, 8));
+  dashGeo.rotateX(-Math.PI / 2);
+  for (let rz = -96; rz <= 96; rz += 16) {
+    const dash = new THREE.Mesh(dashGeo, stripeMat);
+    dash.position.set(510, 0.065, rz);
+    root.add(dash);
+  }
+  const threshGeo = track(new THREE.PlaneGeometry(18, 2.2));
+  threshGeo.rotateX(-Math.PI / 2);
+  [-110, 110].forEach((tz) => {
+    const th = new THREE.Mesh(threshGeo, stripeMat);
+    th.position.set(510, 0.065, tz);
+    root.add(th);
+  });
+
+  // Runway Edge Lights (amber sides + green thresholds)
+  const edgeLightMat = track(
+    new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 1.8 })
+  );
+  const threshLightMat = track(
+    new THREE.MeshStandardMaterial({ color: '#bbf7d0', emissive: '#22c55e', emissiveIntensity: 2.0 })
+  );
+  const rLightGeo = track(new THREE.SphereGeometry(0.28, 6, 6));
+  for (let rz = -108; rz <= 108; rz += 18) {
+    [497.5, 522.5].forEach((rx) => {
+      const l = new THREE.Mesh(rLightGeo, Math.abs(rz) === 108 ? threshLightMat : edgeLightMat);
+      l.position.set(rx, 0.25, rz);
+      root.add(l);
+    });
+  }
+
+  // Airport Terminal Concourse (x = 468, z = -32)
+  const termMat = track(new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.42, metalness: 0.25 }));
+  const termGlassMat = track(new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.7 }));
+  const terminal = new THREE.Mesh(track(new THREE.BoxGeometry(18, 10, 44)), termMat);
+  terminal.position.set(466, 5, -32);
+  terminal.castShadow = true;
+  root.add(terminal);
+  const termGlass = new THREE.Mesh(track(new THREE.BoxGeometry(18.4, 5.5, 38)), termGlassMat);
+  termGlass.position.set(466, 5.2, -32);
+  root.add(termGlass);
+  colliders.push({ minX: 457, maxX: 475, minZ: -54, maxZ: -10, maxY: 10 });
+
+  // ATC Control Tower (x = 468, z = 14)
+  const atcShaft = new THREE.Mesh(track(new THREE.CylinderGeometry(2.4, 3.2, 26, 10)), termMat);
+  atcShaft.position.set(468, 13, 14);
+  atcShaft.castShadow = true;
+  root.add(atcShaft);
+  const atcCab = new THREE.Mesh(track(new THREE.CylinderGeometry(5.2, 3.6, 4.2, 10)), termGlassMat);
+  atcCab.position.set(468, 27.5, 14);
+  root.add(atcCab);
+  const atcRoof = new THREE.Mesh(track(new THREE.ConeGeometry(5.6, 2.2, 10)), roofMat);
+  atcRoof.position.set(468, 30.6, 14);
+  root.add(atcRoof);
+  colliders.push({ minX: 464.5, maxX: 471.5, minZ: 10.5, maxZ: 17.5, maxY: 30 });
+
+  // 2 Aircraft Hangars (x = 468, z = 56 & z = 92)
+  const hangarMat = track(new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.65, metalness: 0.45 }));
+  [56, 94].forEach((hz) => {
+    const hangar = new THREE.Mesh(track(new THREE.BoxGeometry(22, 11, 24)), hangarMat);
+    hangar.position.set(468, 5.5, hz);
+    hangar.castShadow = true;
+    root.add(hangar);
+    colliders.push({ minX: 457, maxX: 479, minZ: hz - 12, maxZ: hz + 12, maxY: 11 });
+  });
+
+  // 3F. CLEAR INTER-CITY RAILWAY TRACK (x = 156, z = -440..420) & SOUTH BAY RAILWAY BRIDGE
   const railBed = new THREE.Mesh(
-    track(new THREE.BoxGeometry(4.6, 0.22, 860)),
+    track(new THREE.BoxGeometry(5.2, 0.24, 860)),
     track(new THREE.MeshStandardMaterial({ color: '#44403c', roughness: 0.92 }))
   );
-  railBed.position.set(158, 0.08, -10);
+  railBed.position.set(156, 0.08, -10);
   root.add(railBed);
-  const steelRailGeo = track(new THREE.BoxGeometry(0.18, 0.18, 860));
-  [-1.2, 1.2].forEach((rxOff) => {
+  const steelRailGeo = track(new THREE.BoxGeometry(0.2, 0.2, 860));
+  [-1.25, 1.25].forEach((rxOff) => {
     const r = new THREE.Mesh(steelRailGeo, metalTrimMat);
-    r.position.set(158 + rxOff, 0.24, -10);
+    r.position.set(156 + rxOff, 0.26, -10);
     root.add(r);
   });
 
-  const metroBeam = new THREE.Mesh(
-    track(new THREE.BoxGeometry(580, 1.1, 2.6)),
-    track(new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.6 }))
+  // Steel Railway Trestle Bridge across South Bay River (z = 166..252 at x = 156)
+  const railBridgeDeck = new THREE.Mesh(
+    track(new THREE.BoxGeometry(6.4, 0.55, 88)),
+    track(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.5, metalness: 0.65 }))
   );
-  metroBeam.position.set(150, 13.8, -40);
+  railBridgeDeck.position.set(156, -0.05, 209);
+  root.add(railBridgeDeck);
+  [-18, 0, 18].forEach((pzOff) => {
+    const pier = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 3.2, 2.0)), metalTrimMat);
+    pier.position.set(156, -1.5, 209 + pzOff);
+    root.add(pier);
+  });
+
+  // 3G. ELEVATED SKY METRO MONORAIL (y = 14.0, z = -40, x = -125..468) + PORTAL ARCHES & STATIONS
+  const metroBeam = new THREE.Mesh(
+    track(new THREE.BoxGeometry(595, 1.15, 2.8)),
+    track(new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.45, metalness: 0.65 }))
+  );
+  metroBeam.position.set(171, 13.8, -40);
   metroBeam.castShadow = true;
   root.add(metroBeam);
-  const metroPillarGeo = track(new THREE.CylinderGeometry(0.65, 0.85, 14, 8));
-  [-100, -20, 60, 140, 290, 380].forEach((mx) => {
-    const p = new THREE.Mesh(metroPillarGeo, warmStuccoMat);
-    p.position.set(mx, 6.8, -32);
-    root.add(p);
+
+  // Portal arches straddling the z = -40 boulevard cleanly (legs outside the 16m road!)
+  const metroLegGeo = track(new THREE.CylinderGeometry(0.55, 0.72, 14.2, 8));
+  const metroCrossGeo = track(new THREE.BoxGeometry(1.1, 0.9, 19.6));
+  [-100, -20, 60, 140, 185, 258, 320, 400, 456].forEach((mx) => {
+    [-49.5, -30.5].forEach((mz) => {
+      const leg = new THREE.Mesh(metroLegGeo, warmStuccoMat);
+      leg.position.set(mx, 6.9, mz);
+      root.add(leg);
+    });
+    const cross = new THREE.Mesh(metroCrossGeo, warmStuccoMat);
+    cross.position.set(mx, 13.4, -40);
+    root.add(cross);
+  });
+
+  // Elevated Metro Stations (Downtown x = 0 & Airport x = 456)
+  [0, 360, 456].forEach((sx) => {
+    const canopy = new THREE.Mesh(
+      track(new THREE.BoxGeometry(24, 0.45, 7.2)),
+      termGlassMat
+    );
+    canopy.position.set(sx, 17.6, -40);
+    root.add(canopy);
+    const plat = new THREE.Mesh(
+      track(new THREE.BoxGeometry(24, 0.4, 5.4)),
+      termMat
+    );
+    plat.position.set(sx, 13.9, -43.5);
+    root.add(plat);
   });
 
   const causewayDeck = new THREE.Mesh(track(new THREE.BoxGeometry(ROAD_WIDTH, 0.36, 142)), roadMatNS);

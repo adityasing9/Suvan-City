@@ -34,11 +34,12 @@ const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
   { id: 'venturas', name: 'Venturas City', vibe: 'East City · Casino Towers & Helipad' },
   { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
   { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Pass & Helipad' },
+  { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Runway, ATC Tower, Jets & Metro' },
 ];
 
-// Map world coordinates (-235..475, -470..450) into SVG viewBox (0..400, 0..380)
+// Map world coordinates (-235..555, -470..450) into SVG viewBox (0..400, 0..380)
 function mapX(wx: number): number {
-  return ((wx + 235) / 710) * 400;
+  return ((wx + 235) / 790) * 400;
 }
 function mapY(wz: number): number {
   return ((wz + 470) / 920) * 380;
@@ -265,6 +266,43 @@ export function MissionDrawer({
                   fill="#8c6239"
                 />
 
+                {/* Suvan Intl Airport Tarmac & Runway */}
+                <rect
+                  x={mapX(448)}
+                  y={mapY(-128)}
+                  width={mapX(536) - mapX(448)}
+                  height={mapY(128) - mapY(-128)}
+                  fill="#3f3f46"
+                />
+                <line
+                  x1={mapX(510)}
+                  y1={mapY(-115)}
+                  x2={mapX(510)}
+                  y2={mapY(115)}
+                  stroke="#fbbf24"
+                  strokeWidth="2.5"
+                  strokeDasharray="6 4"
+                />
+
+                {/* Inter-City Railway (x = 156) & Elevated Metro (z = -40) */}
+                <line
+                  x1={mapX(156)}
+                  y1={mapY(-440)}
+                  x2={mapX(156)}
+                  y2={mapY(420)}
+                  stroke="#d6d3d1"
+                  strokeWidth="2"
+                  strokeDasharray="4 3"
+                />
+                <line
+                  x1={mapX(-125)}
+                  y1={mapY(-40)}
+                  x2={mapX(468)}
+                  y2={mapY(-40)}
+                  stroke="#38bdf8"
+                  strokeWidth="2.2"
+                />
+
                 {/* District Labels */}
                 <text x={mapX(40)} y={mapY(-360)} fill="#e9d5ff" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   NORTHWOOD
@@ -274,6 +312,9 @@ export function MissionDrawer({
                 </text>
                 <text x={mapX(360)} y={mapY(-4)} fill="#fde68a" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   VENTURAS
+                </text>
+                <text x={mapX(495)} y={mapY(-136)} fill="#fbbf24" fontSize="8" fontWeight="700" textAnchor="middle">
+                  AIRPORT
                 </text>
                 <text x={mapX(-40)} y={mapY(340)} fill="#bae6fd" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   SOUTHPORT

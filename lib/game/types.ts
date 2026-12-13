@@ -20,7 +20,8 @@ export type DistrictId =
   | 'highway'
   | 'venturas'
   | 'southport'
-  | 'northwood';
+  | 'northwood'
+  | 'airport';
 
 export type CharacterId = 'marcus' | 'dante' | 'vince';
 

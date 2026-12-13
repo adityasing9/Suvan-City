@@ -553,6 +553,7 @@ export function SmartphoneOverlay({
               <div className="space-y-1.5">
                 {(
                   [
+                    { id: 'airport', name: 'Suvan Intl Airport', sub: 'Runway, ATC Tower, Jets & Metro' },
                     { id: 'venturas', name: 'Venturas City', sub: 'East City · Casino Towers & Helipad' },
                     { id: 'southport', name: 'Southport Harbor', sub: 'South City · Port Docks & Helipad' },
                     { id: 'northwood', name: 'Northwood Valley', sub: 'North City · Alpine Pass & Helipad' },

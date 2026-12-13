@@ -684,7 +684,7 @@ export class SanPalmaEngine {
 
     // Inter-City Freight Train & Elevated Sky Metro Monorail
     this.trainGroup = createTrainVisual(false);
-    this.trainGroup.position.set(158, 0.22, this.trainPosZ);
+    this.trainGroup.position.set(156, 0.24, this.trainPosZ);
     this.scene.add(this.trainGroup);
 
     this.metroGroup = createTrainVisual(true);
@@ -725,9 +725,12 @@ export class SanPalmaEngine {
     this.spawnVehicle('comet', 48, -368, Math.PI, 'parked', 0x0ea5e9);
     this.spawnVehicle('nrg500', 110, -354, -Math.PI * 0.5, 'parked', 0xf43f5e);
 
-    // Aeroplanes, Ocean/River Ships, Heavy Trucks & Bicycles
-    this.spawnVehicle('aeroplane', 456, -45, 0, 'parked', 0xf8fafc);
+    // Suvan Intl Airport Jets, Maverick & Airport Truck
+    this.spawnVehicle('aeroplane', 510, -88, 0, 'parked', 0xf8fafc);
+    this.spawnVehicle('aeroplane', 488, 22, Math.PI * 0.5, 'parked', 0x0284c7);
     this.spawnVehicle('aeroplane', -152, -100, 0, 'parked', 0xef4444);
+    this.spawnVehicle('maverick', 488, -82, Math.PI, 'parked', 0xf59e0b);
+    this.spawnVehicle('truck', 454, -20, 0, 'parked', 0xeab308);
     this.spawnVehicle('ship', -182, 138, Math.PI, 'parked', 0x0284c7);
     this.spawnVehicle('ship', -105, 209, Math.PI * 0.5, 'parked', 0x0f766e);
     this.spawnVehicle('ship', 221, -30, 0, 'parked', 0xe11d48);
@@ -2237,6 +2240,7 @@ export class SanPalmaEngine {
       venturas: { x: 360, z: 40, label: 'Venturas City' },
       southport: { x: -40, z: 340, label: 'Southport Harbor' },
       northwood: { x: 40, z: -360, label: 'Northwood Valley' },
+      airport: { x: 486, z: -20, label: 'Suvan Intl Airport' },
     };
     const dest = coords[district];
 
@@ -5578,6 +5582,28 @@ export class SanPalmaEngine {
       ctx.lineTo(wx(128), wz(rz));
       ctx.stroke();
     }
+    // Suvan Intl Airport Apron & Runway
+    ctx.fillStyle = '#3f3f46';
+    ctx.fillRect(wx(448), wz(-128), 88 * scale, 256 * scale);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wx(510), wz(-115));
+    ctx.lineTo(wx(510), wz(115));
+    ctx.stroke();
+    // Railway (x = 156) & Elevated Metro (z = -40)
+    ctx.strokeStyle = '#a8a29e';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(wx(156), wz(-440));
+    ctx.lineTo(wx(156), wz(420));
+    ctx.stroke();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(wx(-125), wz(-40));
+    ctx.lineTo(wx(468), wz(-40));
+    ctx.stroke();
 
     // Grove Cul-de-Sac & Pier
     ctx.fillStyle = '#5a5a58';
@@ -6281,10 +6307,10 @@ export class SanPalmaEngine {
     }
     if (this.metroGroup) {
       this.metroPosX += this.metroDir * 28 * dt;
-      if (this.metroPosX > 420) {
+      if (this.metroPosX > 458) {
         this.metroDir = -1;
         this.metroGroup.rotation.y = -Math.PI / 2;
-      } else if (this.metroPosX < -125) {
+      } else if (this.metroPosX < -120) {
         this.metroDir = 1;
         this.metroGroup.rotation.y = Math.PI / 2;
       }
