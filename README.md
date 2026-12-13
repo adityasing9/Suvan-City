@@ -1,188 +1,166 @@
-# Suvan City
+<div align="center">
 
-An open-world 3D action-sandbox game built with **Next.js 15**, **React 19**, **Three.js**, **Tailwind CSS v4**, and the **Web Audio API**. Explore 4 interconnected cities, 2 rural villages, an international airport, flowing rivers connected to the Pacific Ocean, a drivable freight train and elevated sky metro, 29 vehicles (including custom 3D `.glb` models) with unique real-life synthesized engine sounds, 5 playable protagonists, 8 missions, a 5-star police wanted system, swimming, paragliding, and a full in-game smartphone.
+# 🌆 SUVAN CITY
 
-**Live Production URL:** https://suvancity.vercel.app  
-**Repository:** https://github.com/adityasing9/Suvan-City
+**An Open-World 3D Action-Sandbox Game Built with Next.js 15, Three.js & Procedural Web Audio**
 
----
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-suvancity.vercel.app-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://suvancity.vercel.app)
+[![Next.js](https://img.shields.io/badge/Next.js-15.4.9-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2.1-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.187.0-049ef4?style=for-the-badge&logo=three.js&logoColor=white)](https://threejs.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.1.11-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-## Table of Contents
+Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **29 vehicles** (including custom `.glb` supercars, muscle cars, trucks & bus) with **unique real-life synthesized engine sounds**, **5 playable protagonists**, **8 missions**, **5-star police pursuits**, **swimming**, **paragliding**, and **SuvanPhone**.
 
-1. [Tech Stack](#tech-stack)
-2. [Playable Protagonists & Crew](#playable-protagonists--crew)
-3. [World Map, Cities, Villages & Landmarks](#world-map-cities-villages--landmarks)
-4. [Vehicles & Traffic AI (29 Types)](#vehicles--traffic-ai-29-types)
-5. [Crash Physics & Visuals](#crash-physics--visuals)
-6. [Procedural Audio Engine & Radio Stations](#procedural-audio-engine--radio-stations)
-7. [Weapons, Wanted Level & Missions](#weapons-wanted-level--missions)
-8. [Camera Modes, Weather & Time of Day](#camera-modes-weather--time-of-day)
-9. [HUD, SuvanPhone, Tactical Map & Cheat Codes](#hud-suvanphone-tactical-map--cheat-codes)
-10. [Train, Sky Metro, Swimming & Paragliding](#train-sky-metro-swimming--paragliding)
-11. [Save System & Persistence](#save-system--persistence)
-12. [Project Architecture & File Map](#project-architecture--file-map)
-13. [Controls](#controls)
-14. [Run Locally & Deploy](#run-locally--deploy)
+[Play Live](https://suvancity.vercel.app) · [World Map](#-world-map--regions) · [Vehicles](#-vehicles--traffic-ai-29-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Controls](#-controls) · [Run Locally](#-run-locally)
+
+</div>
 
 ---
 
-## Tech Stack
+## ✨ Highlights
 
-- **Framework:** Next.js `15.4.9` (App Router) & React `19.2.1`
-- **3D Rendering:** Three.js `0.187.0` (`WebGLRenderer`, procedural geometry + `GLTFLoader` for `.glb` vehicles, characters, and cat companion, dynamic Sunset/Noon/Night lighting, rain particles, headlights, and shadow mapping)
-- **Styling & UI:** Tailwind CSS `4.1.11`, Lucide React icons, Motion (`motion/react`)
-- **Audio:** Zero-asset procedural **Web Audio API** synthesizer (`SoundEngine` in `lib/game/audio.ts`)
-- **Persistence:** Browser `localStorage` (`san_palma_save_v1` in `lib/game/storage.ts`)
-
----
-
-## Playable Protagonists & Crew
-
-Switch between **5 protagonists** anytime with **`V`** (or via the bottom-right Crew Switcher):
-
-1. **Marcus** — Driving Focus special ability; Grove Cul-de-Sac crew leader
-2. **Dante** — Tactical / combat specialist
-3. **Vince** — Heavy muscle & street brawler
-4. **Lucia** — Custom 3D `.glb` character model (`public/models/lucia.glb`) with full animated body movement
-5. **Elena** — Custom 3D `.glb` character model (`public/models/elena.glb`) with full animated body movement
-
-Also includes 3 interactive city friends (**Riya**, **Camila**, **Ananya**) with scenic meetups, carry/dance animations, and affinity progression (`E` / `B`).
+| Feature | Details |
+|---|---|
+| 🌍 **Multi-City Open World** | **Suvan City (Capital)**, **Venturas City**, **Southport Harbor**, **Northwood Valley & Himalayas**, **Suvan Desert**, **Suvan International Airport**, plus **Paleto Creek** & **East Valley** villages |
+| 🚗 **29 Unique Vehicles** | Custom 3D `.glb` supercars, muscle cars, Dakar truck & articulated bus alongside bikes, cycles, ships, jets, helicopters, freight train, and sky metro |
+| 🔊 **29 Real-Life Engine Sounds** | Zero-asset **Web Audio API** synthesizer with per-vehicle waveforms, 1–7 gear shifts, supercharger/turbo whine, diesel chug, and tractor gunshot audio |
+| 🚦 **GTA-Style Living Traffic** | Vehicles cruise right-hand lanes across all cities and honk + brake to a full stop when you step in front so you can press `F` to enter |
+| 💥 **Crash & Health HUD** | Bold **`CRASH!`** / **`HEAVY CRASH!`** alerts with impact MPH, sparks, camera shake, enlarged `300×180` radar minimap, and color-coded **Character HP** & **Vehicle HP** bars |
+| 📱 **SuvanPhone & Cheats** | In-game smartphone for Mechanic delivery, Ammu-Nation, Quick Heist, Weather/Time, and Inter-City Transit — plus 9 classic cheat codes |
 
 ---
 
-## World Map, Cities, Villages & Landmarks
+## 🎭 Playable Protagonists & Crew
 
-Suvan City spans an interconnected open world (`-235..555` X and `-470..450` Z):
+Switch between **5 protagonists** anytime with **`V`** or the bottom-right Crew Switcher:
 
-1. **Suvan City (Capital City)** *(Center)* — Capital City Hall & Golden Dome, **Suvan Capital General Hospital** (`x = -68, z = -56`, press `E` for free full heal), **Suvan Central Park** (`x = -80, z = 80`), walk-up **Shops** (**Burger Shot**, **24/7 SuperMart**, **Ammu-Nation**, **Suvan Roast Cafe**), Pacific Bank, Grove Cul-de-Sac, and Santa Playa Beach & Marina.
-2. **Venturas City** *(East)* — Connected via the **Inter-City Suspension Bridge** (`z = 40`) over the **Eastport River**, featuring high-rise towers, helipad, and strip avenues.
-3. **Southport Harbor** *(South)* — Connected via the **Southport Causeway** (`x = -40`) over the **South Bay River** (connected directly to the Pacific Ocean), featuring docks, cargo yards, and harbor cruisers.
-4. **Northwood Valley & Himalayas** *(North)* — Connected via the **Mountain Pass Highway** (`x = 40`), featuring dense pine forests, snow-capped **Himalayan Peaks**, and **Cascading Waterfalls** feeding the river network.
-5. **Suvan Desert** *(Southeast)* — Golden sand dunes, saguaro cacti, desert oasis pond, and roaming camels.
-6. **Suvan International Airport** *(Far East)* — Lit `230m` runway, terminal, `30m` ATC tower, hangars, and parked Pacific Prop Jets & Maverick helicopters.
-7. **Villages** — **Paleto Creek Village** *(Northwest)* and **East Valley Village** *(Southeast)* with rural cottages, pastures, and cows.
-8. **Live 3D Wildlife & Pedestrians** — Deer in forests, cows in villages, camels in the desert, dogs in parks, seagulls over the coast/waterfalls, a cat companion model (`public/models/cat.glb`), and **48 scaled pedestrians** (`1.3x` character scale) strolling sidewalks across all 4 cities.
+| Character | Model | Role & Highlights |
+|---|---|---|
+| **Marcus** | Stylized 3D | Grove Cul-de-Sac crew leader · *Driving Focus* special ability |
+| **Dante** | Stylized 3D | Tactical & street combat specialist |
+| **Vince** | Stylized 3D | Heavy muscle & brawler |
+| **Lucia** | Custom `.glb` (`lucia.glb`) | Animated 3D character with full moving limbs |
+| **Elena** | Custom `.glb` (`elena.glb`) | Animated 3D character with full moving limbs |
 
----
-
-## Vehicles & Traffic AI (29 Types)
-
-### Custom 3D `.glb` Vehicles (`public/models/`)
-- `ferrari` — **Ferrari Daytona SP3** (`ferrari_daytona.glb`)
-- `cuda` — **1971 Plymouth Hemi 'Cuda** (`hemi_cuda.glb`)
-- `diablo` — **2000 Lamborghini Diablo GT** (`diablo.glb`)
-- `aston` — **2020 Aston Martin Vantage GTE** (`aston.glb`)
-- `c63` — **2017 LB-Works Mercedes-Benz C63** (`c63.glb`)
-- `hellcat` — **2015 Dodge Challenger SRT Hellcat** (`hellcat.glb`)
-- `muscle` — **Classic Muscle Coupe** (`muscle.glb`)
-- `kamaz` — **Kamaz-Master 43509 Dakar Rally Truck** (`kamaz.glb`)
-- `bus` — **Brisbane Metro Hess Lightram 25 Bus** (`bus.glb`)
-
-### Additional Road, Off-Road, Sea, Air & Rail Vehicles
-- **Cars:** `sabre`, `banshee`, `infernus`, `comet`, `kuruma`, `dominator`, `voodoo`, `taxi`, `cruiser` (Police Interceptor), `rancher`
-- **Heavy & Rural:** `tractor` (Swaraj 855), `truck` (Semi Hauler)
-- **Two-Wheelers:** `nrg500` (Superbike), `sanchez` (Dirt Bike), `cycle` (BMX Bicycle)
-- **Sea:** `ship` (Harbor Cruiser)
-- **Air:** `maverick` (Helicopter), `aeroplane` (Pacific Prop Jet)
-- **Rail:** `train` (Suvan Freight Express), `metro` (Elevated Sky Metro Monorail)
-
-### Moving Traffic & GTA-Style Stop-and-Enter
-- All road vehicles across Suvan Capital, Venturas, Southport, Northwood, and both villages cruise along right-hand lanes and turn cleanly at intersections (`getCityRoadGrid` + `updateTrafficAndPolice`).
-- Walking in front of (or right beside) any moving traffic vehicle on foot causes the driver to honk and brake rapidly to a full stop so you can press **`F`** to enter and drive it—just like GTA.
-- Street vehicles achieve top speed on paved roads and lose speed off-road; off-road rigs (`tractor`, `rancher`, `sanchez`, `cycle`) maintain traction on dirt and grass.
+> **City Friends:** Meet **Riya**, **Camila**, and **Ananya** around the map (`E` to interact, `B` for Meetup Menu) with scenic spots, carry/dance poses, and persistent affinity tracking.
 
 ---
 
-## Crash Physics & Visuals
+## 🗺️ World Map & Regions
 
-- Colliding with buildings, obstacles, or other vehicles at speed triggers `onVehicleCollision`:
-  - **Visual Banner:** Displays a bold red **`CRASH!`** or **`HEAVY CRASH!`** banner with impact speed (MPH) and remaining vehicle health (`%`).
-  - **Effects:** Spawns amber & red spark bursts, triggers camera shake + brief hitstop on heavy impacts, plays metallic impact audio, and reduces vehicle health (reaching `0%` triggers `WASTED`).
+Spanning `-235..555` X and `-470..450` Z, connected by bridges, highways, rivers, and rail:
+
+| Region | Location | Key Landmarks & Activities |
+|---|---|---|
+| **Suvan City *(Capital)*** | Center | Capital City Hall & Golden Dome, **Suvan Capital General Hospital** (`-68, -56`, press `E` to heal), **Suvan Central Park** (`-80, 80`), **Burger Shot**, **24/7 SuperMart**, **Ammu-Nation**, **Suvan Roast Cafe**, Pacific Bank, Grove Cul-de-Sac, Santa Playa Beach |
+| **Venturas City** | East | Connected via **Inter-City Suspension Bridge** (`z = 40`) over **Eastport River** · High-rise towers, helipad & strip avenues |
+| **Southport Harbor** | South | Connected via **Southport Causeway** (`x = -40`) over **South Bay River** (linked to Pacific Ocean) · Docks, cargo yards & harbor cruisers |
+| **Northwood Valley & Himalayas** | North | Connected via **Mountain Pass Highway** (`x = 40`) · Pine forests, snow-capped **Himalayan Peaks** & **Cascading Waterfalls** |
+| **Suvan Desert** | Southeast | Golden sand dunes, saguaro cacti, desert oasis pond & roaming camels |
+| **Suvan Intl Airport** | Far East | Lit `230m` runway, terminal, `30m` ATC tower, hangars & parked Pacific Prop Jets + Mavericks |
+| **Villages** | NW & SE | **Paleto Creek Village** (NW) & **East Valley Village** (SE) with cottages, pastures & cows |
+| **Wildlife & Crowd** | World-wide | Deer, cows, camels, dogs, seagulls, `cat.glb` companion, and **48 scaled pedestrians** (`1.3×`) across all 4 cities |
 
 ---
 
-## Procedural Audio Engine & Radio Stations
+## 🚘 Vehicles & Traffic AI (29 Types)
 
-Built procedurally in `lib/game/audio.ts` (`SoundEngine`):
+- **Moving Multi-City Traffic:** Road vehicles actively cruise right-hand lanes and turn at intersections across Suvan Capital, Venturas, Southport, Northwood, and both villages.
+- **GTA-Style Stop-and-Enter:** Step in front of (or right next to) any moving vehicle on foot — it honks and brakes rapidly to a full stop so you can press **`F`** to board.
+- **Road vs. Off-Road Physics:** Street cars hit top speed on paved roads and slow down off-road; off-road rigs (`tractor`, `rancher`, `sanchez`, `cycle`) retain strong off-road traction.
 
-- **29 Unique Real-Life Vehicle Sound Profiles:** Each `VehicleKind` uses its own acoustic profile (`PROFILES` table) with dynamic oscillator waveforms (`sawtooth`, `triangle`, `square`, `sine`), 1–7 gear shifts, idle cam lope, supercharger whine (`hellcat`), turbo spool/blow-off (`infernus`, `aston`, `banshee`, `kuruma`, `kamaz`), flat-6 boxer zing (`comet`), low-RPM diesel chug (`tractor`), mechanical chain tick (`cycle`), twin-blade rotor chop (`maverick`), jet turbine (`aeroplane`), rail clack (`train`), electric traction hum (`metro`, `bus`), and marine diesel + wake (`ship`).
-- **Weapon Sound:** Firing weapons (`playGunshot`) synthesizes the rhythmic low-RPM tractor diesel chug-thump.
+<details>
+<summary><strong>📋 Full 29-Vehicle Roster (Click to expand)</strong></summary>
+
+| Category | Vehicles |
+|---|---|
+| **Custom `.glb` Supercars & GT** | `ferrari` (Ferrari Daytona SP3), `diablo` (2000 Lamborghini Diablo GT), `aston` (2020 Aston Martin Vantage GTE), `c63` (2017 LB-Works Mercedes-Benz C63) |
+| **Custom `.glb` Muscle** | `cuda` (1971 Plymouth Hemi 'Cuda), `hellcat` (2015 Dodge Challenger SRT Hellcat), `muscle` (Classic Muscle Coupe) |
+| **Custom `.glb` Heavy & Transit** | `kamaz` (Kamaz-Master 43509 Dakar Truck), `bus` (Brisbane Metro Hess Lightram 25) |
+| **Street & Performance** | `infernus`, `banshee`, `comet`, `kuruma`, `dominator`, `sabre`, `voodoo`, `taxi`, `cruiser` (Police Interceptor), `rancher` |
+| **Rural & Hauling** | `tractor` (Swaraj 855), `truck` (Semi Hauler) |
+| **Two-Wheelers** | `nrg500` (Superbike), `sanchez` (Dirt Bike), `cycle` (BMX Bicycle) |
+| **Sea, Air & Rail** | `ship` (Harbor Cruiser), `maverick` (Helicopter), `aeroplane` (Pacific Prop Jet), `train` (Freight Express), `metro` (Elevated Sky Monorail) |
+
+</details>
+
+---
+
+## 💥 Crash Physics & HUD Readouts
+
+- **Crash Alerts:** Colliding at speed triggers `onVehicleCollision` with amber/red spark bursts, camera shake, hitstop on heavy impacts, and a bold **`CRASH!`** / **`HEAVY CRASH!`** banner showing impact speed (`MPH`) and remaining vehicle health (`%`).
+- **Clear Health Bars:**
+  - Bottom-left under the enlarged **`300×180` Minimap Radar**: **Character HP %**, **Armor %**, **Special Ability %**, and **Vehicle HP %**.
+  - Bottom-right Speedometer Panel: **Vehicle Health %** bar, **Nitro %**, **MPH**, and **Altitude (FT)** for aircraft.
+
+---
+
+## 🔊 Procedural Audio Engine & Radio
+
+Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synthesis — zero external audio files required:
+
+- **29 Distinct Real-Life Engine Profiles:** Each vehicle has its own oscillator waveforms (`sawtooth`, `triangle`, `square`, `sine`), 1–7 gear shifts, idle cam chop, supercharger whine (`hellcat`), turbo spool/blow-off (`infernus`, `aston`, `banshee`, `kuruma`, `kamaz`), flat-6 boxer zing (`comet`), diesel chug (`tractor`), chain freewheel tick (`cycle`), twin-blade rotor wash (`maverick`), jet turbine (`aeroplane`), rail clack (`train`), electric traction hum (`metro`, `bus`), and marine diesel + wake (`ship`).
+- **Gunshot Audio:** Weapon fire (`playGunshot`) synthesizes the rhythmic low-RPM tractor diesel chug-thump.
 - **6 Radio Stations (`R` to cycle):**
-  - `0`: Radio Off
-  - `1`: **Radio Suvan · West Coast G-Funk**
-  - `2`: **Bounce FM · Funk & Disco**
-  - `3`: **K-Desert · Highway Rock**
-  - `4`: **Suvan Nights · 80s Synthwave**
-  - `5`: **Club Suvan · Deep House**
-  - `6`: **Sunset Lo-Fi · Coastal Chill**
-- **World & Police Audio:** Dual-mode LSPD wail/yelp sirens, horns (`H`), tire drift screech, and rainstorm ambience.
+  1. `Radio Suvan · West Coast G-Funk`
+  2. `Bounce FM · Funk & Disco`
+  3. `K-Desert · Highway Rock`
+  4. `Suvan Nights · 80s Synthwave`
+  5. `Club Suvan · Deep House`
+  6. `Sunset Lo-Fi · Coastal Chill`
 
 ---
 
-## Weapons, Wanted Level & Missions
+## 🔫 Weapons, Wanted Level & Missions
 
 - **6 Weapons (`1`–`6`):** `Fists`, `9mm Pistol`, `Micro SMG`, `12-Gauge Shotgun`, `Carbine Rifle`, `RPG Launcher`.
-- **5-Star Wanted System:** Crimes escalate LSPD Heat (1–5 stars), spawning pursuing police cruisers and officers with live **Busted / Escape** meters.
-- **8 Street, Aerial & Heist Missions** (`lib/game/missions.ts`):
-  1. `Grove Street Turf`
-  2. `Midtown Turf Takedown`
-  3. `Sunset Boulevard Sprint`
-  4. `Pier Hotwire`
-  5. `Vinewood Supply Drop`
-  6. `Heat Wave Evasion`
-  7. `Skyline Chopper Run`
-  8. `The Suvan City Bank Score`
+- **5-Star LSPD Pursuit:** Crimes escalate heat from 1 to 5 stars, dispatching pursuing police cruisers and officers with live **Busted / Escape** progress meters.
+- **8 Missions (`lib/game/missions.ts`):** `Grove Street Turf` · `Midtown Turf Takedown` · `Sunset Boulevard Sprint` · `Pier Hotwire` · `Vinewood Supply Drop` · `Heat Wave Evasion` · `Skyline Chopper Run` · `The Suvan City Bank Score`.
 
 ---
 
-## Camera Modes, Weather & Time of Day
+## 🚆 Train, Sky Metro, Swimming & Paragliding
 
-- **6 Camera Modes (`C` to cycle, `[` for Free-Look):**
-  - `medium` (Default Chase), `far` (Wide Chase), `first_person` (Hood/FPS), `close` (Action Close), `cinematic` (Dynamic Angles), `top_down` (Classic Overhead).
-- **Time of Day:** `Sunset`, `Noon`, and `Night` (with automatic vehicle headlight beams and street/airport lighting).
-- **Weather:** Clear or dynamic **Rainstorm** with 3D rain particle streaks and ambient rain audio.
-
----
-
-## HUD, SuvanPhone, Tactical Map & Cheat Codes
-
-- **HUD (`components/game/GameHud.tsx`):**
-  - **Enlarged Minimap Radar (`300×180`):** Live rotating GTA-style radar showing roads, rivers, bridges, and mission/player blips.
-  - **Character & Vehicle Health:** Explicit **Character HP %**, **Armor %**, **Special Ability %**, and **Vehicle HP %** bars (color-coded green/amber/red) both under the minimap and inside the bottom-right speedometer panel.
-  - **Speedometer & Gear Cluster:** Live MPH, Nitro %, Altitude (FT in helicopters), and Weapon Selector.
-- **Tactical Map & Missions (`Tab` — `components/game/GameModals.tsx`):** Enlarged interactive SVG map of all cities, villages, bridges, rivers, rail/metro routes, shops, hospital, helipads, mission beacons, and one-click Fast Travel.
-- **SuvanPhone (`/` — `components/game/SmartphoneOverlay.tsx`):** Mechanic vehicle delivery, Ammu-Nation weapon orders, Quick Heist / Missions, Weather & Time-of-Day controls, Radio, and Inter-City Transit.
-- **Cheat Codes (`` ` `` — `lib/game/models.ts`):**
-  - `HESOYAM` (`MONEY`) — Full Health, Armor, Vehicle Repair & `+$250,000`
-  - `AEZAKMI` (`NOCOPS`) — Clear Wanted Stars & Toggle Never Wanted
-  - `UZUMYMW` (`GUNS`, `WEAPON`) — Unlock All Weapons + Carbine + RPG + 999 Ammo
-  - `LUXURY` (`PDNEJOH`, `SUPERCAR`) — Spawn Infernus GT Supercar
-  - `BIKE` (`NRG500`, `MOTO`) — Spawn NRG-500 Superbike
-  - `CHOPPER` (`OHDUDE`, `HELI`) — Spawn Maverick Helicopter
-  - `LOWRIDER` (`VOODOO`) — Spawn Voodoo Hydraulic Lowrider
-  - `TRACTOR` — Spawn Swaraj 855 Tractor
-  - `MAXHEAT` — Trigger 5-Star LSPD Pursuit
+| Mode | How to Use |
+|---|---|
+| **Freight Train (`x = 156`)** | Board at **Northwood Rail** (`149, -320`), **Suvan Central** (`149, 40`), or **Southport Rail** (`149, 340`) · Press `F` to board, `W/S` drive, `Space` brake, `H` horn |
+| **Sky Metro (`z = -40, y = 14.35`)** | Use street-level elevator pads at **Downtown** (`0, -51`), **Venturas** (`360, -51`), or **Airport** (`456, -51`) · Press `F` to board |
+| **Swimming** | Enter deep ocean or river water · `WASD` swim, `Shift` fast swim, `Space` climb onto docks/land |
+| **Paragliding** | Press `G` on foot to deploy/stow · `W/S` glide, `A/D` steer, `Space` lift, `Shift` dive |
 
 ---
 
-## Train, Sky Metro, Swimming & Paragliding
+## 📱 SuvanPhone, Map, Cameras & Cheats
 
-- **Freight Train (`x = 156`):** Board at **Northwood Rail Station** (`149, -320`), **Suvan Central Rail** (`149, 40`), or **Southport Rail Terminal** (`149, 340`).
-- **Elevated Sky Metro (`z = -40, y = 14.35`):** Board via street-level elevator pads at **Downtown** (`0, -51`), **Venturas** (`360, -51`), or **Airport** (`456, -51`).
-- **Rail Controls:** Press `F` on a station pad to board, `W/S` to drive, `Space` to brake, `H` for horn, `F` to exit.
-- **Swimming:** Enter any deep ocean or river water (`WASD` swim, `Shift` fast swim, `Space` climb onto docks/land).
-- **Paragliding:** Press `G` on foot to deploy/stow (`W/S` glide, `A/D` turn, `Space` lift, `Shift` dive).
+- **SuvanPhone (`/`):** Call Mechanic vehicle delivery, order from Ammu-Nation, launch Quick Heist/Missions, toggle Weather (`Clear` / `Rain`) & Time (`Sunset` / `Noon` / `Night`), control Radio, or book Inter-City Transit.
+- **Tactical Map (`Tab`):** Interactive world map with bridges, rivers, rail/metro routes, shops, hospital, helipads, mission beacons, and one-click Fast Travel.
+- **6 Camera Angles (`C` to cycle, `[` for Free-Look):** `Medium`, `Far`, `First-Person`, `Close`, `Cinematic`, `Top-Down`.
+- **Save System:** Automatically persisted to `localStorage` (`san_palma_save_v1`) for cash, respect, completed missions, stashes, best stunt distance, settings, and friend affinity.
+
+<details>
+<summary><strong>🎮 All 9 Cheat Codes (Press <code>`</code> to open Cheat Pad)</strong></summary>
+
+| Code | Aliases | Effect |
+|---|---|---|
+| `HESOYAM` | `MONEY` | Full Health, Armor, Vehicle Repair & `+$250,000` |
+| `AEZAKMI` | `NOCOPS` | Clear Wanted Stars & Toggle Never Wanted |
+| `UZUMYMW` | `GUNS`, `WEAPON` | Unlock All Weapons + Carbine + RPG + 999 Ammo |
+| `LUXURY` | `PDNEJOH`, `SUPERCAR` | Spawn Infernus GT Luxury Supercar |
+| `BIKE` | `NRG500`, `MOTO` | Spawn NRG-500 Superbike |
+| `CHOPPER` | `OHDUDE`, `HELI` | Spawn Maverick Helicopter |
+| `LOWRIDER` | `VOODOO` | Spawn Voodoo Hydraulic Lowrider |
+| `TRACTOR` | — | Spawn Swaraj 855 Tractor |
+| `MAXHEAT` | — | Trigger 5-Star LSPD Pursuit |
+
+</details>
 
 ---
 
-## Save System & Persistence
+## 📁 Project Architecture
 
-`lib/game/storage.ts` automatically persists player progress to `localStorage` under `san_palma_save_v1`:
-- Cash, Respect, Completed Missions, Collected Stashes, Best Stunt Jump Distance (`m`), Camera Mode, Free-Look toggle, Time of Day, Music/Vehicle Volume (`%`), and Friend Affinity (`riya`, `camila`, `ananya`).
-
----
-
-## Project Architecture & File Map
+<details>
+<summary><strong>🗂️ Directory & File Map (Click to expand)</strong></summary>
 
 ```text
 suvan-city/
@@ -193,7 +171,7 @@ suvan-city/
 ├── components/game/
 │   ├── SanPalmaGame.tsx        # React wrapper mounting Three.js engine & modals
 │   ├── TitleScreen.tsx         # Launch screen & cast selector
-│   ├── GameHud.tsx             # Radar minimap, HP/Armor/Vehicle health, speedometer, banners
+│   ├── GameHud.tsx             # 300x180 radar, HP/Armor/Vehicle health, speedometer, banners
 │   ├── GameModals.tsx          # Tactical Map & Missions modal, Pause/Settings, Cheats pad
 │   └── SmartphoneOverlay.tsx   # SuvanPhone in-game smartphone UI
 ├── lib/game/
@@ -211,18 +189,20 @@ suvan-city/
     └── images/                 # Protagonist & character portraits
 ```
 
+</details>
+
 ---
 
-## Controls
+## ⌨️ Controls
 
 | Key | Action |
 |---|---|
-| `WASD` / `Arrow Keys` | Move / Drive / Fly / Sail / Swim |
+| `WASD` / `Arrows` | Move / Drive / Fly / Sail / Swim |
 | `Space` | Jump / Handbrake / Helicopter Ascend / Rail Brake |
 | `Shift` | Sprint / Nitro Boost / Helicopter Descend / Fast Swim |
 | `F` | Enter / Exit Vehicle, Ship, Helicopter, Aeroplane, Train, or Sky Metro |
 | `G` | Deploy / Stow Paraglider |
-| `E` | Interact (Hospital Heal, Shops, Friends/Meetups) |
+| `E` | Interact (Hospital Heal, Shops, Friends) |
 | `Q` | Activate Character Special Ability |
 | `V` | Switch Playable Protagonist (`Marcus`, `Dante`, `Vince`, `Lucia`, `Elena`) |
 | `1`–`6` | Select Weapon (`Fists`, `Pistol`, `SMG`, `Shotgun`, `Rifle`, `RPG`) |
@@ -238,13 +218,11 @@ suvan-city/
 
 ---
 
-## Run Locally & Deploy
+## 🛠️ Run Locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
-
-Production builds are deployed on Vercel at **https://suvancity.vercel.app**.
+Open **[http://localhost:3000](http://localhost:3000)** in your browser, or play the live production build at **[https://suvancity.vercel.app](https://suvancity.vercel.app)**.
