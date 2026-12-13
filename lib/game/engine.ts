@@ -725,93 +725,93 @@ export class SanPalmaEngine {
     this.scene.add(this.playerVisual.root);
     this.syncHeldWeaponVisual();
 
-    // Starter Grove Muscle Car, Indian Tractor, Armored Kuruma, Dominator GTX, Comet SR & NRG-500 Superbike!
-    this.spawnVehicle('tractor', 120, 118, -Math.PI * 0.5, 'parked', 0xdc2626);
-    this.spawnVehicle('sabre', 132, 124, -Math.PI * 0.5, 'parked', 0x1f8a52);
-    this.spawnVehicle('dominator', 142, 128, -Math.PI * 0.5, 'parked', 0xb91c1c);
-    this.spawnVehicle('kuruma', 124, 128, -Math.PI * 0.5, 'parked', 0x27272a);
-    this.spawnVehicle('comet', 146, 114, Math.PI, 'parked', 0xf59e0b);
-    this.spawnVehicle('voodoo', 148, 104, Math.PI, 'parked', 0x15803d);
-    this.spawnVehicle('nrg500', 128, 114, -Math.PI * 0.5, 'parked', 0xe11d48);
+    // Starter Grove Muscle Car, Indian Tractor, Armored Kuruma, Dominator GTX, Comet SR & NRG-500 Superbike (all moving traffic!)
+    this.spawnTrafficVehicle('tractor', 120, 118, 0xdc2626);
+    this.spawnTrafficVehicle('sabre', 132, 124, 0x1f8a52);
+    this.spawnTrafficVehicle('dominator', 142, 128, 0xb91c1c);
+    this.spawnTrafficVehicle('kuruma', 124, 128, 0x27272a);
+    this.spawnTrafficVehicle('comet', 146, 114, 0xf59e0b);
+    this.spawnTrafficVehicle('voodoo', 148, 104, 0x15803d);
+    this.spawnTrafficVehicle('nrg500', 128, 114, 0xe11d48);
 
     // Flyable Maverick Helicopter on Santa Playa Helipad!
     this.spawnVehicle('maverick', -144, 72, Math.PI * 0.5, 'parked', 0x1e3a5f);
     // Venturas City Helipad Maverick & Strip Supercars
     this.spawnVehicle('maverick', 408, -92, -Math.PI * 0.5, 'parked', 0x065f46);
-    this.spawnVehicle('infernus', 352, 30, Math.PI, 'parked', 0xfacc15);
-    this.spawnVehicle('banshee', 368, 50, 0, 'parked', 0xef4444);
-    this.spawnVehicle('nrg500', 292, 48, Math.PI * 0.5, 'parked', 0x38bdf8);
-    this.spawnVehicle('dominator', 430, 32, Math.PI, 'parked', 0x8b5cf6);
+    this.spawnTrafficVehicle('infernus', 352, 30, 0xfacc15);
+    this.spawnTrafficVehicle('banshee', 368, 50, 0xef4444);
+    this.spawnTrafficVehicle('nrg500', 292, 48, 0x38bdf8);
+    this.spawnTrafficVehicle('dominator', 430, 32, 0x8b5cf6);
 
     // Southport Harbor Helipad Maverick & Port Rides
     this.spawnVehicle('maverick', 14, 388, Math.PI, 'parked', 0x0369a1);
-    this.spawnVehicle('kuruma', -48, 330, 0, 'parked', 0x334155);
-    this.spawnVehicle('tractor', -32, 348, Math.PI, 'parked', 0xea580c);
-    this.spawnVehicle('sanchez', -110, 342, Math.PI * 0.5, 'parked', 0x22c55e);
+    this.spawnTrafficVehicle('kuruma', -48, 330, 0x334155);
+    this.spawnTrafficVehicle('tractor', -32, 348, 0xea580c);
+    this.spawnTrafficVehicle('sanchez', -110, 342, 0x22c55e);
 
     // Northwood Valley Helipad Maverick & Alpine Rides
     this.spawnVehicle('maverick', -16, -408, 0, 'parked', 0x6d28d9);
-    this.spawnVehicle('rancher', 32, -352, 0, 'parked', 0x92400e);
-    this.spawnVehicle('comet', 48, -368, Math.PI, 'parked', 0x0ea5e9);
-    this.spawnVehicle('nrg500', 110, -354, -Math.PI * 0.5, 'parked', 0xf43f5e);
+    this.spawnTrafficVehicle('rancher', 32, -352, 0x92400e);
+    this.spawnTrafficVehicle('comet', 48, -368, 0x0ea5e9);
+    this.spawnTrafficVehicle('nrg500', 110, -354, 0xf43f5e);
 
     // Suvan Intl Airport Jets, Maverick & Airport Truck
     this.spawnVehicle('aeroplane', 510, -88, 0, 'parked', 0xf8fafc);
     this.spawnVehicle('aeroplane', 488, 22, Math.PI * 0.5, 'parked', 0x0284c7);
     this.spawnVehicle('aeroplane', -152, -100, 0, 'parked', 0xef4444);
     this.spawnVehicle('maverick', 488, -82, Math.PI, 'parked', 0xf59e0b);
-    this.spawnVehicle('truck', 454, -20, 0, 'parked', 0xeab308);
+    this.spawnTrafficVehicle('truck', 440, -20, 0xeab308);
     this.spawnVehicle('ship', -182, 138, Math.PI, 'parked', 0x0284c7);
     this.spawnVehicle('ship', -105, 209, Math.PI * 0.5, 'parked', 0x0f766e);
     this.spawnVehicle('ship', 221, -30, 0, 'parked', 0xe11d48);
-    this.spawnVehicle('truck', -72, 340, Math.PI * 0.5, 'parked', 0xb91c1c);
-    this.spawnVehicle('truck', 112, 128, 0, 'parked', 0x1d4ed8);
-    this.spawnVehicle('cycle', 134, 112, -Math.PI * 0.5, 'parked', 0x22c55e);
-    this.spawnVehicle('cycle', -136, 48, 0, 'parked', 0xf59e0b);
-    this.spawnVehicle('cycle', 48, -320, Math.PI, 'parked', 0x38bdf8);
+    this.spawnTrafficVehicle('truck', -72, 340, 0xb91c1c);
+    this.spawnTrafficVehicle('truck', 112, 128, 0x1d4ed8);
+    this.spawnTrafficVehicle('cycle', 134, 112, 0x22c55e);
+    this.spawnTrafficVehicle('cycle', -136, 48, 0xf59e0b);
+    this.spawnTrafficVehicle('cycle', 48, -320, 0x38bdf8);
 
     // Village Vehicles (Paleto Creek Village & East Valley Village)
-    this.spawnVehicle('tractor', -126, -352, Math.PI * 0.5, 'parked', 0x16a34a);
-    this.spawnVehicle('rancher', -144, -366, 0, 'parked', 0x92400e);
-    this.spawnVehicle('cycle', -138, -356, -Math.PI * 0.5, 'parked', 0xef4444);
-    this.spawnVehicle('tractor', 308, 264, 0, 'parked', 0xdc2626);
-    this.spawnVehicle('sanchez', 318, 276, Math.PI * 0.5, 'parked', 0xf59e0b);
-    this.spawnVehicle('cycle', 296, 274, Math.PI, 'parked', 0x22c55e);
+    this.spawnTrafficVehicle('tractor', -126, -352, 0x16a34a);
+    this.spawnTrafficVehicle('rancher', -144, -366, 0x92400e);
+    this.spawnTrafficVehicle('cycle', -138, -356, 0xef4444);
+    this.spawnTrafficVehicle('tractor', 308, 264, 0xdc2626);
+    this.spawnTrafficVehicle('sanchez', 318, 276, 0xf59e0b);
+    this.spawnTrafficVehicle('cycle', 296, 274, 0x22c55e);
 
     // 1971 Plymouth Hemi 'Cuda Muscle Cars across all Cities, Airport & Villages!
-    this.spawnVehicle('cuda', 138, 118, -Math.PI * 0.5, 'parked');
-    this.spawnVehicle('cuda', 20, 26, Math.PI, 'parked');
-    this.spawnVehicle('cuda', -118, 28, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('cuda', 356, 46, 0, 'parked');
-    this.spawnVehicle('cuda', -34, 336, Math.PI, 'parked');
-    this.spawnVehicle('cuda', 34, -364, 0, 'parked');
-    this.spawnVehicle('cuda', 480, -30, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('cuda', -124, -364, 0, 'parked');
-    this.spawnVehicle('cuda', 300, 262, Math.PI * 0.5, 'parked');
+    this.spawnTrafficVehicle('cuda', 138, 118);
+    this.spawnTrafficVehicle('cuda', 20, 26);
+    this.spawnTrafficVehicle('cuda', -118, 28);
+    this.spawnTrafficVehicle('cuda', 356, 46);
+    this.spawnTrafficVehicle('cuda', -34, 336);
+    this.spawnTrafficVehicle('cuda', 34, -364);
+    this.spawnTrafficVehicle('cuda', 440, -30);
+    this.spawnTrafficVehicle('cuda', -124, -364);
+    this.spawnTrafficVehicle('cuda', 300, 262);
 
     // Ferrari Daytona SP3 Hypercars across the Cities & Airport!
-    this.spawnVehicle('ferrari', 14, 18, Math.PI, 'parked');
-    this.spawnVehicle('ferrari', 142, 114, -Math.PI * 0.5, 'parked');
-    this.spawnVehicle('ferrari', -116, 48, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('ferrari', 352, 38, Math.PI, 'parked');
-    this.spawnVehicle('ferrari', 482, -14, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('ferrari', 44, -354, 0, 'parked');
+    this.spawnTrafficVehicle('ferrari', 14, 18);
+    this.spawnTrafficVehicle('ferrari', 142, 114);
+    this.spawnTrafficVehicle('ferrari', -116, 48);
+    this.spawnTrafficVehicle('ferrari', 352, 38);
+    this.spawnTrafficVehicle('ferrari', 440, -14);
+    this.spawnTrafficVehicle('ferrari', 44, -354);
 
-    // 2 of each custom GLB vehicle across Suvan Capital, Venturas, Southport, Northwood, Desert & Airport
-    this.spawnVehicle('bus', 36, -32, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('bus', 454, -46, 0, 'parked');
-    this.spawnVehicle('aston', -22, 32, Math.PI, 'parked');
-    this.spawnVehicle('aston', 346, -32, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('c63', 48, -32, -Math.PI * 0.5, 'parked');
-    this.spawnVehicle('c63', 124, 114, 0, 'parked');
-    this.spawnVehicle('kamaz', 385, 220, Math.PI * 0.25, 'parked');
-    this.spawnVehicle('kamaz', 48, -342, Math.PI, 'parked');
-    this.spawnVehicle('hellcat', 136, 108, -Math.PI * 0.5, 'parked');
-    this.spawnVehicle('hellcat', -32, 330, 0, 'parked');
-    this.spawnVehicle('muscle', -124, 32, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('muscle', -130, -352, Math.PI * 0.5, 'parked');
-    this.spawnVehicle('diablo', 26, 48, -Math.PI * 0.5, 'parked');
-    this.spawnVehicle('diablo', 372, 32, Math.PI, 'parked');
+    // 2 of each custom GLB vehicle across Suvan Capital, Venturas, Southport, Northwood & Villages (all moving!)
+    this.spawnTrafficVehicle('bus', 36, -32);
+    this.spawnTrafficVehicle('bus', 440, -46);
+    this.spawnTrafficVehicle('aston', -22, 32);
+    this.spawnTrafficVehicle('aston', 346, -32);
+    this.spawnTrafficVehicle('c63', 48, -32);
+    this.spawnTrafficVehicle('c63', 124, 114);
+    this.spawnTrafficVehicle('kamaz', 360, 116);
+    this.spawnTrafficVehicle('kamaz', 48, -342);
+    this.spawnTrafficVehicle('hellcat', 136, 108);
+    this.spawnTrafficVehicle('hellcat', -32, 330);
+    this.spawnTrafficVehicle('muscle', -124, 32);
+    this.spawnTrafficVehicle('muscle', -130, -352);
+    this.spawnTrafficVehicle('diablo', 26, 48);
+    this.spawnTrafficVehicle('diablo', 372, 32);
 
     // Live 3D Animals (Deer in forests, Cows in villages, Camels in desert, Dogs in parks, Birds over coast/falls)
     const animalSpawns: { kind: AnimalKind; x: number; z: number }[] = [
@@ -857,18 +857,19 @@ export class SanPalmaEngine {
     });
 
     // Luxury Supercars, Indian Tractor, Street Bikes & Specialty Rides across Suvan City
-    this.spawnVehicle('tractor', -124, -18, 0, 'parked', 0x1d4ed8); // Santa Playa Royal Blue Swaraj Tractor
-    this.spawnVehicle('infernus', 24, 34, Math.PI, 'parked', 0xf8fafc); // Downtown Plaza Hypercar
-    this.spawnVehicle('comet', 14, 34, Math.PI, 'parked', 0x2563eb); // Downtown Cobalt Comet SR
-    this.spawnVehicle('kuruma', 34, 48, -Math.PI * 0.5, 'parked', 0x18181b); // Downtown Heist Kuruma
-    this.spawnVehicle('dominator', -116, -24, 0, 'parked', 0x0f766e); // Coastal Dominator GTX
-    this.spawnVehicle('infernus', -112, -14, 0, 'parked', 0xd97706); // Beachfront Gold Hypercar
-    this.spawnVehicle('nrg500', 29, 24, -Math.PI * 0.5, 'parked', 0x2563eb); // Downtown Superbike
-    this.spawnVehicle('sanchez', -132, -8, Math.PI * 0.5, 'parked', 0x16a34a); // Beach Dirt/Street Bike
-    this.spawnVehicle('banshee', -18, 34, Math.PI, 'parked', 0xdc2626);
-    this.spawnVehicle('rancher', -132, -28, 0, 'parked', 0xc97b2b);
-    this.spawnVehicle('taxi', -32, 48, Math.PI * 0.5, 'parked', 0xeab308);
-    this.spawnVehicle('cruiser', -48, -32, 0, 'parked');
+    // Downtown & Coastal Traffic Vehicles (all moving!)
+    this.spawnTrafficVehicle('tractor', -124, -18, 0x1d4ed8); // Santa Playa Royal Blue Swaraj Tractor
+    this.spawnTrafficVehicle('infernus', 24, 34, 0xf8fafc); // Downtown Plaza Hypercar
+    this.spawnTrafficVehicle('comet', 14, 34, 0x2563eb); // Downtown Cobalt Comet SR
+    this.spawnTrafficVehicle('kuruma', 34, 48, 0x18181b); // Downtown Heist Kuruma
+    this.spawnTrafficVehicle('dominator', -116, -24, 0x0f766e); // Coastal Dominator GTX
+    this.spawnTrafficVehicle('infernus', -112, -14, 0xd97706); // Beachfront Gold Hypercar
+    this.spawnTrafficVehicle('nrg500', 29, 24, 0x2563eb); // Downtown Superbike
+    this.spawnTrafficVehicle('sanchez', -132, -8, 0x16a34a); // Beach Dirt/Street Bike
+    this.spawnTrafficVehicle('banshee', -18, 34, 0xdc2626);
+    this.spawnTrafficVehicle('rancher', -132, -28, 0xc97b2b);
+    this.spawnTrafficVehicle('taxi', -32, 48, 0xeab308);
+    this.spawnTrafficVehicle('cruiser', -48, -32);
 
     // Ambient cruising AI traffic (strictly placed on right-hand road lanes!)
     const trafficKinds: VehicleKind[] = [
@@ -997,6 +998,110 @@ export class SanPalmaEngine {
     this.dateBeacon = createBeaconVisual(0xf43f5e, 3.6, 18);
     this.dateBeacon.group.visible = false;
     this.scene.add(this.dateBeacon.group);
+  }
+
+  private getCityRoadGrid(
+    x: number,
+    z: number
+  ): {
+    roadX: number[];
+    roadZ: number[];
+    minX: number;
+    maxX: number;
+    minZ: number;
+    maxZ: number;
+  } {
+    if (x > 200 && z > 180) {
+      return { roadX: [305], roadZ: [268], minX: 265, maxX: 345, minZ: 235, maxZ: 305 };
+    }
+    if (x < -80 && z < -200) {
+      return { roadX: [-135], roadZ: [-360], minX: -175, maxX: -95, minZ: -395, maxZ: -325 };
+    }
+    if (x > 200) {
+      return {
+        roadX: VENTURAS_ROAD_X,
+        roadZ: VENTURAS_ROAD_Z,
+        minX: 272,
+        maxX: 448,
+        minZ: -128,
+        maxZ: 128,
+      };
+    }
+    if (z > 180) {
+      return {
+        roadX: SOUTHPORT_ROAD_X,
+        roadZ: SOUTHPORT_ROAD_Z,
+        minX: -128,
+        maxX: 48,
+        minZ: 252,
+        maxZ: 428,
+      };
+    }
+    if (z < -200) {
+      return {
+        roadX: NORTHWOOD_ROAD_X,
+        roadZ: NORTHWOOD_ROAD_Z,
+        minX: -48,
+        maxX: 128,
+        minZ: -448,
+        maxZ: -272,
+      };
+    }
+    return { roadX: ROAD_X, roadZ: ROAD_Z, minX: -128, maxX: 128, minZ: -128, maxZ: 128 };
+  }
+
+  private spawnTrafficVehicle(
+    kind: VehicleKind,
+    x: number,
+    z: number,
+    customColor?: number
+  ): VehicleEntity {
+    const grid = this.getCityRoadGrid(x, z);
+    let bestRx = grid.roadX[0];
+    let bestRxDist = Math.abs(x - bestRx);
+    for (const rx of grid.roadX) {
+      const d = Math.abs(x - rx);
+      if (d < bestRxDist) {
+        bestRxDist = d;
+        bestRx = rx;
+      }
+    }
+    let bestRz = grid.roadZ[0];
+    let bestRzDist = Math.abs(z - bestRz);
+    for (const rz of grid.roadZ) {
+      const d = Math.abs(z - rz);
+      if (d < bestRzDist) {
+        bestRzDist = d;
+        bestRz = rz;
+      }
+    }
+
+    const axis: 'x' | 'z' = bestRzDist <= bestRxDist ? 'x' : 'z';
+    const laneCoord = axis === 'x' ? bestRz : bestRx;
+    const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    const vx =
+      axis === 'x'
+        ? THREE.MathUtils.clamp(x, grid.minX + 6, grid.maxX - 6)
+        : laneCoord + (dir === 1 ? -3.8 : 3.8);
+    const vz =
+      axis === 'x'
+        ? laneCoord + (dir === 1 ? 3.8 : -3.8)
+        : THREE.MathUtils.clamp(z, grid.minZ + 6, grid.maxZ - 6);
+    const yaw =
+      axis === 'x'
+        ? dir === 1
+          ? Math.PI * 0.5
+          : -Math.PI * 0.5
+        : dir === 1
+          ? 0
+          : Math.PI;
+
+    const veh = this.spawnVehicle(kind, vx, vz, yaw, 'civilian', customColor);
+    veh.aiAxis = axis;
+    veh.aiDir = dir;
+    veh.aiLaneCoord = laneCoord;
+    veh.speed = THREE.MathUtils.clamp(VEHICLE_SPECS[kind].maxSpeed * 0.34, 6.5, 18.0);
+    return veh;
   }
 
   private spawnVehicle(
@@ -4346,7 +4451,9 @@ export class SanPalmaEngine {
       false,
       this.computePoliceProximity(),
       false,
-      this.weather === 'rain'
+      this.weather === 'rain',
+      false,
+      v.kind
     );
   }
 
@@ -4396,7 +4503,9 @@ export class SanPalmaEngine {
       false,
       this.computePoliceProximity(),
       false,
-      this.weather === 'rain'
+      this.weather === 'rain',
+      false,
+      v.kind
     );
   }
 
@@ -4448,7 +4557,9 @@ export class SanPalmaEngine {
       false,
       this.computePoliceProximity(),
       false,
-      this.weather === 'rain'
+      this.weather === 'rain',
+      false,
+      v.kind
     );
   }
 
@@ -4519,7 +4630,9 @@ export class SanPalmaEngine {
       false,
       this.computePoliceProximity(),
       false,
-      this.weather === 'rain'
+      this.weather === 'rain',
+      false,
+      v.kind
     );
   }
 
@@ -4793,7 +4906,8 @@ export class SanPalmaEngine {
       this.computePoliceProximity(),
       Boolean(spec.isBike),
       this.weather === 'rain',
-      v.kind === 'tractor'
+      v.kind === 'tractor',
+      v.kind
     );
   }
 
@@ -4889,15 +5003,17 @@ export class SanPalmaEngine {
         const laneFwdZ = Math.cos(desiredYaw);
 
         // Check forward clearance against player AND other vehicles so cars never stack
+        const playerOnFoot = !this.currentVehicle;
         let blocked = false;
+        let blockedByPlayer = false;
         const toPlayerX = ax - v.x;
         const toPlayerZ = az - v.z;
         const dPlayer = Math.hypot(toPlayerX, toPlayerZ);
-        if (
-          dPlayer < 11.5 &&
-          (toPlayerX * laneFwdX + toPlayerZ * laneFwdZ) / Math.max(0.1, dPlayer) > 0.72
-        ) {
+        const forwardDot =
+          (toPlayerX * laneFwdX + toPlayerZ * laneFwdZ) / Math.max(0.1, dPlayer);
+        if ((dPlayer < 13.5 && forwardDot > 0.52) || (playerOnFoot && dPlayer < 5.5)) {
           blocked = true;
+          blockedByPlayer = playerOnFoot;
         }
         if (!blocked) {
           for (let j = 0; j < this.vehicles.length; j++) {
@@ -4914,40 +5030,69 @@ export class SanPalmaEngine {
           }
         }
 
-        v.speed = THREE.MathUtils.damp(v.speed, blocked ? 0 : targetSpeed, 4.5, dt);
+        if (blockedByPlayer && dPlayer < 12 && v.speed > 3.5 && v.aiTurnCooldown <= 0) {
+          this.audio.playHorn();
+          v.aiTurnCooldown = 2.4;
+        }
+
+        v.speed = THREE.MathUtils.damp(
+          v.speed,
+          blocked ? 0 : targetSpeed,
+          blockedByPlayer ? 11.5 : 4.5,
+          dt
+        );
+        if (blockedByPlayer && v.speed < 0.5) {
+          v.speed = 0;
+        }
+
+        const grid = this.getCityRoadGrid(v.x, v.z);
 
         // Move strictly along the road axis & keep car centered inside its right-hand lane!
         if (v.aiAxis === 'x') {
           v.x += v.aiDir * v.speed * dt;
           const targetLaneZ = v.aiLaneCoord + (v.aiDir === 1 ? 3.8 : -3.8);
           v.z = THREE.MathUtils.damp(v.z, targetLaneZ, 7, dt);
-          if (v.x > 128) v.aiDir = -1;
-          if (v.x < -128) v.aiDir = 1;
+          if (v.x > grid.maxX) v.aiDir = -1;
+          if (v.x < grid.minX) v.aiDir = 1;
         } else {
           v.z += v.aiDir * v.speed * dt;
           const targetLaneX = v.aiLaneCoord + (v.aiDir === 1 ? -3.8 : 3.8);
           v.x = THREE.MathUtils.damp(v.x, targetLaneX, 7, dt);
-          if (v.z > 128) v.aiDir = -1;
-          if (v.z < -128) v.aiDir = 1;
+          if (v.z > grid.maxZ) v.aiDir = -1;
+          if (v.z < grid.minZ) v.aiDir = 1;
         }
 
         // Clean intersection turns (snaps aiLaneCoord to exact orthogonal road!)
         v.aiTurnCooldown = Math.max(0, v.aiTurnCooldown - dt);
         if (v.aiTurnCooldown <= 0) {
-          for (let rxIdx = 0; rxIdx < ROAD_X.length; rxIdx++) {
-            const rx = ROAD_X[rxIdx];
-            for (let rzIdx = 0; rzIdx < ROAD_Z.length; rzIdx++) {
-              const rz = ROAD_Z[rzIdx];
+          for (let rxIdx = 0; rxIdx < grid.roadX.length; rxIdx++) {
+            const rx = grid.roadX[rxIdx];
+            for (let rzIdx = 0; rzIdx < grid.roadZ.length; rzIdx++) {
+              const rz = grid.roadZ[rzIdx];
               if (Math.hypot(v.x - rx, v.z - rz) < 4.8) {
                 if (Math.random() < 0.38) {
                   v.aiAxis = v.aiAxis === 'x' ? 'z' : 'x';
                   // Pick valid direction that stays inside road grid
                   if (v.aiAxis === 'x') {
                     v.aiLaneCoord = rz;
-                    v.aiDir = rx <= -120 ? 1 : rx >= 120 ? -1 : Math.random() < 0.5 ? 1 : -1;
+                    v.aiDir =
+                      rx <= grid.minX + 8
+                        ? 1
+                        : rx >= grid.maxX - 8
+                          ? -1
+                          : Math.random() < 0.5
+                            ? 1
+                            : -1;
                   } else {
                     v.aiLaneCoord = rx;
-                    v.aiDir = rz <= -120 ? 1 : rz >= 120 ? -1 : Math.random() < 0.5 ? 1 : -1;
+                    v.aiDir =
+                      rz <= grid.minZ + 8
+                        ? 1
+                        : rz >= grid.maxZ - 8
+                          ? -1
+                          : Math.random() < 0.5
+                            ? 1
+                            : -1;
                   }
                 }
                 v.aiTurnCooldown = 3.2;

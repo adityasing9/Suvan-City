@@ -500,7 +500,8 @@ export class GameAudio {
     policeProximity: number,
     isBike = false,
     isRaining = false,
-    isTractor = false
+    isTractor = false,
+    vehicleKind?: string
   ): void {
     if (
       !this.ctx ||
@@ -514,20 +515,28 @@ export class GameAudio {
     }
     const now = this.ctx.currentTime;
     const s = Math.max(0, Math.min(1.25, speedNorm));
+    const kind = vehicleKind ?? (isTractor ? 'tractor' : isBike ? 'nrg500' : '');
 
-    // Multi-gear car / sportbike / heavy Indian diesel tractor engine synthesis
+    // Distinct, loud per-vehicle engine synthesis
     if (inVehicle && !isHelicopter) {
       const gear = Math.min(5, Math.max(1, Math.floor(s * 4.4) + 1));
-      if (!isTractor && gear > this.prevGear && s > 0.2) {
+      const noShift =
+        kind === 'tractor' ||
+        kind === 'cycle' ||
+        kind === 'ship' ||
+        kind === 'aeroplane' ||
+        kind === 'train' ||
+        kind === 'metro';
+      if (!noShift && gear > this.prevGear && s > 0.2) {
         this.gearShiftTimer = 0.13;
-        // Subtle exhaust pop on high-speed upshift!
+        // Exhaust pop on high-speed upshift!
         if (s > 0.55 && !this.muted && this.vehicleVolume > 0.01) {
           this.spawnNoiseBurst(
             now,
-            0.06,
-            0.14,
+            0.07,
+            0.22,
             'lowpass',
-            360,
+            420,
             120,
             1.4,
             true,
@@ -542,46 +551,160 @@ export class GameAudio {
       const inGearPct = Math.max(0, Math.min(1.15, (s - (gear - 1) * gearSpan) / gearSpan));
       const shiftDip = this.gearShiftTimer > 0 ? 0.84 : 1.0;
 
-      if (isTractor) {
+      let exFreq = 160 + s * 480;
+      let exGain = 0.09 + s * 0.14;
+
+      if (kind === 'tractor' || isTractor) {
         // Iconic rhythmic low-RPM Indian diesel tractor chug-chug-chug!
-        const chugRate = 10 + s * 22;
-        const chugPulse = 0.72 + 0.28 * Math.sin(now * chugRate * Math.PI * 2);
-        const baseFreq = 26 + s * 42 + Math.sin(now * chugRate * Math.PI) * 3.5;
+        const chugRate = 9 + s * 22;
+        const chugPulse = 0.68 + 0.32 * Math.sin(now * chugRate * Math.PI * 2);
+        const baseFreq = 25 + s * 40 + Math.sin(now * chugRate * Math.PI) * 3.8;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.035);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.04, now, 0.035);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.04);
+        this.engineFilter.frequency.setTargetAtTime(165 + s * 360, now, 0.045);
+        this.engineGain.gain.setTargetAtTime((0.34 + s * 0.18) * chugPulse, now, 0.025);
+        exFreq = 125 + s * 220;
+        exGain = (0.22 + s * 0.14) * chugPulse;
+      } else if (kind === 'cycle') {
+        // Mechanical bicycle chain & freewheel tick + wind rush (no combustion roar)
+        const tick = s > 0.04 && Math.sin(now * (14 + s * 38)) > 0.72 ? 1 : 0.15;
+        const baseFreq = 110 + s * 140;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.03);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.4, now, 0.03);
+        this.engineSubOsc.frequency.setTargetAtTime(55, now, 0.04);
+        this.engineFilter.frequency.setTargetAtTime(420 + s * 650, now, 0.04);
+        this.engineGain.gain.setTargetAtTime((0.04 + s * 0.08) * tick, now, 0.02);
+        exFreq = 650 + s * 1200;
+        exGain = 0.08 + s * 0.14;
+      } else if (
+        kind === 'ferrari' ||
+        kind === 'diablo' ||
+        kind === 'infernus' ||
+        kind === 'aston'
+      ) {
+        // High-revving exotic V12 / V10 supercar scream
+        const baseFreq = (82 + inGearPct * 195 + gear * 22) * shiftDip;
         this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.02, now, 0.04);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.498, now, 0.04);
         this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045);
-        this.engineFilter.frequency.setTargetAtTime(145 + s * 320, now, 0.05);
-        this.engineGain.gain.setTargetAtTime((0.15 + s * 0.1) * chugPulse, now, 0.03);
-      } else if (isBike) {
-        // High-revving sportbike inline-4 scream
-        const baseFreq = (74 + inGearPct * 155 + gear * 16) * shiftDip;
+        this.engineFilter.frequency.setTargetAtTime(380 + inGearPct * 1550 + s * 380, now, 0.045);
+        this.engineGain.gain.setTargetAtTime(0.28 + s * 0.16, now, 0.045);
+        exFreq = 320 + s * 980;
+        exGain = 0.14 + s * 0.16;
+      } else if (
+        kind === 'cuda' ||
+        kind === 'hellcat' ||
+        kind === 'muscle' ||
+        kind === 'dominator' ||
+        kind === 'sabre' ||
+        kind === 'voodoo'
+      ) {
+        // Deep American V8 muscle lope (+ supercharger whine on Hellcat)
+        const lope = Math.sin(now * 26) * (1 - Math.min(1, s * 1.8)) * 3.2;
+        const baseFreq = (34 + inGearPct * 68 + gear * 8) * shiftDip + lope;
         this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.045);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.01, now, 0.045);
+        this.engineOsc2.frequency.setTargetAtTime(
+          baseFreq * (kind === 'hellcat' ? 3.02 : 1.505),
+          now,
+          0.045
+        );
         this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.05);
-        this.engineFilter.frequency.setTargetAtTime(340 + inGearPct * 1250, now, 0.05);
-        this.engineGain.gain.setTargetAtTime(0.085 + s * 0.085, now, 0.05);
-      } else {
-        // Deep V8 / Turbo Coupe growl across 5 gears
-        const idleRumble = Math.sin(now * 32) * (1 - Math.min(1, s * 2)) * 2.4;
-        const baseFreq = (40 + inGearPct * 78 + gear * 9) * shiftDip + idleRumble;
+        this.engineFilter.frequency.setTargetAtTime(195 + inGearPct * 720 + s * 240, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.32 + s * 0.16, now, 0.045);
+        exFreq = 140 + s * 440;
+        exGain = 0.18 + s * 0.15;
+      } else if (kind === 'kamaz' || kind === 'truck' || kind === 'bus' || kind === 'rancher') {
+        // Heavy turbo-diesel truck / rally rig / bus growl
+        const baseFreq = (29 + inGearPct * 52 + gear * 6) * shiftDip;
         this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.505, now, 0.05);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.25, now, 0.05);
         this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
-        this.engineFilter.frequency.setTargetAtTime(175 + inGearPct * 680 + s * 220, now, 0.06);
-        this.engineGain.gain.setTargetAtTime(0.11 + s * 0.085, now, 0.055);
+        this.engineFilter.frequency.setTargetAtTime(145 + inGearPct * 420 + s * 180, now, 0.055);
+        this.engineGain.gain.setTargetAtTime(0.33 + s * 0.15, now, 0.05);
+        exFreq = 135 + s * 360;
+        exGain = 0.2 + s * 0.15;
+      } else if (kind === 'sanchez') {
+        // Snappy 2-stroke dirt bike braap
+        const baseFreq = (62 + inGearPct * 125 + gear * 14) * shiftDip;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.33, now, 0.04);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045);
+        this.engineFilter.frequency.setTargetAtTime(290 + inGearPct * 980, now, 0.045);
+        this.engineGain.gain.setTargetAtTime(0.28 + s * 0.15, now, 0.04);
+        exFreq = 380 + s * 760;
+        exGain = 0.15 + s * 0.14;
+      } else if (kind === 'nrg500' || isBike) {
+        // High-revving sportbike inline-4 scream
+        const baseFreq = (86 + inGearPct * 185 + gear * 20) * shiftDip;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.01, now, 0.04);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045);
+        this.engineFilter.frequency.setTargetAtTime(420 + inGearPct * 1500, now, 0.045);
+        this.engineGain.gain.setTargetAtTime(0.27 + s * 0.15, now, 0.04);
+        exFreq = 520 + s * 1050;
+        exGain = 0.14 + s * 0.15;
+      } else if (kind === 'ship') {
+        // Deep marine twin-propeller diesel thrum + water wake
+        const baseFreq = 24 + s * 36;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.06);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.065);
+        this.engineFilter.frequency.setTargetAtTime(130 + s * 240, now, 0.06);
+        this.engineGain.gain.setTargetAtTime(0.28 + s * 0.14, now, 0.05);
+        exFreq = 220 + s * 520;
+        exGain = 0.18 + s * 0.18;
+      } else if (kind === 'aeroplane') {
+        // Jet turbine + airframe roar
+        const baseFreq = 68 + s * 140;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.5, now, 0.05);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
+        this.engineFilter.frequency.setTargetAtTime(380 + s * 1400, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.26 + s * 0.16, now, 0.05);
+        exFreq = 680 + s * 1500;
+        exGain = 0.24 + s * 0.22;
+      } else if (kind === 'train') {
+        // Heavy diesel-electric locomotive + rhythmic rail clack
+        const clack = 0.72 + 0.28 * Math.sin(now * (3 + s * 11) * Math.PI * 2);
+        const baseFreq = 30 + s * 38;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.055);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.055);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
+        this.engineFilter.frequency.setTargetAtTime(150 + s * 310, now, 0.06);
+        this.engineGain.gain.setTargetAtTime(0.3 + s * 0.14, now, 0.05);
+        exFreq = 180 + s * 420;
+        exGain = (0.16 + s * 0.16) * clack;
+      } else if (kind === 'metro') {
+        // Smooth electric monorail traction motor whine
+        const baseFreq = 95 + s * 240;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.05);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
+        this.engineFilter.frequency.setTargetAtTime(450 + s * 1200, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.24 + s * 0.14, now, 0.05);
+        exFreq = 540 + s * 980;
+        exGain = 0.1 + s * 0.12;
+      } else {
+        // Sport coupe / AMG C63 / sedan growl across 5 gears
+        const isAmg = kind === 'c63';
+        const idleRumble = Math.sin(now * 32) * (1 - Math.min(1, s * 2)) * 2.6;
+        const baseFreq =
+          ((isAmg ? 44 : 48) + inGearPct * (isAmg ? 95 : 88) + gear * (isAmg ? 11 : 10)) *
+            shiftDip +
+          idleRumble;
+        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.045);
+        this.engineOsc2.frequency.setTargetAtTime(baseFreq * (isAmg ? 1.505 : 2.005), now, 0.045);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.05);
+        this.engineFilter.frequency.setTargetAtTime(240 + inGearPct * 880 + s * 260, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.26 + s * 0.14, now, 0.05);
+        exFreq = 185 + s * 540;
+        exGain = 0.12 + s * 0.14;
       }
 
       if (this.exhaustNoiseGain && this.exhaustNoiseFilter) {
-        this.exhaustNoiseFilter.frequency.setTargetAtTime(
-          isTractor ? 115 + s * 190 : isBike ? 480 + s * 950 : 140 + s * 460,
-          now,
-          0.07
-        );
-        this.exhaustNoiseGain.gain.setTargetAtTime(
-          isTractor ? 0.11 + s * 0.09 : 0.045 + s * 0.095,
-          now,
-          0.06
-        );
+        this.exhaustNoiseFilter.frequency.setTargetAtTime(exFreq, now, 0.06);
+        this.exhaustNoiseGain.gain.setTargetAtTime(exGain, now, 0.05);
       }
     } else {
       this.prevGear = 1;
@@ -596,10 +719,10 @@ export class GameAudio {
       if (inVehicle && isHelicopter) {
         this.rotorPhase += dt * (31 + s * 13);
         const bladeWave = 0.5 + 0.5 * Math.sin(this.rotorPhase);
-        const chop = 0.14 + Math.pow(bladeWave, 2.2) * 0.24;
+        const chop = 0.24 + Math.pow(bladeWave, 2.2) * 0.34;
         this.rotorNoiseGain.gain.setTargetAtTime(chop, now, 0.015);
         this.rotorTurbineOsc.frequency.setTargetAtTime(360 + s * 140, now, 0.08);
-        this.rotorTurbineGain.gain.setTargetAtTime(0.032 + s * 0.018, now, 0.08);
+        this.rotorTurbineGain.gain.setTargetAtTime(0.075 + s * 0.04, now, 0.08);
       } else {
         this.rotorNoiseGain.gain.setTargetAtTime(0, now, 0.09);
         this.rotorTurbineGain.gain.setTargetAtTime(0, now, 0.09);
@@ -641,115 +764,46 @@ export class GameAudio {
     const now = this.ctx.currentTime;
     const jitter = 0.94 + Math.random() * 0.12;
 
-    if (kind === 'rpg') {
-      // Heavy backblast ignition thump + roaring propellant exhaust whoosh
-      this.spawnNoiseBurst(now, 0.58, 0.55, 'bandpass', 1200, 260, 0.8, true);
-      this.spawnNoiseBurst(now, 0.14, 0.48, 'highpass', 1600, 700, 0.7, false);
-      const thump = this.ctx.createOscillator();
-      const tg = this.ctx.createGain();
-      thump.type = 'sine';
-      thump.frequency.setValueAtTime(125, now);
-      thump.frequency.exponentialRampToValueAtTime(34, now + 0.38);
-      tg.gain.setValueAtTime(0.42, now);
-      tg.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      thump.connect(tg);
-      tg.connect(this.outBus);
-      thump.start(now);
-      thump.stop(now + 0.45);
-      return;
+    // Tractor diesel chug-thump sound for all weapons (per user request)
+    const chugCount = kind === 'rpg' ? 4 : kind === 'shotgun' ? 3 : kind === 'smg' ? 1 : 2;
+    const step = kind === 'rpg' ? 0.075 : 0.055;
+    const peakGain = kind === 'rpg' ? 0.58 : kind === 'shotgun' ? 0.55 : kind === 'rifle' ? 0.46 : 0.42;
+
+    for (let i = 0; i < chugCount; i++) {
+      const t = now + i * step;
+      // Low-RPM diesel exhaust chug burst
+      this.spawnNoiseBurst(
+        t,
+        0.07,
+        peakGain * (i === 0 ? 1 : 0.72),
+        'lowpass',
+        260 * jitter,
+        115,
+        1.6,
+        true
+      );
+
+      // Rhythmic tractor cylinder thump (sawtooth + sub)
+      const chug = this.ctx.createOscillator();
+      const chugFilter = this.ctx.createBiquadFilter();
+      const chugGain = this.ctx.createGain();
+      chug.type = 'sawtooth';
+      chug.frequency.setValueAtTime((48 - i * 4) * jitter, t);
+      chug.frequency.exponentialRampToValueAtTime(24, t + 0.085);
+
+      chugFilter.type = 'lowpass';
+      chugFilter.frequency.setValueAtTime(240, t);
+      chugFilter.Q.value = 2.4;
+
+      chugGain.gain.setValueAtTime(peakGain * (i === 0 ? 0.95 : 0.7), t);
+      chugGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+      chug.connect(chugFilter);
+      chugFilter.connect(chugGain);
+      chugGain.connect(this.outBus);
+      chug.start(t);
+      chug.stop(t + 0.095);
     }
-
-    if (kind === 'shotgun') {
-      // Massive 12-gauge boom: broad muzzle blast + sub-bass chest thump + city echo + pump rack!
-      this.spawnNoiseBurst(now, 0.3, 0.62, 'lowpass', 2800 * jitter, 240, 0.75, false);
-      this.spawnNoiseBurst(now, 0.12, 0.46, 'bandpass', 1100 * jitter, 420, 0.9, true);
-      // Urban slapback tail
-      this.spawnNoiseBurst(now + 0.09, 0.24, 0.14, 'lowpass', 950, 220, 0.8, true);
-
-      const punch = this.ctx.createOscillator();
-      const pg = this.ctx.createGain();
-      punch.type = 'sine';
-      punch.frequency.setValueAtTime(135 * jitter, now);
-      punch.frequency.exponentialRampToValueAtTime(24, now + 0.22);
-      pg.gain.setValueAtTime(0.46, now);
-      pg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      punch.connect(pg);
-      pg.connect(this.outBus);
-      punch.start(now);
-      punch.stop(now + 0.26);
-
-      // Authentic metallic pump-action rack ("chk-chk")
-      this.spawnNoiseBurst(now + 0.24, 0.045, 0.16, 'bandpass', 2400, 1700, 4.0, false);
-      this.spawnNoiseBurst(now + 0.34, 0.055, 0.19, 'bandpass', 1900, 2900, 4.2, false);
-      return;
-    }
-
-    if (kind === 'rifle') {
-      // Tactical 5.56mm Carbine: sharp supersonic crack + punchy chest hit + bolt clack + street echo
-      this.spawnNoiseBurst(now, 0.14, 0.56, 'bandpass', 2900 * jitter, 650, 0.85, false);
-      this.spawnNoiseBurst(now, 0.075, 0.42, 'highpass', 3200 * jitter, 1400, 0.7, false);
-      // Crisp urban echo
-      this.spawnNoiseBurst(now + 0.065, 0.16, 0.11, 'bandpass', 1100, 380, 1.0, true);
-
-      const body = this.ctx.createOscillator();
-      const bg = this.ctx.createGain();
-      body.type = 'triangle';
-      body.frequency.setValueAtTime(195 * jitter, now);
-      body.frequency.exponentialRampToValueAtTime(42, now + 0.095);
-      bg.gain.setValueAtTime(0.36, now);
-      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      body.connect(bg);
-      bg.connect(this.outBus);
-      body.start(now);
-      body.stop(now + 0.12);
-
-      // Metallic bolt cycle click
-      const click = this.ctx.createOscillator();
-      const cg = this.ctx.createGain();
-      click.type = 'square';
-      click.frequency.setValueAtTime(3400 * jitter, now + 0.032);
-      click.frequency.exponentialRampToValueAtTime(1400, now + 0.052);
-      cg.gain.setValueAtTime(0.055, now + 0.032);
-      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-      click.connect(cg);
-      cg.connect(this.outBus);
-      click.start(now + 0.032);
-      click.stop(now + 0.058);
-      return;
-    }
-
-    if (kind === 'smg') {
-      // Tight rapid-fire Micro SMG: snappy high crack + tight thump
-      this.spawnNoiseBurst(now, 0.085, 0.4, 'bandpass', 2600 * jitter, 750, 1.1, false);
-      const body = this.ctx.createOscillator();
-      const bg = this.ctx.createGain();
-      body.type = 'triangle';
-      body.frequency.setValueAtTime(215 * jitter, now);
-      body.frequency.exponentialRampToValueAtTime(58, now + 0.06);
-      bg.gain.setValueAtTime(0.24, now);
-      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      body.connect(bg);
-      bg.connect(this.outBus);
-      body.start(now);
-      body.stop(now + 0.075);
-      return;
-    }
-
-    // 9mm Pistol: crisp gunshot crack + solid mid-low punch + short urban tail
-    this.spawnNoiseBurst(now, 0.13, 0.48, 'bandpass', 2100 * jitter, 520, 0.9, false);
-    this.spawnNoiseBurst(now + 0.055, 0.13, 0.09, 'lowpass', 950, 320, 0.8, true);
-
-    const body = this.ctx.createOscillator();
-    const bg = this.ctx.createGain();
-    body.type = 'sine';
-    body.frequency.setValueAtTime(170 * jitter, now);
-    body.frequency.exponentialRampToValueAtTime(40, now + 0.1);
-    bg.gain.setValueAtTime(0.32, now);
-    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.115);
-    body.connect(bg);
-    bg.connect(this.outBus);
-    body.start(now);
-    body.stop(now + 0.12);
   }
 
   public playExplosion(): void {
