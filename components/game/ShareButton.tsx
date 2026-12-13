@@ -15,8 +15,18 @@ export function ShareButton({ className = '', label = 'Share' }: ShareButtonProp
     const shareUrl =
       typeof window !== 'undefined' ? window.location.origin : 'https://suvancity.vercel.app';
     const shareData = {
-      title: 'Suvan City — 3D Open-World Action Sandbox',
-      text: 'Own the streets or rule the skies. Suvan City brings four interconnected 3D cities, exotic supercars, supersonic fighter jets, alpine highways, and high-stakes missions straight to your browser — instant play, zero downloads.',
+      title: 'Suvan City — Own the Streets. Rule the Skies.',
+      text: [
+        '🌆 SUVAN CITY — Own the Streets. Rule the Skies.',
+        '',
+        'Step into a living 3D open-world action sandbox in your browser:',
+        '🏎️ Exotic supercars & muscle across 4 interconnected cities',
+        '✈️ Supersonic VTOL fighter jets, choppers & armored rigs',
+        '🏔️ Alpine highways, desert dunes & high-stakes missions',
+        '',
+        '⚡ Instant play · Zero downloads',
+        '👇 Drop in now:',
+      ].join('\n'),
       url: shareUrl,
     };
 
