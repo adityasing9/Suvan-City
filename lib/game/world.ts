@@ -1545,19 +1545,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   }
   root.add(signGroup);
 
-  // 6. STUNT JUMP RAMPS (8 Iconic Ramps across Suvan City & Venturas)
-  const rampSpecs: StuntRamp[] = [
-    { x: -120, z: -80, yaw: Math.PI, width: 8, length: 14, height: 3.6, name: 'Beach Blvd Launch' },
-    { x: 0, z: 40, yaw: Math.PI * 0.5, width: 7.5, length: 14, height: 3.8, name: 'Downtown Plaza Jump' },
-    { x: 40, z: -80, yaw: 0, width: 7.5, length: 14, height: 3.6, name: 'Midtown Overpass' },
-    { x: 120, z: 0, yaw: 0, width: 7.5, length: 14, height: 3.5, name: 'Grove Alley Kick' },
-    { x: -206, z: 18, yaw: -Math.PI * 0.5, width: 7.5, length: 13, height: 3.2, name: 'Santa Playa Pier Leap' },
-    { x: -40, z: -120, yaw: Math.PI * 0.5, width: 8, length: 14, height: 3.8, name: 'Vinewood Foothill Ramp' },
-    { x: 222, z: 40, yaw: Math.PI * 0.5, width: 7.5, length: 14, height: 3.8, name: 'Inter-City Bridge Leap' },
-    { x: 360, z: 80, yaw: 0, width: 8, length: 14, height: 3.8, name: 'Venturas Strip Launch' },
-    { x: -40, z: 340, yaw: Math.PI, width: 8, length: 14, height: 3.6, name: 'Harbor Dock Jump' },
-    { x: 40, z: -360, yaw: 0, width: 8, length: 14, height: 3.8, name: 'Alpine Canyon Leap' },
-  ];
+  // 6. STUNT JUMP RAMPS (Cleared from roads)
+  const rampSpecs: StuntRamp[] = [];
 
   const rampMat = track(
     new THREE.MeshStandardMaterial({
@@ -1700,6 +1689,14 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   for (let z = 275; z <= 415; z += 42) {
     oakPositions.push({ x: -132, z }, { x: 52, z });
   }
+  // East Valley Village & Southern Rolling Hills Forest
+  for (let x = 294; x <= 430; x += 22) {
+    for (let z = 148; z <= 390; z += 26) {
+      if (Math.abs(z - 270) > 28 && Math.abs(x - 280) > 16) {
+        oakPositions.push({ x: x + ((z * 7) % 9) - 4, z: z + ((x * 5) % 9) - 4 });
+      }
+    }
+  }
 
   const oakTrunkGeo = track(new THREE.CylinderGeometry(0.28, 0.44, 4.4, 7));
   oakTrunkGeo.translate(0, 2.2, 0);
@@ -1759,6 +1756,27 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   for (let z = -430; z <= -290; z += 34) {
     pinePositions.push({ x: 134, z });
   }
+  // Dense Northwood, Paleto Creek & Himalayan Foothills Pine Forest
+  for (let x = -182; x <= 136; x += 22) {
+    for (let z = -475; z <= -255; z += 24) {
+      const nearNorthwoodRoad =
+        (x >= -48 && x <= 128 && z >= -448 && z <= -272 && (Math.abs(x + 40) < 13 || Math.abs(x - 40) < 13 || Math.abs(x - 120) < 13 || Math.abs(z + 440) < 13 || Math.abs(z + 360) < 13 || Math.abs(z + 280) < 13));
+      const nearPaleto = x <= -110 && z >= -398 && z <= -324;
+      const nearRiver = x >= -100 && x <= -52;
+      const nearPass = Math.abs(x - 40) < 16 || Math.abs(x - 156) < 12;
+      if (!nearNorthwoodRoad && !nearPaleto && !nearRiver && !nearPass) {
+        pinePositions.push({ x: x + ((z * 3) % 7) - 3, z: z + ((x * 7) % 7) - 3 });
+      }
+    }
+  }
+  // Vinewood Hills Rolling Forest (west & east slopes)
+  for (let x = -125; x <= 130; x += 26) {
+    for (let z = -245; z <= -165; z += 26) {
+      if (Math.abs(x - 40) > 38 && Math.abs(x - 156) > 20 && Math.abs(x + 76) > 22) {
+        pinePositions.push({ x, z });
+      }
+    }
+  }
 
   const pineTrunkGeo = track(new THREE.CylinderGeometry(0.22, 0.36, 4.0, 6));
   pineTrunkGeo.translate(0, 2.0, 0);
@@ -1809,6 +1827,111 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   pineT2Inst.computeBoundingSphere();
   pineT3Inst.computeBoundingSphere();
   root.add(pineTrunkInst, pineT1Inst, pineT2Inst, pineT3Inst);
+
+  // 7D. HIMALAYAN SNOW-CAPPED MOUNTAINS, ROLLING HILLS & CASCADING WATERFALLS
+  const rockMat = track(
+    new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.92, metalness: 0.04 })
+  );
+  const snowMat = track(
+    new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.65, metalness: 0.05 })
+  );
+  const greenHillMat = track(
+    new THREE.MeshStandardMaterial({ color: '#4d7c3f', roughness: 0.9, metalness: 0.02 })
+  );
+
+  // Towering Himalayan Peaks along the far northern horizon (z = -515..-565)
+  const himalayanPeaks: [number, number, number, number][] = [
+    [-165, -525, 58, 92],
+    [-108, -518, 52, 84],
+    [-76, -502, 42, 64], // Cliff behind Himalayan Glacier Falls
+    [-25, -535, 66, 118],
+    [45, -545, 72, 132],
+    [118, -530, 62, 108],
+    [185, -522, 56, 94],
+    [221, -502, 44, 68], // Cliff behind Eastport Gorge Falls
+    [275, -532, 64, 112],
+    [350, -525, 58, 96],
+  ];
+  himalayanPeaks.forEach(([px, pz, rad, h], idx) => {
+    const base = new THREE.Mesh(track(new THREE.ConeGeometry(rad, h, 7)), rockMat);
+    base.position.set(px, h * 0.42, pz);
+    base.rotation.y = idx * 0.7;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    root.add(base);
+
+    const snowCap = new THREE.Mesh(track(new THREE.ConeGeometry(rad * 0.48, h * 0.46, 7)), snowMat);
+    snowCap.position.set(px, h * 0.69, pz);
+    snowCap.rotation.y = idx * 0.7;
+    root.add(snowCap);
+  });
+
+  // Rolling Green Foothills around East Valley, Paleto Creek & Vinewood
+  [
+    [-165, -245, 34, 22],
+    [-175, -420, 36, 26],
+    [385, 290, 42, 24],
+    [360, 370, 38, 20],
+    [590, -140, 46, 30],
+    [595, 130, 48, 32],
+  ].forEach(([hx, hz, rad, h]) => {
+    const hill = new THREE.Mesh(track(new THREE.ConeGeometry(rad, h, 9)), greenHillMat);
+    hill.position.set(hx, h * 0.35, hz);
+    hill.receiveShadow = true;
+    root.add(hill);
+  });
+
+  // Animated Cascading Waterfall Shader (vertical whitewater ribbons + mist)
+  const waterfallMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#e0f2fe',
+      emissive: '#38bdf8',
+      emissiveIntensity: 0.28,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    })
+  );
+  waterfallMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = oceanUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n varying vec2 vWfUv;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vWfUv = uv;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>\n uniform float uTime;\n varying vec2 vWfUv;`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         float stream = sin(vWfUv.x * 28.0 + sin(vWfUv.y * 8.0 + uTime * 3.0)) * 0.5 + 0.5;
+         float cascade = sin(vWfUv.y * 34.0 + uTime * 7.5) * 0.5 + 0.5;
+         float foam = smoothstep(0.35, 0.95, stream * 0.6 + cascade * 0.5);
+         vec3 waterBlue = vec3(0.22, 0.68, 0.86);
+         vec3 whiteFoam = vec3(0.94, 0.99, 1.0);
+         diffuseColor.rgb = mix(waterBlue, whiteFoam, foam * 0.85);`
+      );
+  };
+
+  const wfPoolMat = track(
+    new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  [
+    { x: -76, z: -468, width: 26, height: 42 }, // Himalayan Glacier Falls -> Northwood River
+    { x: 221.5, z: -468, width: 34, height: 48 }, // Eastport Gorge Falls -> Eastport River
+  ].forEach((wf) => {
+    const curtain = new THREE.Mesh(track(new THREE.PlaneGeometry(wf.width, wf.height, 8, 12)), waterfallMat);
+    curtain.position.set(wf.x, wf.height * 0.45, wf.z);
+    curtain.rotation.x = 0.22;
+    root.add(curtain);
+
+    const splash = new THREE.Mesh(track(new THREE.RingGeometry(wf.width * 0.25, wf.width * 0.65, 24)), wfPoolMat);
+    splash.rotation.x = -Math.PI / 2;
+    splash.position.set(wf.x, -0.4, wf.z + 10);
+    root.add(splash);
+  });
 
   // 8. INSTANCED STREETLAMPS ALONG AVENUES
   const lampPositions: Vec2[] = [];
