@@ -28,9 +28,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Suvan City — Open-World Action, Rides & Romance',
+  title: 'Suvan City — 3D Open-World Action Sandbox',
   description:
-    'Explore Suvan City: drive supercars & Indian tractors, switch protagonists, date glamorous girlfriends, pull off heists, and outrun the police.',
+    'Own the streets or rule the skies across four interconnected 3D cities—drive exotic supercars, fly supersonic fighter jets, and tackle high-stakes missions straight from your browser.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -46,17 +46,17 @@ export const metadata: Metadata = {
     title: 'Suvan City',
   },
   openGraph: {
-    title: 'Suvan City — Open-World Action, Rides & Romance',
+    title: 'Suvan City — 3D Open-World Action Sandbox',
     description:
-      'Explore Suvan City: drive supercars & Indian tractors, switch protagonists, date glamorous girlfriends, pull off heists, and outrun the police.',
+      'Own the streets or rule the skies across four interconnected 3D cities—drive exotic supercars, fly supersonic fighter jets, and tackle high-stakes missions straight from your browser.',
     type: 'website',
     images: ['/icon-512.png'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Suvan City — Open-World Action, Rides & Romance',
+    title: 'Suvan City — 3D Open-World Action Sandbox',
     description:
-      'Explore Suvan City: drive supercars & Indian tractors, switch protagonists, date glamorous girlfriends, pull off heists, and outrun the police.',
+      'Own the streets or rule the skies across four interconnected 3D cities—drive exotic supercars, fly supersonic fighter jets, and tackle high-stakes missions straight from your browser.',
     images: ['/icon-512.png'],
   },
 };

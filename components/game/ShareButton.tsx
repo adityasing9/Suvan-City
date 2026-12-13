@@ -15,8 +15,8 @@ export function ShareButton({ className = '', label = 'Share' }: ShareButtonProp
     const shareUrl =
       typeof window !== 'undefined' ? window.location.origin : 'https://suvancity.vercel.app';
     const shareData = {
-      title: 'Suvan City — Open-World 3D Action Game',
-      text: 'Play Suvan City in your browser: 4 cities, Fighter Jets, Tanks, Ambulances, Trains, 30 vehicles & missions!',
+      title: 'Suvan City — 3D Open-World Action Sandbox',
+      text: 'Own the streets or rule the skies. Suvan City brings four interconnected 3D cities, exotic supercars, supersonic fighter jets, alpine highways, and high-stakes missions straight to your browser — instant play, zero downloads.',
       url: shareUrl,
     };
 
@@ -31,7 +31,7 @@ export function ShareButton({ className = '', label = 'Share' }: ShareButtonProp
 
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
-        await navigator.clipboard.writeText(shareUrl);
+        await navigator.clipboard.writeText(`${shareData.text}\n${shareUrl}`);
         setCopied(true);
         setTimeout(() => setCopied(false), 2200);
       } catch {
