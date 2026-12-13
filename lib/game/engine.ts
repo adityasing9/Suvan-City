@@ -3546,7 +3546,7 @@ export class SanPalmaEngine {
             : 1.35 + Math.random() * 0.7;
         const spread = (Math.random() - 0.5) * (isCopRifle ? 0.1 : 0.14);
         const ang = en.yaw + spread;
-        this.audio.playGunshot(isCopRifle ? 'rifle' : 'pistol');
+        this.audio.playGunshot(isCopRifle ? 'rifle' : 'pistol', false);
         this.spawnProjectile(
           false,
           en.x + Math.sin(ang) * 0.85,

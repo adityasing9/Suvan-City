@@ -53,7 +53,7 @@ npm run dev
 | ✈️ **VTOL Fighter Jet & Military** | Pilot an armed **F-22 Suvan Fighter Jet** (`Space` VTOL vertical takeoff/climb even from standstill + missiles via `Left Click`/`J`), **Rhino Battle Tank** (`120mm` cannon), **Army Humvee 4x4**, **Suvan Police HQ**, and live LSPD police patrols |
 | 🚑 **EMS Ambulance & Medical** | Board parked or cruising **Suvan EMS Ambulances** (`+45 HP` paramedic heal on entry + pulsing red/blue sirens) or visit **Suvan Capital General Hospital** (`E`) |
 | 🚗 **34 Unique Vehicles** | Custom 3D `.glb` luxury supercars, muscle icons, **Red Bull Kamaz-Master 43509 Dakar Truck**, **Elita-1 Cyber Superbike**, and articulated bus alongside procedural exotics, bikes, ships, VTOL fighter jet, helicopter, freight train, and sky metro |
-| 🔊 **Procedural Real-Life Engine Audio** | Zero-asset **Web Audio API** synthesizer with per-vehicle waveforms, cylinder chop LFOs, 1–7 gear shifts, supercharger/turbo whine, WaveShaper overdrive, and heavy tractor-chug gunshot audio |
+| 🔊 **Procedural Real-Life Engine Audio & Custom SFX** | Zero-asset **Web Audio API** engine synthesizer with per-vehicle waveforms, cylinder chop LFOs, 1–7 gear shifts, supercharger/turbo whine, WaveShaper overdrive, and custom sampled gunshot audio (`/sounds/gunshot.mp3`) |
 | ⛽ **Petrol Pumps, Fuel & Cruise** | Refuel at 3 interactive **Petrol Pumps**, monitor the **Fuel Gauge**, tune top speed live with the **Speed Limiter (`-`/`+`)**, and toggle **Cruise Control (`L`)** |
 | 💥 **Cinematic Crashes** | High-speed impacts trigger `0.28x` slow-motion dilation, hitstop punch, crimson edge vignette, `+7` camera FOV kick, chassis pitch/hydraulic jolt, multi-layer sparks/fire/smoke bursts, and `CRASH!` / `HEAVY CRASH!` banners |
 | 🎯 **Missions Mode vs. Free Roam** | Starts cleanly in **Free Roam** (`Missions: OFF`) with zero clutter; toggle **Missions: ON** anytime in the HUD or launch any of 8 missions from **Map & Missions (`M`)** |
@@ -274,7 +274,7 @@ Suvan City showcases **all 14 luxury, exotic, superbike, Dakar rally & flagship 
 Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synthesis — zero external `.mp3`/`.wav` assets required:
 
 - **Engine Synthesis Across All 34 Rides:** `33` per-vehicle engine/motor `PROFILES` (with distinct dual-oscillator waveforms, sub-bass mix, harmonic ratios, filter topologies, `WaveShaper` overdrive, 1–7 speed-mapped gears, cylinder-chop LFOs, supercharger whine on `hellcat`/`ferrari`, turbo spool/blow-off on `aston`/`infernus`/`kamaz`/`humvee`/`ambulance`, boxer flat-6 zing on `comet`, afterburner turbine on `fighterjet`, rail clack on `train`, VVVF electric chord sweep on `metro`/`bus`, and wake synthesis on `ship`) plus dedicated twin-blade rotor wash for **`maverick`**.
-- **Gunshot Audio:** Weapon shots synthesize an authentic loud rhythmic tractor diesel chug-thump (`playGunshot`), while **Tank / Fighter Jet** ordnance fires deep explosive blast SFX (`'rpg'`).
+- **Gunshot Audio (`/sounds/gunshot.mp3`):** Preloaded Web Audio `AudioBuffer` playing the custom sampled gunshot track (`playGunshot`) with zero-latency onset, per-weapon pitch & gain tuning (`pistol`, `smg`, `shotgun`, `rifle`, `rpg`), and separate player/NPC voice channels.
 - **6 Radio Stations (`R` to cycle):**
   1. `Radio Suvan · West Coast G-Funk`
   2. `Bounce FM · Funk & Disco`
@@ -394,6 +394,7 @@ suvan-city/
 │   └── types.ts                # Shared TypeScript interfaces & 34 VehicleKind types
 └── public/
     ├── models/                 # Custom .glb 3D vehicles, Lucia & Elena characters, cat companion
+    ├── sounds/gunshot.mp3      # Custom sampled gunshot audio played via Web Audio AudioBuffer
     ├── images/
     │   ├── showcase/           # 3D luxury fleet, bikes & Red Bull truck renders in README.md
     │   └── ...                 # Protagonist & character portraits

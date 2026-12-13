@@ -71,6 +71,12 @@ export class GameAudio {
   private vehicleBus: GainNode | null = null;
   private radioGain: GainNode | null = null;
 
+  // Custom gunshot sample buffer & active channel voices
+  private rawGunshotPromise: Promise<ArrayBuffer | null> | null = null;
+  private gunshotBuffer: AudioBuffer | null = null;
+  private gunshotDecodeStarted = false;
+  private activeGunshotVoices: Partial<Record<'player' | 'npc', { src: AudioBufferSourceNode; gain: GainNode }>> = {};
+
   private muted = false;
   private musicVolume = 0.75;
   private vehicleVolume = 0.8;
@@ -83,6 +89,41 @@ export class GameAudio {
   private gearShiftTimer = 0;
   private lastVehicleSoundKind = '';
   private initialized = false;
+
+  constructor() {
+    this.prefetchGunshotSample();
+  }
+
+  private prefetchGunshotSample(): void {
+    if (typeof window === 'undefined' || this.rawGunshotPromise) return;
+    this.rawGunshotPromise = fetch('/sounds/gunshot.mp3')
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .catch(() => null);
+  }
+
+  private ensureGunshotBuffer(): void {
+    if (this.gunshotBuffer || this.gunshotDecodeStarted || !this.ctx) return;
+    this.prefetchGunshotSample();
+    if (!this.rawGunshotPromise) return;
+    this.gunshotDecodeStarted = true;
+    this.rawGunshotPromise
+      .then(async (bytes) => {
+        if (!bytes) {
+          this.rawGunshotPromise = null;
+          this.gunshotDecodeStarted = false;
+          return;
+        }
+        if (!this.ctx) {
+          this.gunshotDecodeStarted = false;
+          return;
+        }
+        const decoded = await this.ctx.decodeAudioData(bytes.slice(0));
+        this.gunshotBuffer = decoded;
+      })
+      .catch(() => {
+        this.gunshotDecodeStarted = false;
+      });
+  }
 
   public unlock(): void {
     if (this.initialized) {
@@ -341,6 +382,7 @@ export class GameAudio {
       this.radioGain = radGain;
 
       this.initialized = true;
+      this.ensureGunshotBuffer();
       if (this.radioStation !== 0) {
         this.startRadioLoop();
       }
@@ -1002,16 +1044,75 @@ export class GameAudio {
     }
   }
 
-  public playGunshot(kind: 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'rpg' = 'pistol'): void {
+  public playGunshot(
+    kind: 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'rpg' = 'pistol',
+    isPlayer = true
+  ): void {
     this.unlock();
     if (!this.ctx || !this.outBus || this.muted) return;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    const now = this.ctx.currentTime;
-    const jitter = 0.94 + Math.random() * 0.12;
+    this.ensureGunshotBuffer();
 
-    // Loud, full-range tractor diesel chug-bark for all weapons (audible on all speakers!)
+    const now = this.ctx.currentTime;
+    const jitter = 0.97 + Math.random() * 0.06;
+
+    if (this.gunshotBuffer) {
+      const channel: 'player' | 'npc' = isPlayer ? 'player' : 'npc';
+      const prev = this.activeGunshotVoices[channel];
+      if (prev) {
+        try {
+          prev.gain.gain.cancelScheduledValues(now);
+          prev.gain.gain.setValueAtTime(Math.max(prev.gain.gain.value, 0.001), now);
+          prev.gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.018);
+          prev.src.stop(now + 0.02);
+        } catch {
+          // Ignore already stopped source
+        }
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.gunshotBuffer;
+      const baseRate =
+        kind === 'rpg'
+          ? 0.78
+          : kind === 'shotgun'
+            ? 0.9
+            : kind === 'smg'
+              ? 1.08
+              : kind === 'rifle'
+                ? 1.02
+                : 1.0;
+      src.playbackRate.value = baseRate * jitter;
+
+      const targetGain = isPlayer
+        ? kind === 'rpg'
+          ? 1.0
+          : kind === 'shotgun'
+            ? 0.96
+            : kind === 'rifle'
+              ? 0.92
+              : kind === 'smg'
+                ? 0.86
+                : 0.9
+        : 0.42;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(targetGain, now);
+      src.connect(gain);
+      gain.connect(this.outBus);
+      src.onended = () => {
+        if (this.activeGunshotVoices[channel]?.src === src) {
+          delete this.activeGunshotVoices[channel];
+        }
+      };
+      this.activeGunshotVoices[channel] = { src, gain };
+      src.start(now, Math.min(0.012, Math.max(0, this.gunshotBuffer.duration - 0.05)));
+      return;
+    }
+
+    // Immediate procedural fallback only if sample buffer is still decoding on first frame
     const chugCount = kind === 'rpg' ? 4 : kind === 'shotgun' ? 3 : kind === 'smg' ? 2 : 3;
     const step = kind === 'rpg' ? 0.08 : kind === 'smg' ? 0.045 : 0.062;
     const peakGain =
@@ -1019,7 +1120,6 @@ export class GameAudio {
 
     for (let i = 0; i < chugCount; i++) {
       const t = now + i * step;
-      // Audible diesel exhaust bark / pop (380..1500 Hz)
       this.spawnNoiseBurst(
         t,
         0.095,
@@ -1031,7 +1131,6 @@ export class GameAudio {
         true
       );
 
-      // Tractor diesel cylinder thump (115 Hz -> 48 Hz through open 1500 Hz lowpass)
       const chug = this.ctx.createOscillator();
       const chugFilter = this.ctx.createBiquadFilter();
       const chugGain = this.ctx.createGain();
@@ -1671,6 +1770,17 @@ export class GameAudio {
 
   public dispose(): void {
     this.stopRadioLoop();
+    for (const ch of ['player', 'npc'] as const) {
+      const v = this.activeGunshotVoices[ch];
+      if (v) {
+        try {
+          v.src.stop();
+        } catch {
+          // Ignore
+        }
+        delete this.activeGunshotVoices[ch];
+      }
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
