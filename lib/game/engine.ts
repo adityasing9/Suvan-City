@@ -328,6 +328,7 @@ export class SanPalmaEngine {
     dante: { x: 26, z: 32, yaw: Math.PI },
     vince: { x: -130, z: -18, yaw: Math.PI * 0.5 },
     lucia: { x: 40, z: -24, yaw: Math.PI },
+    elena: { x: 12, z: 22, yaw: 0 },
   };
   private switchAnim: {
     t: number;
@@ -416,6 +417,15 @@ export class SanPalmaEngine {
   private metroPosX = 0;
   private metroDir = 1;
   private luciaGlb: THREE.Group | null = null;
+  private elenaRig: {
+    root: THREE.Group;
+    bodyGroup: THREE.Group;
+    leftLegPivot: THREE.Group;
+    rightLegPivot: THREE.Group;
+    leftArmPivot: THREE.Group;
+    rightArmPivot: THREE.Group;
+    headPivot: THREE.Group;
+  } | null = null;
   private animals: {
     kind: AnimalKind;
     visual: AnimalVisual;
@@ -1406,7 +1416,7 @@ export class SanPalmaEngine {
   }
 
   public cycleCharacter(): void {
-    const order: CharacterId[] = ['marcus', 'dante', 'vince', 'lucia'];
+    const order: CharacterId[] = ['marcus', 'dante', 'vince', 'lucia', 'elena'];
     const next = order[(order.indexOf(this.characterId) + 1) % order.length];
     this.switchCharacter(next);
   }
@@ -3818,7 +3828,9 @@ export class SanPalmaEngine {
     this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
     this.playerVisual.root.rotation.y = this.playerYaw;
     this.playerVisual.root.rotation.x = this.isSwimming ? (mag > 0.01 ? 0.68 : 0.16) : this.paragliding ? 0.22 : 0;
-    if (!(this.characterId === 'lucia' && this.luciaGlb)) {
+    if (this.characterId === 'elena' && this.elenaRig) {
+      this.animateElenaRig(mag > 0.01 || this.isSwimming, carryingGirl ? false : sprinting, hideGunForRomance ? 'fists' : this.weapon);
+    } else if (!(this.characterId === 'lucia' && this.luciaGlb)) {
       animateCharacterVisual(
         this.playerVisual,
         this.playerWalkPhase,
@@ -3832,11 +3844,42 @@ export class SanPalmaEngine {
     }
   }
 
+  private animateElenaRig(isWalking: boolean, isSprinting: boolean, weapon: WeaponId): void {
+    const rig = this.elenaRig;
+    if (!rig) return;
+    const amp = isWalking ? (isSprinting ? 0.72 : 0.46) : 0;
+    const swing = Math.sin(this.playerWalkPhase) * amp;
+    rig.leftLegPivot.rotation.x = swing;
+    rig.rightLegPivot.rotation.x = -swing;
+
+    const armAmp = isWalking ? (isSprinting ? 0.62 : 0.38) : 0;
+    const armSwing = Math.sin(this.playerWalkPhase) * armAmp;
+    rig.leftArmPivot.rotation.x = -armSwing;
+
+    if (this.playerPunchTimer > 0) {
+      const p = Math.sin((this.playerPunchTimer / 0.28) * Math.PI);
+      rig.rightArmPivot.rotation.x = -1.35 * p;
+      rig.leftArmPivot.rotation.x = 0.35 * p;
+    } else if (weapon !== 'fists') {
+      rig.rightArmPivot.rotation.x = -1.22;
+    } else {
+      rig.rightArmPivot.rotation.x = armSwing;
+    }
+
+    const bob = isWalking ? Math.abs(Math.sin(this.playerWalkPhase)) * (isSprinting ? 0.07 : 0.04) : Math.sin(this.elapsedSec * 2.2) * 0.012;
+    rig.bodyGroup.position.y = bob;
+    rig.headPivot.rotation.y = Math.sin(this.elapsedSec * 1.1) * 0.06;
+  }
+
   private syncLuciaGlbVisibility(): void {
-    const useGlb = this.characterId === 'lucia' && this.luciaGlb !== null;
-    this.playerVisual.bodyGroup.visible = !useGlb;
+    const useLuciaGlb = this.characterId === 'lucia' && this.luciaGlb !== null;
+    const useElenaGlb = this.characterId === 'elena' && this.elenaRig !== null;
+    this.playerVisual.bodyGroup.visible = !useLuciaGlb && !useElenaGlb;
     if (this.luciaGlb) {
-      this.luciaGlb.visible = useGlb;
+      this.luciaGlb.visible = useLuciaGlb;
+    }
+    if (this.elenaRig) {
+      this.elenaRig.root.visible = useElenaGlb;
     }
   }
 
@@ -3942,6 +3985,70 @@ export class SanPalmaEngine {
             speed: 1.4,
           });
         });
+      },
+      undefined,
+      () => {}
+    );
+
+    // 4. Elena GLB with auto-rigged moving body parts (legs, arms, head, torso)
+    loader.load(
+      '/models/elena.glb',
+      (gltf) => {
+        if (this.disposed) return;
+        const normalized = normalizeModel(gltf.scene, 1.76);
+        const root = new THREE.Group();
+        const bodyGroup = new THREE.Group();
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(0.11, 0.86, 0);
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(-0.11, 0.86, 0);
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(0.2, 1.38, 0);
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(-0.2, 1.38, 0);
+        const headPivot = new THREE.Group();
+        headPivot.position.set(0, 1.48, 0);
+
+        root.add(bodyGroup);
+        bodyGroup.add(leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot, headPivot);
+
+        normalized.updateMatrixWorld(true);
+        const meshes: THREE.Mesh[] = [];
+        normalized.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+        });
+        const box = new THREE.Box3();
+        const c = new THREE.Vector3();
+        for (const m of meshes) {
+          box.setFromObject(m);
+          box.getCenter(c);
+          if (c.y >= 1.44) {
+            headPivot.attach(m);
+          } else if (c.y >= 0.84 && c.x > 0.16) {
+            leftArmPivot.attach(m);
+          } else if (c.y >= 0.84 && c.x < -0.16) {
+            rightArmPivot.attach(m);
+          } else if (c.y < 0.86 && c.x >= 0.03) {
+            leftLegPivot.attach(m);
+          } else if (c.y < 0.86 && c.x <= -0.03) {
+            rightLegPivot.attach(m);
+          } else {
+            bodyGroup.attach(m);
+          }
+        }
+
+        root.visible = false;
+        this.elenaRig = {
+          root,
+          bodyGroup,
+          leftLegPivot,
+          rightLegPivot,
+          leftArmPivot,
+          rightArmPivot,
+          headPivot,
+        };
+        this.playerVisual.root.add(root);
+        this.syncLuciaGlbVisibility();
       },
       undefined,
       () => {}

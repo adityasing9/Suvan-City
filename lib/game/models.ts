@@ -119,6 +119,20 @@ export const PROTAGONISTS: Record<CharacterId, CharacterProfile> = {
     personalVehicle: 'banshee',
     personalColor: 0xe11d48,
   },
+  elena: {
+    id: 'elena',
+    name: 'Elena',
+    role: 'Capital VIP & Courier',
+    abilityName: 'Acrobatic Blitz',
+    abilityDesc: 'High-agility focus & rapid reload tempo.',
+    accentHex: '#a855f7',
+    shirtHex: 0xec4899,
+    pantsHex: 0x1e293b,
+    skinHex: 0xd9a074,
+    startPos: { x: 12, z: 22 },
+    personalVehicle: 'comet',
+    personalColor: 0xa855f7,
+  },
 };
 
 export interface VehicleVisual {

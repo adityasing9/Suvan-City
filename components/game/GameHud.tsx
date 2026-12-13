@@ -109,13 +109,14 @@ const WEAPON_OPTIONS: { id: WeaponId; key: string; label: string }[] = [
   { id: 'rpg', key: '6', label: 'RPG' },
 ];
 
-const CHAR_ORDER: CharacterId[] = ['marcus', 'dante', 'vince', 'lucia'];
+const CHAR_ORDER: CharacterId[] = ['marcus', 'dante', 'vince', 'lucia', 'elena'];
 
 const CHAR_PORTRAITS: Record<CharacterId, string> = {
   marcus: '/images/char-marcus.jpg',
   dante: '/images/char-dante.jpg',
   vince: '/images/char-vince.jpg',
   lucia: '/images/char-lucia.jpg',
+  elena: '/images/char-elena.jpg',
 };
 
 const CAMERA_PRESETS: {
@@ -229,7 +230,7 @@ export function GameHud({
     hud.mode === 'playing' && !hud.isHelicopter && (hud.inVehicle || hud.weapon !== 'fists');
 
   const specialRingColor =
-    hud.characterId === 'vince' || hud.characterId === 'lucia'
+    hud.characterId === 'vince' || hud.characterId === 'lucia' || hud.characterId === 'elena'
       ? 'shadow-[inset_0_0_95px_rgba(225,29,72,0.48)] border-rose-500/60'
       : hud.characterId === 'dante'
         ? 'shadow-[inset_0_0_95px_rgba(56,189,248,0.45)] border-sky-400/60'
