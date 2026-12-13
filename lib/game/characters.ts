@@ -553,7 +553,7 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
     archetype === 'woman_chic';
 
   const root = new THREE.Group();
-  root.scale.setScalar(1.3);
+  root.scale.setScalar(1.48);
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 

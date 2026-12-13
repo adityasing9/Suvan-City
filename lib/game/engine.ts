@@ -900,8 +900,8 @@ export class SanPalmaEngine {
       // +X (East) -> +Z (+3.8), -X (West) -> -Z (-3.8)
       // +Z (South) -> -X (-3.8), -Z (North) -> +X (+3.8)
       const along = -95 + ((i * 53) % 190);
-      const vx = axis === 'x' ? along : roadCoord + (dir === 1 ? -3.8 : 3.8);
-      const vz = axis === 'x' ? roadCoord + (dir === 1 ? 3.8 : -3.8) : along;
+      const vx = axis === 'x' ? along : roadCoord + (dir === 1 ? -5.6 : 5.6);
+      const vz = axis === 'x' ? roadCoord + (dir === 1 ? 5.6 : -5.6) : along;
       const yaw =
         axis === 'x'
           ? dir === 1
@@ -937,7 +937,7 @@ export class SanPalmaEngine {
       const dir: 1 | -1 = i % 3 === 0 ? -1 : 1;
       const coords = axis === 'x' ? cg.rz : cg.rx;
       const roadCoord = coords[i % coords.length];
-      const sidewalkOffset = (i % 2 === 0 ? 1 : -1) * 10.2;
+      const sidewalkOffset = (i % 2 === 0 ? 1 : -1) * 14.5;
       let along = cg.min + ((i * 39) % cg.span);
       if (axis === 'x') {
         if (cg.rx === VENTURAS_ROAD_X) along = 285 + ((i * 37) % 150);
@@ -1097,10 +1097,10 @@ export class SanPalmaEngine {
     const vx =
       axis === 'x'
         ? THREE.MathUtils.clamp(x, grid.minX + 6, grid.maxX - 6)
-        : laneCoord + (dir === 1 ? -3.8 : 3.8);
+        : laneCoord + (dir === 1 ? -5.6 : 5.6);
     const vz =
       axis === 'x'
-        ? laneCoord + (dir === 1 ? 3.8 : -3.8)
+        ? laneCoord + (dir === 1 ? 5.6 : -5.6)
         : THREE.MathUtils.clamp(z, grid.minZ + 6, grid.maxZ - 6);
     const yaw =
       axis === 'x'
@@ -1129,6 +1129,9 @@ export class SanPalmaEngine {
   ): VehicleEntity {
     const spec = VEHICLE_SPECS[kind];
     const visual = createVehicleVisual(kind, customColor, this.textures.contactShadow);
+    if (kind !== 'train' && kind !== 'metro') {
+      visual.root.scale.setScalar(1.22);
+    }
     const y =
       kind === 'ship'
         ? -0.55
@@ -5078,13 +5081,13 @@ export class SanPalmaEngine {
         // Move strictly along the road axis & keep car centered inside its right-hand lane!
         if (v.aiAxis === 'x') {
           v.x += v.aiDir * v.speed * dt;
-          const targetLaneZ = v.aiLaneCoord + (v.aiDir === 1 ? 3.8 : -3.8);
+          const targetLaneZ = v.aiLaneCoord + (v.aiDir === 1 ? 5.6 : -5.6);
           v.z = THREE.MathUtils.damp(v.z, targetLaneZ, 7, dt);
           if (v.x > grid.maxX) v.aiDir = -1;
           if (v.x < grid.minX) v.aiDir = 1;
         } else {
           v.z += v.aiDir * v.speed * dt;
-          const targetLaneX = v.aiLaneCoord + (v.aiDir === 1 ? -3.8 : 3.8);
+          const targetLaneX = v.aiLaneCoord + (v.aiDir === 1 ? -5.6 : 5.6);
           v.x = THREE.MathUtils.damp(v.x, targetLaneX, 7, dt);
           if (v.z > grid.maxZ) v.aiDir = -1;
           if (v.z < grid.minZ) v.aiDir = 1;
@@ -6296,7 +6299,7 @@ export class SanPalmaEngine {
     const h = canvas.height;
     const cx = w * 0.5;
     const cy = h * 0.58;
-    const scale = 0.72;
+    const scale = 0.85;
 
     const px = this.getActorX();
     const pz = this.getActorZ();
@@ -6332,7 +6335,7 @@ export class SanPalmaEngine {
 
     // Road Network (Suvan + Bridge + Venturas + Southport + Northwood)
     ctx.strokeStyle = '#5a5a58';
-    ctx.lineWidth = 8.5;
+    ctx.lineWidth = 12.5;
     for (const rx of ROAD_X) {
       ctx.beginPath();
       ctx.moveTo(wx(rx), wz(-135));

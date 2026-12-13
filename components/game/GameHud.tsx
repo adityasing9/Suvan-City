@@ -764,12 +764,12 @@ export function GameHud({
       <div className="flex items-end justify-between gap-4">
         {/* Bottom-Left GTA V Rectangular Minimap + Segmented Health / Armor / Special Bars */}
         <div className="flex flex-col items-start gap-1.5">
-          <div className="w-[250px] sm:w-[300px] rounded-sm border-[2.5px] border-stone-900 bg-[#141714] shadow-[0_6px_20px_rgba(0,0,0,0.82)] overflow-hidden">
+          <div className="w-[270px] sm:w-[360px] rounded-sm border-[2.5px] border-stone-900 bg-[#141714] shadow-[0_6px_20px_rgba(0,0,0,0.82)] overflow-hidden">
             <canvas
               ref={radarCanvasRef}
-              width={300}
-              height={180}
-              className="block h-[150px] sm:h-[180px] w-full"
+              width={360}
+              height={216}
+              className="block h-[162px] sm:h-[216px] w-full"
             />
 
             {/* Character Health, Armor & Special Ability Readout + Bars */}
@@ -839,7 +839,7 @@ export function GameHud({
           </div>
 
           {/* Clickable Special Ability Trigger + Optional Vehicle Health Readout */}
-          <div className="pointer-events-auto flex items-center gap-1.5 w-[250px] sm:w-[300px]">
+          <div className="pointer-events-auto flex items-center gap-1.5 w-[270px] sm:w-[360px]">
             <button
               type="button"
               onClick={onToggleSpecial}

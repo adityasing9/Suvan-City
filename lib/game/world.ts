@@ -117,7 +117,7 @@ export const SHOP_SPOTS: ShopSpot[] = [
   { id: 'ammu', name: 'Ammu-Nation Store', x: -24, z: 54, cost: 250, desc: '+150 Ammo & +3 Rockets', color: 0xf59e0b },
   { id: 'cafe', name: 'Suvan Roast Cafe', x: 344, z: 54, cost: 35, desc: '+35 Health & Stamina', color: 0x38bdf8 },
 ];
-export const ROAD_WIDTH = 16;
+export const ROAD_WIDTH = 24;
 export const PLAYABLE_MIN_X = -195;
 export const PLAYABLE_MAX_X = 548;
 export const PLAYABLE_MIN_Z = -465;
@@ -641,7 +641,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       polygonOffsetUnits: -1,
     })
   );
-  const blockPadGeo = track(new THREE.BoxGeometry(62, 0.24, 62));
+  const blockPadGeo = track(new THREE.BoxGeometry(54, 0.24, 54));
 
   // Shared materials for architectural trim
   const roofMat = track(new THREE.MeshStandardMaterial({ color: '#47433e', roughness: 0.88, metalness: 0.08 }));
