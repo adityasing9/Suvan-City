@@ -316,6 +316,7 @@ export class SanPalmaEngine {
 
   // Combat & Gear (Carbine Rifle + full tactical arsenal ready immediately!)
   private weapon: WeaponId = 'rifle';
+  private lastFirearm: WeaponId = 'rifle';
   private ammo = 280;
   private rpgAmmo = 8;
   private unlockedWeapons: WeaponId[] = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg'];
@@ -465,6 +466,7 @@ export class SanPalmaEngine {
   private targetCameraZoom = 0;
   private freeLookEnabled = false;
   private rightMouseLookBehind = false;
+  private rightMouseAiming = false;
   private hudLookBehind = false;
   private cinematicShotIndex = 0;
   private cinematicShotTimer = 0;
@@ -1346,11 +1348,13 @@ export class SanPalmaEngine {
 
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this.handlePointerDown);
+    dom.addEventListener('mousedown', this.handleMouseDown);
     dom.addEventListener('pointerleave', this.handlePointerLeave);
     dom.addEventListener('wheel', this.handleWheel, { passive: false });
     dom.addEventListener('contextmenu', this.handleContextMenu);
     window.addEventListener('pointermove', this.handlePointerMove);
     window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('mouseup', this.handleMouseUp);
     dom.addEventListener('webglcontextlost', this.handleContextLost);
     dom.addEventListener('webglcontextrestored', this.handleContextRestored);
   }
@@ -1399,6 +1403,8 @@ export class SanPalmaEngine {
       this.releaseMouseLock();
       this.isDraggingCamera = false;
       this.isPrimaryButtonHeld = false;
+      this.rightMouseAiming = false;
+      this.rightMouseLookBehind = false;
     }
   }
 
@@ -1482,6 +1488,7 @@ export class SanPalmaEngine {
     this.justPressed.clear();
     this.isDraggingCamera = false;
     this.isPrimaryButtonHeld = false;
+    this.rightMouseAiming = false;
     this.rightMouseLookBehind = false;
     this.hudLookBehind = false;
     this.hasHoverPos = false;
@@ -1527,23 +1534,11 @@ export class SanPalmaEngine {
   private handlePointerDown = (e: PointerEvent): void => {
     this.audio.unlock();
     if (this.mode !== 'playing') return;
-    if (e.button === 2) {
-      if (this.cameraMode === 'cinematic') {
-        this.cinematicShotIndex = (this.cinematicShotIndex + 1) % 4;
-        this.cinematicShotTimer = 0;
-      } else {
-        this.rightMouseLookBehind = true;
-        this.emitHud();
-      }
-      return;
-    }
-    if (e.button !== 0) return;
+    if (e.pointerType !== 'touch') return;
 
     if (!this.isPointerLocked && !this.uiOverlayOpen) {
       this.requestMouseLock();
     }
-
-    // Fire IMMEDIATELY on every left-click over the 3D viewport (pointer-locked OR unlocked!)
     this.isPrimaryButtonHeld = true;
     this.isDraggingCamera = !this.isPointerLocked;
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
@@ -1552,8 +1547,53 @@ export class SanPalmaEngine {
     this.triggerPlayerAttack();
   };
 
+  private handleMouseDown = (e: MouseEvent): void => {
+    this.audio.unlock();
+    if (this.mode !== 'playing' || this.uiOverlayOpen) return;
+
+    if (e.button === 2) {
+      e.preventDefault();
+      if (this.cameraMode === 'cinematic') {
+        this.cinematicShotIndex = (this.cinematicShotIndex + 1) % 4;
+        this.cinematicShotTimer = 0;
+      } else {
+        this.rightMouseAiming = true;
+        if (!this.currentVehicle && this.cameraMode !== 'top_down') {
+          this.playerYaw = this.camOrbitYaw + Math.PI;
+        }
+        this.emitHud();
+      }
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    if (!this.isPointerLocked && !this.uiOverlayOpen && !this.rightMouseAiming) {
+      this.requestMouseLock();
+    }
+
+    // Fire IMMEDIATELY on every left-click over the 3D viewport (even while holding right-click aim!)
+    this.isPrimaryButtonHeld = true;
+    this.isDraggingCamera = !this.isPointerLocked && !this.rightMouseAiming;
+    this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    this.lastPointerX = e.clientX;
+    this.lastPointerY = e.clientY;
+    this.triggerPlayerAttack();
+  };
+
   private handlePointerMove = (e: PointerEvent): void => {
     if (this.mode !== 'playing' || this.switchAnim) return;
+
+    if (e.pointerType === 'mouse') {
+      if ((e.buttons & 2) === 0 && this.rightMouseAiming) {
+        this.rightMouseAiming = false;
+        this.emitHud();
+      }
+      if ((e.buttons & 1) === 0 && this.isPrimaryButtonHeld) {
+        this.isPrimaryButtonHeld = false;
+        this.isDraggingCamera = false;
+      }
+    }
 
     // 1) Native 1:1 Pointer Lock mouse-look (GTA V PC feel)
     if (this.isPointerLocked) {
@@ -1576,11 +1616,11 @@ export class SanPalmaEngine {
     }
 
     // 3) Live hover-sync fallback over the 3D viewport when pointer lock isn't engaged
-    if (!this.uiOverlayOpen && e.target === this.renderer.domElement) {
+    if (!this.uiOverlayOpen && (e.target === this.renderer.domElement || this.rightMouseAiming)) {
       const rect = this.renderer.domElement.getBoundingClientRect();
       const relY = e.clientY - rect.top;
       // Leave top toolbar clear so reaching for HUD buttons doesn't spin the view
-      if (relY < 62) {
+      if (!this.rightMouseAiming && relY < 62) {
         this.hasHoverPos = false;
         return;
       }
@@ -1600,13 +1640,23 @@ export class SanPalmaEngine {
   };
 
   private handlePointerUp = (e: PointerEvent): void => {
-    if (e.button === 2) {
-      this.rightMouseLookBehind = false;
-      this.emitHud();
-      return;
-    }
+    if (e.pointerType !== 'touch') return;
     this.isDraggingCamera = false;
     this.isPrimaryButtonHeld = false;
+  };
+
+  private handleMouseUp = (e: MouseEvent): void => {
+    if (e.button === 2) {
+      if (this.rightMouseAiming) {
+        this.rightMouseAiming = false;
+        this.emitHud();
+      }
+      return;
+    }
+    if (e.button === 0) {
+      this.isDraggingCamera = false;
+      this.isPrimaryButtonHeld = false;
+    }
   };
 
   private handleContextLost = (e: Event): void => {
@@ -2006,8 +2056,23 @@ export class SanPalmaEngine {
       return;
     }
     this.weapon = w;
+    if (w !== 'fists') {
+      this.lastFirearm = w;
+    }
     this.syncHeldWeaponVisual();
     this.emitHud();
+  }
+
+  public toggleWeaponBareHands(): void {
+    if (this.mode !== 'playing' || this.switchAnim) return;
+    if (this.weapon !== 'fists') {
+      this.lastFirearm = this.weapon;
+      this.setWeapon('fists');
+    } else {
+      const order: WeaponId[] = [this.lastFirearm, 'rifle', 'shotgun', 'smg', 'pistol', 'rpg'];
+      const next = order.find((w) => w !== 'fists' && this.unlockedWeapons.includes(w)) ?? 'fists';
+      this.setWeapon(next);
+    }
   }
 
   private syncHeldWeaponVisual(): void {
@@ -2038,6 +2103,16 @@ export class SanPalmaEngine {
         this.hudLookBehind ||
         this.heldKeys.has('AltLeft') ||
         this.heldKeys.has('AltRight'))
+    );
+  }
+
+  private isAimingActive(): boolean {
+    return (
+      this.mode === 'playing' &&
+      !this.switchAnim &&
+      this.rightMouseAiming &&
+      this.cameraMode !== 'cinematic' &&
+      this.cameraMode !== 'top_down'
     );
   }
 
@@ -3232,12 +3307,13 @@ export class SanPalmaEngine {
         6
       );
     } else {
+      const spreadScale = this.rightMouseAiming ? 0.25 : 1;
       const spread =
-        activeGun === 'smg'
+        (activeGun === 'smg'
           ? (Math.random() - 0.5) * 0.09
           : activeGun === 'rifle'
             ? (Math.random() - 0.5) * 0.028
-            : (Math.random() - 0.5) * 0.025;
+            : (Math.random() - 0.5) * 0.025) * spreadScale;
       const dirX = Math.sin(aimYaw + spread);
       const dirZ = Math.cos(aimYaw + spread);
       const speed = activeGun === 'rifle' ? 84 : 70;
@@ -4090,7 +4166,8 @@ export class SanPalmaEngine {
       }
     } else {
       this.paragliderWing.visible = false;
-      const speed = this.isSwimming
+      const aimingOnFoot = this.isAimingActive() && !this.isSwimming && !carryingGirl;
+      const baseFootSpeed = this.isSwimming
         ? sprinting
           ? 7.2
           : 4.5
@@ -4099,7 +4176,11 @@ export class SanPalmaEngine {
           : sprinting
             ? 11.4
             : 6.4;
+      const speed = aimingOnFoot ? baseFootSpeed * 0.72 : baseFootSpeed;
       this.playerFootSpeed = mag > 0.01 ? speed : 0;
+      if (aimingOnFoot && this.cameraMode !== 'top_down') {
+        this.playerYaw = this.camOrbitYaw + Math.PI;
+      }
       if (mag > 0.01) {
         // Moving cancels stationary romance pose early
         if (this.playerRomanceTimer > 0) {
@@ -4121,11 +4202,13 @@ export class SanPalmaEngine {
         this.playerX += moveX * speed * dt;
         this.playerZ += moveZ * speed * dt;
 
-        const targetYaw = Math.atan2(moveX, moveZ);
-        let diff = targetYaw - this.playerYaw;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        this.playerYaw += diff * Math.min(1, dt * 12);
+        if (!aimingOnFoot) {
+          const targetYaw = Math.atan2(moveX, moveZ);
+          let diff = targetYaw - this.playerYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.playerYaw += diff * Math.min(1, dt * 12);
+        }
 
         this.playerWalkPhase += dt * (this.isSwimming ? 9.5 : carryingGirl ? 7.2 : sprinting ? 13 : 8.5);
         this.footstepAccum += dt * (carryingGirl ? 1.5 : sprinting ? 2.8 : 1.8);
@@ -6438,6 +6521,7 @@ export class SanPalmaEngine {
     const isHeli = this.currentVehicle?.kind === 'maverick';
     const isBike = Boolean(this.currentVehicle && VEHICLE_SPECS[this.currentVehicle.kind].isBike);
     const lookBehind = this.isLookingBehindActive();
+    const aiming = this.isAimingActive();
 
     // Smoothly damp scroll zoom distance & track time since last mouse look input
     this.cameraZoom = THREE.MathUtils.damp(this.cameraZoom, this.targetCameraZoom, 9, dt);
@@ -6506,7 +6590,7 @@ export class SanPalmaEngine {
         );
         this.camPos.copy(_vecA);
         this.camLook.copy(_vecB);
-        desiredFov = 74;
+        desiredFov = aiming ? 48 : 74;
       }
     } else if (this.cameraMode === 'top_down') {
       const zoomScale = 1 + this.cameraZoom;
@@ -6560,10 +6644,15 @@ export class SanPalmaEngine {
       this.camPos.lerp(_vecA, damp);
       this.camLook.lerp(_vecB, damp);
     } else {
-      // Third-Person Chase Suite: Close / Medium / Far
+      // Third-Person Chase Suite: Close / Medium / Far (plus ADS Over-the-Shoulder Aim)
+      const adsOnFoot = aiming && !this.currentVehicle && !lookBehind;
       let baseDist: number;
       let baseHeight: number;
-      if (this.cameraMode === 'close') {
+      if (adsOnFoot) {
+        baseDist = 2.85;
+        baseHeight = 1.92;
+        desiredFov = 46;
+      } else if (this.cameraMode === 'close') {
         baseDist = isHeli ? 13.5 : this.currentVehicle ? 6.6 : 3.9;
         baseHeight = isHeli ? 5.2 : this.currentVehicle ? 2.65 : 2.05;
       } else if (this.cameraMode === 'far') {
@@ -6574,16 +6663,24 @@ export class SanPalmaEngine {
         baseDist = isHeli ? 18.5 : this.currentVehicle ? 9.8 : 6.4;
         baseHeight = isHeli ? 7.0 : this.currentVehicle ? 4.0 : 3.0;
       }
+      if (aiming && this.currentVehicle && !lookBehind) {
+        desiredFov = Math.max(42, desiredFov - 10);
+      }
 
-      const dist = baseDist * (1 + this.cameraZoom * 0.85);
-      const height = baseHeight * (1 + this.cameraZoom * 0.45);
+      const dist = adsOnFoot ? baseDist : baseDist * (1 + this.cameraZoom * 0.85);
+      const height = adsOnFoot ? baseHeight : baseHeight * (1 + this.cameraZoom * 0.45);
       const effectiveOrbitYaw = lookBehind ? this.camOrbitYaw + Math.PI : this.camOrbitYaw;
       const pitch = THREE.MathUtils.clamp(this.camOrbitPitch, 0.04, 0.85);
       const sinY = Math.sin(effectiveOrbitYaw);
       const cosY = Math.cos(effectiveOrbitYaw);
 
-      // Subtle GTA V over-the-right-shoulder offset in Close on-foot mode
-      const shoulder = !this.currentVehicle && this.cameraMode === 'close' && !lookBehind ? 0.62 : 0;
+      // Subtle GTA V over-the-right-shoulder offset in Close / Aim on-foot mode
+      const shoulder =
+        !this.currentVehicle && (this.cameraMode === 'close' || adsOnFoot) && !lookBehind
+          ? adsOnFoot
+            ? 0.72
+            : 0.62
+          : 0;
       const rightX = -Math.cos(effectiveOrbitYaw + Math.PI);
       const rightZ = Math.sin(effectiveOrbitYaw + Math.PI);
 
@@ -7205,6 +7302,7 @@ export class SanPalmaEngine {
       cameraMode: this.cameraMode,
       freeLookEnabled: this.freeLookEnabled,
       isLookingBehind: this.isLookingBehindActive(),
+      isAiming: this.isAimingActive(),
       cameraZoomPct: Math.round((1 - this.targetCameraZoom) * 100),
       muted: this.audio.isMuted(),
       musicVolume: this.audio.getMusicVolumePct(),
@@ -7747,10 +7845,12 @@ export class SanPalmaEngine {
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('mouseup', this.handleMouseUp);
     this.releaseMouseLock();
 
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.handlePointerDown);
+    dom.removeEventListener('mousedown', this.handleMouseDown);
     dom.removeEventListener('pointerleave', this.handlePointerLeave);
     dom.removeEventListener('wheel', this.handleWheel);
     dom.removeEventListener('contextmenu', this.handleContextMenu);

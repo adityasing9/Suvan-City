@@ -26,7 +26,7 @@ Explore **4 interconnected cities**, **2 rural villages**, an **international ai
 2. **Board Any Vehicle:** Walk in front of any moving traffic car — it honks and stops so you can press **`F`** to enter, or open **SuvanPhone (`/`)** to call your Mechanic for any ride.
 3. **Fly the F-22 VTOL Fighter Jet:** Press **`` ` ``** and activate **`FIGHTERJET`** (or head to **Suvan Intl Airport** runway), press **`F`** to board, hold **`Space`** to lift off vertically right from standstill, hold **`W`** for supersonic flight, and click **`Left Click` / `J`** to fire missiles.
 4. **Drive Smarter:** Adjust top car speed with **`-` / `+`**, lock **Cruise Control (`L`)**, refuel Fuel & Nitro + repair at any **Petrol Pump**, and restore **`+45 HP`** anytime by boarding a **Suvan EMS Ambulance** (`AMBULANCE`).
-5. **Explore or Run Missions:** You start cleanly in **Free Roam** (`Missions: OFF`). Toggle **Missions: ON** in the top HUD bar or press **`Tab`** (**Map & Missions**) for story missions & one-click Fast Travel.
+5. **Explore or Run Missions:** You start cleanly in **Free Roam** (`Missions: OFF`). Toggle **Missions: ON** in the top HUD bar or press **`M`** (**Map & Missions**) for story missions & one-click Fast Travel. Hold **`Right Click`** to aim, **`Left Click`** to shoot, and press **`Tab`** to switch between your equipped weapon and bare hands.
 
 ### 2. Quickstart for Developers
 ```bash
@@ -50,7 +50,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 | 🔊 **Procedural Real-Life Engine Audio** | Zero-asset **Web Audio API** synthesizer with per-vehicle waveforms, cylinder chop LFOs, 1–7 gear shifts, supercharger/turbo whine, WaveShaper overdrive, and heavy tractor-chug gunshot audio |
 | ⛽ **Petrol Pumps, Fuel & Cruise** | Refuel at 3 interactive **Petrol Pumps**, monitor the **Fuel Gauge**, tune top speed live with the **Speed Limiter (`-`/`+`)**, and toggle **Cruise Control (`L`)** |
 | 💥 **Cinematic Crashes** | High-speed impacts trigger `0.28x` slow-motion dilation, hitstop punch, crimson edge vignette, `+7` camera FOV kick, chassis pitch/hydraulic jolt, multi-layer sparks/fire/smoke bursts, and `CRASH!` / `HEAVY CRASH!` banners |
-| 🎯 **Missions Mode vs. Free Roam** | Starts cleanly in **Free Roam** (`Missions: OFF`) with zero clutter; toggle **Missions: ON** anytime in the HUD or launch any of 8 missions from **Map & Missions (`Tab`)** |
+| 🎯 **Missions Mode vs. Free Roam** | Starts cleanly in **Free Roam** (`Missions: OFF`) with zero clutter; toggle **Missions: ON** anytime in the HUD or launch any of 8 missions from **Map & Missions (`M`)** |
 | ⚡ **Optimized Performance** | Spatial collision grid, static world matrix freezing, `1.0x` pixel-ratio cap, alternate-frame shadow map updates, and distance culling (`240m` vehicles, `130m` pedestrians, `135m` animals) |
 | 📱 **PWA, Share & Send Feedback** | Install as a standalone app from Chrome/Edge, share formatted invites via **Share**, and submit bug reports/ideas in-app via **Send Feedback** (`POST /api/feedback` → private **Vercel Blob** storage) |
 
@@ -149,7 +149,7 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 
 - **6 On-Foot / Drive-By Weapons (`1`–`6`):** `Fists`, `9mm Pistol`, `Micro SMG`, `12-Gauge Shotgun`, `Carbine Rifle`, `RPG Launcher`. Vehicle cannons/missiles fire from **`tank`** and **`fighterjet`** via **`Left Click`** / **`J`**.
 - **5-Star LSPD Pursuit:** Crimes raise Wanted Level (`1`–`5` stars), dispatching police cruisers and officers with live **Evading / Busted** progress indicators.
-- **Missions Mode Toggle:** Start exploring cleanly in **Free Roam** (`Missions: OFF` — mission start beacons & mission radar blips hidden). Click **Missions: ON** in the top HUD bar or choose any of the 8 missions inside **Map & Missions (`Tab`)** to switch into **Missions Mode**:
+- **Missions Mode Toggle:** Start exploring cleanly in **Free Roam** (`Missions: OFF` — mission start beacons & mission radar blips hidden). Click **Missions: ON** in the top HUD bar or choose any of the 8 missions inside **Map & Missions (`M`)** to switch into **Missions Mode**:
   - `Grove Street Turf` · `Midtown Turf Takedown` · `Sunset Boulevard Sprint` · `Pier Hotwire` · `Vinewood Supply Drop` · `Heat Wave Evasion` · `Skyline Chopper Run` · `The Suvan City Bank Score`.
 
 ---
@@ -168,8 +168,8 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 ## 📱 SuvanPhone, Map, Website Tools & Cheats
 
 - **SuvanPhone (`/`):** Call Mechanic delivery (including **F-22 Fighter Jet**, **Rhino Tank**, **Army Humvee**, **Suvan EMS Ambulance**, **Swaraj 855 Tractor**, and custom `.glb` rides), buy weapons/ammo from Ammu-Nation, launch missions, switch Weather/Time, tune Radio, or book Inter-City Transit.
-- **Tactical Map (`Tab`):** Live interactive SVG map showing cities, rivers, bridges, petrol pumps, Police HQ, Army Base, Hospital, shops, helipads, rail/metro lines, mission beacons, and Fast Travel.
-- **6 Camera Angles (`C` to cycle, `[` Free-Look, `Right-Click`/`Alt` Rearview):** `Medium`, `Far`, `First-Person`, `Close`, `Cinematic`, `Top-Down`.
+- **Tactical Map (`M`):** Live interactive SVG map showing cities, rivers, bridges, petrol pumps, Police HQ, Army Base, Hospital, shops, helipads, rail/metro lines, mission beacons, and Fast Travel.
+- **6 Camera Angles (`C` to cycle, `[` Free-Look, `Alt` Rearview, `Right-Click` Aim):** `Medium`, `Far`, `First-Person`, `Close`, `Cinematic`, `Top-Down`.
 - **Installable PWA (`PwaInstallControl`):** Custom Suvan City app icons (`/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`), web manifest (`app/manifest.ts`), and offline-friendly service worker (`public/sw.js`) let you install Suvan City as a native desktop/mobile app directly from Chrome/Edge.
 - **Share with Friends (`ShareButton`):** One-click share (Web Share API on supported devices + formatted clipboard invite copy) available on the Title Screen, top HUD, and Pause menu.
 - **In-Website Send Feedback (`FeedbackModal` + `/api/feedback`):** Players can submit star ratings (`1–5`), categorized reports (`Bug Report`, `Feature Idea`, `Vehicles & Map`, `Controls & Lag`, `Compliment`), optional name/handle, and game context snapshots directly from the Title Screen, HUD, or Pause menu — stored securely as JSON records in a private **Vercel Blob** store (`@vercel/blob`) with runtime logging and an optional GitHub Issue fallback.
@@ -259,8 +259,10 @@ suvan-city/
 | `E` | Interact (Hospital Heal, Petrol Pump Refuel, Shops, Friends) |
 | `Q` | Activate Character Special Ability |
 | `V` | Switch Playable Protagonist (`Marcus`, `Dante`, `Vince`, `Lucia`, `Elena`) |
-| `1`–`6` | Select Weapon (`Fists`, `Pistol`, `SMG`, `Shotgun`, `Rifle`, `RPG`) |
-| `Left Click` / `J` | Fire Weapon, **Tank 120mm Cannon**, **Fighter Jet Missiles**, Drive-By Shoot, or Punch |
+| `Tab` | Switch between Equipped Weapon & Bare Hands (`Fists`) |
+| `1`–`6` | Select Specific Weapon (`Fists`, `Pistol`, `SMG`, `Shotgun`, `Rifle`, `RPG`) |
+| `Right Click` (Hold) | **Aim Down Sights (ADS)** — zooms camera & focuses crosshair |
+| `Left Click` / `J` | **Shoot / Fire** Weapon, **Tank 120mm Cannon**, **Fighter Jet Missiles**, Drive-By Shoot, or Punch |
 | `-` / `+` | Decrease / Increase Car Max Speed Limiter (`%`) |
 | `L` | Toggle Cruise Control |
 | `X` | Trigger Vehicle / Lowrider Hydraulics Bounce |
@@ -268,9 +270,9 @@ suvan-city/
 | `R` | Cycle Radio Station |
 | `C` / Scroll | Cycle Camera Angle / Zoom Distance |
 | `[` | Toggle Free-Look Camera |
-| `Right Click` / `Alt` | Hold for Rearview Camera |
+| `Alt` (Hold) | Rearview Camera |
 | `/` | Open **SuvanPhone** |
-| `Tab` | Open **Tactical Map & Missions** |
+| `M` | Open **Tactical Map & Missions** |
 | `B` | Open Friends Meetup Menu |
 | `` ` `` | Open **Cheat Codes Pad** |
 | `Esc` | Pause Menu / Close Active Modal |

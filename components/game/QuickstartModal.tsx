@@ -257,13 +257,13 @@ export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartMo
 
               <ul className="space-y-2">
                 <GuideRow icon={<Map className="h-3.5 w-3.5 text-amber-400" />}>
-                  Starts cleanly in <strong className="text-stone-100">Free Roam</strong>. Toggle <strong className="text-amber-300">Missions: ON</strong> in HUD or press <KeyCap>Tab</KeyCap> for Map &amp; Fast Travel.
+                  Starts cleanly in <strong className="text-stone-100">Free Roam</strong>. Toggle <strong className="text-amber-300">Missions: ON</strong> in HUD or press <KeyCap>M</KeyCap> for Map &amp; Fast Travel.
                 </GuideRow>
                 <GuideRow icon={<TrainFront className="h-3.5 w-3.5 text-cyan-300" />}>
-                  Weapons <KeyCap>1</KeyCap>–<KeyCap>6</KeyCap> · Tank Cannon <KeyCap>Click</KeyCap> · board Train &amp; Sky Metro with <KeyCap>F</KeyCap>.
+                  <KeyCap>R-Click</KeyCap> Aim · <KeyCap>L-Click</KeyCap> Shoot · <KeyCap>Tab</KeyCap> Gun ↔ Bare Hands · <KeyCap>1</KeyCap>–<KeyCap>6</KeyCap> Arsenal · <KeyCap>F</KeyCap> Train/Metro.
                 </GuideRow>
                 <GuideRow icon={<Radio className="h-3.5 w-3.5 text-purple-300" />}>
-                  Camera <KeyCap>C</KeyCap> · Rearview <KeyCap>Alt</KeyCap>/<KeyCap>R-Click</KeyCap> · 6 Radio stations <KeyCap>R</KeyCap>.
+                  Camera <KeyCap>C</KeyCap> · Rearview <KeyCap>Alt</KeyCap> · Free-Look <KeyCap>[</KeyCap> · 6 Radio stations <KeyCap>R</KeyCap>.
                 </GuideRow>
               </ul>
 

@@ -274,6 +274,7 @@ export interface HudSnapshot {
   cameraMode: CameraMode;
   freeLookEnabled: boolean;
   isLookingBehind: boolean;
+  isAiming: boolean;
   cameraZoomPct: number;
   muted: boolean;
   musicVolume: number;

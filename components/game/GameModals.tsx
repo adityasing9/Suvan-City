@@ -801,8 +801,12 @@ export function PauseModal({
             <span className="font-mono">V / Q</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-stone-400">Arsenal (Fists · 9mm · SMG · Shot · Rifle · RPG)</span>
-            <span className="font-mono">1-6 / Click or J</span>
+            <span className="text-stone-400">Aim / Fire or Punch</span>
+            <span className="font-mono">R-Click / L-Click or J</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-400">Switch Weapon ↔ Bare Hands / Arsenal</span>
+            <span className="font-mono">Tab / 1–6</span>
           </div>
           <div className="flex justify-between">
             <span className="text-stone-400">Drift / Jump / Heli Ascend</span>
@@ -814,15 +818,15 @@ export function PauseModal({
           </div>
           <div className="flex justify-between">
             <span className="text-stone-400">SuvanPhone / Map / Cheats</span>
-            <span className="font-mono">/ · Tab · `</span>
+            <span className="font-mono">/ · M · `</span>
           </div>
           <div className="flex justify-between">
             <span className="text-stone-400">Camera Angles / Zoom</span>
             <span className="font-mono">C / Scroll</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-stone-400">Rearview / Free-Look</span>
-            <span className="font-mono">R-Click or Alt / [</span>
+            <span className="text-stone-400">Rearview (Hold) / Free-Look</span>
+            <span className="font-mono">Alt / [</span>
           </div>
           <div className="flex justify-between">
             <span className="text-stone-400">Lowrider Hydraulics / Radio</span>

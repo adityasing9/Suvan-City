@@ -241,7 +241,7 @@ export function GameHud({
   };
 
   const showCrosshair =
-    hud.mode === 'playing' && !hud.isHelicopter && (hud.inVehicle || hud.weapon !== 'fists');
+    hud.mode === 'playing' && !hud.isHelicopter && (hud.isAiming || hud.inVehicle || hud.weapon !== 'fists');
 
   const specialRingColor =
     hud.characterId === 'vince' || hud.characterId === 'lucia' || hud.characterId === 'elena'
@@ -326,18 +326,38 @@ export function GameHud({
         />
       )}
 
-      {/* Subtle On-Foot Gun Aiming Reticle */}
+      {/* Subtle On-Foot / ADS Gun Aiming Reticle */}
       {showCrosshair && !hud.isSwitchingCharacter && (
         <div
-          className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+          className="pointer-events-none fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-100"
           aria-hidden="true"
         >
-          <div className="relative h-7 w-7">
-            <span className="absolute left-1/2 top-0 h-2 w-[2px] -translate-x-1/2 bg-stone-100/90 shadow-[0_0_2px_#000]" />
-            <span className="absolute left-1/2 bottom-0 h-2 w-[2px] -translate-x-1/2 bg-stone-100/90 shadow-[0_0_2px_#000]" />
-            <span className="absolute top-1/2 left-0 w-2 h-[2px] -translate-y-1/2 bg-stone-100/90 shadow-[0_0_2px_#000]" />
-            <span className="absolute top-1/2 right-0 w-2 h-[2px] -translate-y-1/2 bg-stone-100/90 shadow-[0_0_2px_#000]" />
-            <span className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400" />
+          <div className={`relative transition-all duration-100 ${hud.isAiming ? 'h-5 w-5 scale-105' : 'h-7 w-7'}`}>
+            <span
+              className={`absolute left-1/2 top-0 w-[2px] -translate-x-1/2 shadow-[0_0_2px_#000] ${
+                hud.isAiming ? 'h-1.5 bg-amber-300' : 'h-2 bg-stone-100/90'
+              }`}
+            />
+            <span
+              className={`absolute left-1/2 bottom-0 w-[2px] -translate-x-1/2 shadow-[0_0_2px_#000] ${
+                hud.isAiming ? 'h-1.5 bg-amber-300' : 'h-2 bg-stone-100/90'
+              }`}
+            />
+            <span
+              className={`absolute top-1/2 left-0 h-[2px] -translate-y-1/2 shadow-[0_0_2px_#000] ${
+                hud.isAiming ? 'w-1.5 bg-amber-300' : 'w-2 bg-stone-100/90'
+              }`}
+            />
+            <span
+              className={`absolute top-1/2 right-0 h-[2px] -translate-y-1/2 shadow-[0_0_2px_#000] ${
+                hud.isAiming ? 'w-1.5 bg-amber-300' : 'w-2 bg-stone-100/90'
+              }`}
+            />
+            <span
+              className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                hud.isAiming ? 'h-1.5 w-1.5 bg-rose-500 shadow-[0_0_6px_#f43f5e]' : 'h-1 w-1 bg-amber-400'
+              }`}
+            />
           </div>
         </div>
       )}
@@ -364,7 +384,7 @@ export function GameHud({
             type="button"
             onClick={onOpenMissions}
             className="inline-flex items-center gap-1.5 rounded bg-[#14100d]/88 border border-stone-700/80 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-[#1f1914] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            title="Missions & Tactical Map (Tab)"
+            title="Missions & Tactical Map (M)"
           >
             <Map className="h-3.5 w-3.5" />
             <span>Map &amp; Missions</span>
@@ -1333,7 +1353,7 @@ export function GameHud({
                       ? 'Paragliding (G Stow)'
                       : hud.isSwimming
                         ? 'Swimming (Space Jump)'
-                        : 'Arsenal (G Paraglide)'}
+                        : 'Arsenal (Tab Hands/Gun · G Glide)'}
                   </span>
                   <span className="font-mono text-amber-300 tabular-nums">
                     {hud.weapon === 'fists'

@@ -83,6 +83,7 @@ const INITIAL_HUD: HudSnapshot = {
   cameraMode: 'medium',
   freeLookEnabled: false,
   isLookingBehind: false,
+  isAiming: false,
   cameraZoomPct: 100,
   muted: false,
   musicVolume: DEFAULT_SAVE.musicVolume,
@@ -142,6 +143,18 @@ export function SanPalmaGame() {
 
       if (
         e.code === 'Tab' &&
+        !missionsOpen &&
+        !cheatsOpen &&
+        !feedbackOpen &&
+        !quickstartOpen &&
+        !isTypingInInput &&
+        hud.mode === 'playing'
+      ) {
+        e.preventDefault();
+        engineRef.current?.toggleWeaponBareHands();
+      }
+      if (
+        e.code === 'KeyM' &&
         !cheatsOpen &&
         !feedbackOpen &&
         !quickstartOpen &&
@@ -188,7 +201,7 @@ export function SanPalmaGame() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hud.mode, cheatsOpen, feedbackOpen, quickstartOpen]);
+  }, [hud.mode, missionsOpen, cheatsOpen, feedbackOpen, quickstartOpen]);
 
   const handleStart = useCallback(() => {
     engineRef.current?.startGame();

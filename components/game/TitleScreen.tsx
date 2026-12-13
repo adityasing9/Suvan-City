@@ -238,7 +238,7 @@ export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: 
 
       {/* Single flat control-hint line */}
       <div className="text-xs sm:text-sm font-medium tracking-wide text-stone-300/85">
-        WASD Drive · F Enter Tractor/Car · E Date Girlfriend · V Switch Crew · Q Special · / SuvanPhone · Tab Map · Esc Pause
+        WASD Drive · F Board · R-Click Aim · L-Click Shoot · Tab Hands/Gun · V Crew · / SuvanPhone · M Map · Esc Pause
       </div>
     </motion.div>
   );
