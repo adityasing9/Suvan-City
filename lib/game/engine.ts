@@ -19,6 +19,8 @@ import {
   CHEAT_CODES,
   CharacterVisual,
   createCharacterVisual,
+  createParagliderWingVisual,
+  createTrainVisual,
   createVehicleVisual,
   createWaypointArrowVisual,
   GIRLFRIENDS,
@@ -34,6 +36,7 @@ import {
   BannerNotification,
   CameraMode,
   CharacterId,
+  DistrictId,
   GameMode,
   GirlfriendId,
   GirlfriendProfile,
@@ -54,12 +57,19 @@ import {
   getDistrictAt,
   getRampHeightAt,
   groundHeightAt,
+  isOnPavedRoad,
   PLAYABLE_MAX_X,
   PLAYABLE_MAX_Z,
   PLAYABLE_MIN_X,
   PLAYABLE_MIN_Z,
   ROAD_X,
   ROAD_Z,
+  VENTURAS_ROAD_X,
+  VENTURAS_ROAD_Z,
+  SOUTHPORT_ROAD_X,
+  SOUTHPORT_ROAD_Z,
+  NORTHWOOD_ROAD_X,
+  NORTHWOOD_ROAD_Z,
   WorldData,
 } from './world';
 
@@ -388,6 +398,15 @@ export class SanPalmaEngine {
   private sprayCooldown = 0;
   private hitstopTimer = 0;
   private shakeIntensity = 0;
+  private isSwimming = false;
+  private paragliding = false;
+  private paragliderWing!: THREE.Group;
+  private trainGroup!: THREE.Group;
+  private metroGroup!: THREE.Group;
+  private trainPosZ = -350;
+  private trainDir = 1;
+  private metroPosX = -100;
+  private metroDir = 1;
 
   // Camera state
   private camPos = new THREE.Vector3(145, 16, 138);
@@ -499,7 +518,7 @@ export class SanPalmaEngine {
     this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     pmremGenerator.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 680);
+    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 1400);
 
     this.hemiLight = new THREE.HemisphereLight(0xfbd39b, 0x4b4238, 0.72);
     this.scene.add(this.hemiLight);
@@ -659,6 +678,19 @@ export class SanPalmaEngine {
       isPlayer: true,
     });
     applyProtagonistLook(this.playerVisual, this.characterId);
+    this.paragliderWing = createParagliderWingVisual();
+    this.paragliderWing.visible = false;
+    this.playerVisual.root.add(this.paragliderWing);
+
+    // Inter-City Freight Train & Elevated Sky Metro Monorail
+    this.trainGroup = createTrainVisual(false);
+    this.trainGroup.position.set(158, 0.22, this.trainPosZ);
+    this.scene.add(this.trainGroup);
+
+    this.metroGroup = createTrainVisual(true);
+    this.metroGroup.rotation.y = Math.PI / 2;
+    this.metroGroup.position.set(this.metroPosX, 14.35, -40);
+    this.scene.add(this.metroGroup);
     this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
     this.scene.add(this.playerVisual.root);
     this.syncHeldWeaponVisual();
@@ -674,6 +706,36 @@ export class SanPalmaEngine {
 
     // Flyable Maverick Helicopter on Santa Playa Helipad!
     this.spawnVehicle('maverick', -144, 72, Math.PI * 0.5, 'parked', 0x1e3a5f);
+    // Venturas City Helipad Maverick & Strip Supercars
+    this.spawnVehicle('maverick', 408, -92, -Math.PI * 0.5, 'parked', 0x065f46);
+    this.spawnVehicle('infernus', 352, 30, Math.PI, 'parked', 0xfacc15);
+    this.spawnVehicle('banshee', 368, 50, 0, 'parked', 0xef4444);
+    this.spawnVehicle('nrg500', 292, 48, Math.PI * 0.5, 'parked', 0x38bdf8);
+    this.spawnVehicle('dominator', 430, 32, Math.PI, 'parked', 0x8b5cf6);
+
+    // Southport Harbor Helipad Maverick & Port Rides
+    this.spawnVehicle('maverick', 14, 388, Math.PI, 'parked', 0x0369a1);
+    this.spawnVehicle('kuruma', -48, 330, 0, 'parked', 0x334155);
+    this.spawnVehicle('tractor', -32, 348, Math.PI, 'parked', 0xea580c);
+    this.spawnVehicle('sanchez', -110, 342, Math.PI * 0.5, 'parked', 0x22c55e);
+
+    // Northwood Valley Helipad Maverick & Alpine Rides
+    this.spawnVehicle('maverick', -16, -408, 0, 'parked', 0x6d28d9);
+    this.spawnVehicle('rancher', 32, -352, 0, 'parked', 0x92400e);
+    this.spawnVehicle('comet', 48, -368, Math.PI, 'parked', 0x0ea5e9);
+    this.spawnVehicle('nrg500', 110, -354, -Math.PI * 0.5, 'parked', 0xf43f5e);
+
+    // Aeroplanes, Ocean/River Ships, Heavy Trucks & Bicycles
+    this.spawnVehicle('aeroplane', 456, -45, 0, 'parked', 0xf8fafc);
+    this.spawnVehicle('aeroplane', -152, -100, 0, 'parked', 0xef4444);
+    this.spawnVehicle('ship', -182, 138, Math.PI, 'parked', 0x0284c7);
+    this.spawnVehicle('ship', -105, 209, Math.PI * 0.5, 'parked', 0x0f766e);
+    this.spawnVehicle('ship', 221, -30, 0, 'parked', 0xe11d48);
+    this.spawnVehicle('truck', -72, 340, Math.PI * 0.5, 'parked', 0xb91c1c);
+    this.spawnVehicle('truck', 112, 128, 0, 'parked', 0x1d4ed8);
+    this.spawnVehicle('cycle', 134, 112, -Math.PI * 0.5, 'parked', 0x22c55e);
+    this.spawnVehicle('cycle', -136, 48, 0, 'parked', 0xf59e0b);
+    this.spawnVehicle('cycle', 48, -320, Math.PI, 'parked', 0x38bdf8);
 
     // Luxury Supercars, Indian Tractor, Street Bikes & Specialty Rides across Suvan City
     this.spawnVehicle('tractor', -124, -18, 0, 'parked', 0x1d4ed8); // Santa Playa Royal Blue Swaraj Tractor
@@ -825,7 +887,10 @@ export class SanPalmaEngine {
   ): VehicleEntity {
     const spec = VEHICLE_SPECS[kind];
     const visual = createVehicleVisual(kind, customColor, this.textures.contactShadow);
-    const y = groundHeightAt(x, z) + (kind === 'maverick' ? 0.25 : 0);
+    const y =
+      kind === 'ship'
+        ? -0.55
+        : groundHeightAt(x, z) + (kind === 'maverick' ? 0.25 : 0);
     visual.root.position.set(x, y, z);
     visual.root.rotation.y = yaw;
     this.scene.add(visual.root);
@@ -1014,6 +1079,11 @@ export class SanPalmaEngine {
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {
+    const targetTag = (e.target as HTMLElement | null)?.tagName;
+    if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') {
+      return;
+    }
+
     const code = e.code;
     if (
       code === 'Space' ||
@@ -1047,7 +1117,7 @@ export class SanPalmaEngine {
     }
 
     // Classic San Andreas type-anywhere Cheat Code listener
-    if (this.mode === 'playing' && e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
+    if (this.mode === 'playing' && !e.repeat && e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
       this.cheatBuffer = (this.cheatBuffer + e.key.toUpperCase()).slice(-12);
       if (this.cheatBuffer.endsWith('SICK')) {
         this.cheatBuffer = '';
@@ -1309,7 +1379,7 @@ export class SanPalmaEngine {
     const ax = this.getActorX();
     const az = this.getActorZ();
     const yaw = this.getActorYaw();
-    const dist = kind === 'maverick' ? 10.5 : 7.2;
+    const dist = kind === 'maverick' || kind === 'aeroplane' ? 11.0 : 7.2;
     const tx = THREE.MathUtils.clamp(ax + Math.sin(yaw) * dist, PLAYABLE_MIN_X + 8, PLAYABLE_MAX_X - 8);
     const tz = THREE.MathUtils.clamp(az + Math.cos(yaw) * dist, PLAYABLE_MIN_Z + 8, PLAYABLE_MAX_Z - 8);
     const safe = this.resolveCircleVsColliders(tx, tz, 2.4, this.world.colliders);
@@ -1424,6 +1494,22 @@ export class SanPalmaEngine {
       if (this.activeDate) {
         this.activeDate.actionCooldown = 0;
         this.performRomanceAction(norm === 'SICK' ? 'kiss' : 'carry');
+        if (this.mode === 'paused') {
+          this.mode = 'playing';
+          this.audio.setPaused(false);
+        }
+        this.emitHud();
+      } else {
+        this.showBanner({
+          kind: 'info',
+          title: 'NO DATE NEARBY',
+          subtitle: `Walk near Riya, Camila, or Ananya to use ${norm}`,
+        });
+        if (this.mode === 'paused') {
+          this.mode = 'playing';
+          this.audio.setPaused(false);
+        }
+        this.emitHud();
       }
       return;
     }
@@ -2141,26 +2227,36 @@ export class SanPalmaEngine {
     this.emitHud();
   }
 
-  public teleportToDistrict(district: 'grove' | 'downtown' | 'beach' | 'hills'): void {
-    const coords = {
-      grove: { x: 136, z: 116 },
-      downtown: { x: 32, z: 32 },
-      beach: { x: -136, z: 58 },
-      hills: { x: -12, z: -132 },
-    }[district];
+  public teleportToDistrict(district: DistrictId): void {
+    const coords: Record<DistrictId, { x: number; z: number; label: string }> = {
+      grove: { x: 136, z: 116, label: 'Grove Cul-de-Sac' },
+      downtown: { x: 32, z: 32, label: 'Downtown Los Palma' },
+      beach: { x: -136, z: 58, label: 'Santa Playa Beach' },
+      hills: { x: -12, z: -132, label: 'Vinewood Hills' },
+      highway: { x: 222, z: 40, label: 'Inter-City Bridge' },
+      venturas: { x: 360, z: 40, label: 'Venturas City' },
+      southport: { x: -40, z: 340, label: 'Southport Harbor' },
+      northwood: { x: 40, z: -360, label: 'Northwood Valley' },
+    };
+    const dest = coords[district];
 
     if (this.currentVehicle) {
-      this.currentVehicle.x = coords.x;
-      this.currentVehicle.z = coords.z;
-      this.currentVehicle.y = groundHeightAt(coords.x, coords.z) + (this.currentVehicle.kind === 'maverick' ? 12 : 0);
+      this.currentVehicle.x = dest.x;
+      this.currentVehicle.z = dest.z;
+      this.currentVehicle.y = groundHeightAt(dest.x, dest.z) + (this.currentVehicle.kind === 'maverick' ? 12 : 0);
       this.currentVehicle.speed = 0;
       this.currentVehicle.vy = 0;
     } else {
-      this.playerX = coords.x;
-      this.playerZ = coords.z;
-      this.playerY = groundHeightAt(coords.x, coords.z);
+      this.playerX = dest.x;
+      this.playerZ = dest.z;
+      this.playerY = groundHeightAt(dest.x, dest.z);
       this.playerVy = 0;
     }
+    this.showBanner({
+      kind: 'district',
+      title: dest.label.toUpperCase(),
+      subtitle: 'Inter-City Fast Travel Complete',
+    });
     if (this.mode === 'paused') {
       this.mode = 'playing';
       this.audio.setPaused(false);
@@ -3407,56 +3503,111 @@ export class SanPalmaEngine {
     let moveZ = camForwardZ * forward + camRightZ * right;
     const mag = Math.hypot(moveX, moveZ);
 
+    if (this.justPressed.has('KeyG') && !this.girlfriends.some((g) => g.carriedByPlayer)) {
+      this.paragliding = !this.paragliding;
+      this.paragliderWing.visible = this.paragliding;
+      if (this.paragliding) {
+        this.isSwimming = false;
+        const groundAtP = groundHeightAt(this.playerX, this.playerZ);
+        if (this.playerY <= groundAtP + 1.5) {
+          this.playerY += 2.2;
+          this.playerVy = 13.5;
+        }
+        this.showBanner({
+          kind: 'info',
+          title: 'PARAGLIDER DEPLOYED',
+          subtitle: 'W/S Glide · A/D Steer · Space Updraft · G Stow',
+        });
+      }
+    }
+
     const carryingGirl = this.girlfriends.some((g) => g.carriedByPlayer);
-    const speed = carryingGirl ? 4.8 : sprinting ? 11.4 : 6.4;
-    this.playerFootSpeed = mag > 0.01 ? speed : 0;
-    if (mag > 0.01) {
-      // Moving cancels stationary romance pose early
-      if (this.playerRomanceTimer > 0) {
-        this.playerRomanceTimer = 0;
-        this.playerRomancePose = 'none';
-      }
-      moveX /= mag;
-      moveZ /= mag;
+    const rawGroundY = groundHeightAt(this.playerX, this.playerZ);
+    const inDeepWater = rawGroundY < -0.75;
 
-      // Subtle GTA tipsy walking sway after cocktails!
-      if (this.tipsyTimer > 0) {
-        const wobble = Math.sin(this.elapsedSec * 2.7) * 0.28 * Math.min(1, this.tipsyTimer / 6);
-        const perpX = -moveZ;
-        const perpZ = moveX;
-        moveX += perpX * wobble;
-        moveZ += perpZ * wobble;
-      }
+    if (this.paragliding) {
+      this.isSwimming = false;
+      this.paragliderWing.visible = true;
+      const turnInput =
+        (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft') ? 1 : 0) -
+        (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight') ? 1 : 0);
+      this.playerYaw += turnInput * 1.9 * dt;
+      const glideSpeed = forward > 0 ? 19.5 : forward < 0 ? 9.0 : 14.0;
+      this.playerX += Math.sin(this.playerYaw) * glideSpeed * dt;
+      this.playerZ += Math.cos(this.playerYaw) * glideSpeed * dt;
+      this.playerFootSpeed = glideSpeed;
 
-      this.playerX += moveX * speed * dt;
-      this.playerZ += moveZ * speed * dt;
+      const targetSink = this.heldKeys.has('Space') ? 5.5 : sprinting ? -6.5 : -2.2;
+      this.playerVy = THREE.MathUtils.damp(this.playerVy, targetSink, 4.2, dt);
+      this.playerY += this.playerVy * dt;
 
-      const targetYaw = Math.atan2(moveX, moveZ);
-      let diff = targetYaw - this.playerYaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.playerYaw += diff * Math.min(1, dt * 12);
-
-      this.playerWalkPhase += dt * (carryingGirl ? 7.2 : sprinting ? 13 : 8.5);
-      this.footstepAccum += dt * (carryingGirl ? 1.5 : sprinting ? 2.8 : 1.8);
-      if (this.footstepAccum >= 1) {
-        this.footstepAccum = 0;
-        this.audio.playFootstep();
+      const floorY = Math.max(-0.55, rawGroundY);
+      if (this.playerY <= floorY + 0.08 && this.playerVy <= 0) {
+        this.playerY = floorY;
+        this.playerVy = 0;
+        this.paragliding = false;
+        this.paragliderWing.visible = false;
       }
     } else {
-      this.playerWalkPhase = THREE.MathUtils.damp(this.playerWalkPhase, 0, 8, dt);
-      // Keep character aligned with mouse aim unless locked face-to-face in a romance pose
-      if (
-        !carryingGirl &&
-        this.playerRomanceTimer <= 0 &&
-        this.cameraMode !== 'top_down' &&
-        (this.weapon !== 'fists' || this.cameraMode === 'first_person' || this.cameraMode === 'close')
-      ) {
-        const aimYaw = this.camOrbitYaw + Math.PI;
-        let diff = aimYaw - this.playerYaw;
+      this.paragliderWing.visible = false;
+      const speed = this.isSwimming
+        ? sprinting
+          ? 7.2
+          : 4.5
+        : carryingGirl
+          ? 4.8
+          : sprinting
+            ? 11.4
+            : 6.4;
+      this.playerFootSpeed = mag > 0.01 ? speed : 0;
+      if (mag > 0.01) {
+        // Moving cancels stationary romance pose early
+        if (this.playerRomanceTimer > 0) {
+          this.playerRomanceTimer = 0;
+          this.playerRomancePose = 'none';
+        }
+        moveX /= mag;
+        moveZ /= mag;
+
+        // Subtle GTA tipsy walking sway after cocktails!
+        if (this.tipsyTimer > 0) {
+          const wobble = Math.sin(this.elapsedSec * 2.7) * 0.28 * Math.min(1, this.tipsyTimer / 6);
+          const perpX = -moveZ;
+          const perpZ = moveX;
+          moveX += perpX * wobble;
+          moveZ += perpZ * wobble;
+        }
+
+        this.playerX += moveX * speed * dt;
+        this.playerZ += moveZ * speed * dt;
+
+        const targetYaw = Math.atan2(moveX, moveZ);
+        let diff = targetYaw - this.playerYaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        this.playerYaw += diff * Math.min(1, dt * 14);
+        this.playerYaw += diff * Math.min(1, dt * 12);
+
+        this.playerWalkPhase += dt * (this.isSwimming ? 9.5 : carryingGirl ? 7.2 : sprinting ? 13 : 8.5);
+        this.footstepAccum += dt * (carryingGirl ? 1.5 : sprinting ? 2.8 : 1.8);
+        if (this.footstepAccum >= 1 && !this.isSwimming) {
+          this.footstepAccum = 0;
+          this.audio.playFootstep();
+        }
+      } else {
+        this.playerWalkPhase = THREE.MathUtils.damp(this.playerWalkPhase, 0, 8, dt);
+        // Keep character aligned with mouse aim unless locked face-to-face in a romance pose
+        if (
+          !carryingGirl &&
+          this.playerRomanceTimer <= 0 &&
+          this.cameraMode !== 'top_down' &&
+          (this.weapon !== 'fists' || this.cameraMode === 'first_person' || this.cameraMode === 'close')
+        ) {
+          const aimYaw = this.camOrbitYaw + Math.PI;
+          let diff = aimYaw - this.playerYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.playerYaw += diff * Math.min(1, dt * 14);
+        }
       }
     }
 
@@ -3473,15 +3624,32 @@ export class SanPalmaEngine {
     this.playerX = resolved.x;
     this.playerZ = resolved.z;
 
-    const groundY = Math.max(-0.5, groundHeightAt(this.playerX, this.playerZ));
-    if (this.justPressed.has('Space') && !carryingGirl && this.playerY <= groundY + 0.08) {
-      this.playerVy = 7.4;
-    }
-    this.playerVy -= 21 * dt;
-    this.playerY += this.playerVy * dt;
-    if (this.playerY < groundY) {
-      this.playerY = groundY;
-      this.playerVy = 0;
+    if (!this.paragliding) {
+      const updatedGround = groundHeightAt(this.playerX, this.playerZ);
+      if (updatedGround < -0.75 && this.playerY <= -0.3) {
+        this.isSwimming = true;
+        const swimSurfaceY = -0.98 + Math.sin(this.elapsedSec * 3.1) * 0.05;
+        if (this.justPressed.has('Space')) {
+          this.playerVy = 8.2;
+          this.isSwimming = false;
+          this.playerY += 0.35;
+        } else {
+          this.playerY = THREE.MathUtils.damp(this.playerY, swimSurfaceY, 8, dt);
+          this.playerVy = 0;
+        }
+      } else {
+        this.isSwimming = false;
+        const groundY = Math.max(-0.5, updatedGround);
+        if (this.justPressed.has('Space') && !carryingGirl && this.playerY <= groundY + 0.08) {
+          this.playerVy = 7.4;
+        }
+        this.playerVy -= 21 * dt;
+        this.playerY += this.playerVy * dt;
+        if (this.playerY < groundY) {
+          this.playerY = groundY;
+          this.playerVy = 0;
+        }
+      }
     }
 
     if (this.playerPunchTimer > 0) this.playerPunchTimer -= dt;
@@ -3522,15 +3690,127 @@ export class SanPalmaEngine {
 
     this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
     this.playerVisual.root.rotation.y = this.playerYaw;
+    this.playerVisual.root.rotation.x = this.isSwimming ? (mag > 0.01 ? 0.68 : 0.16) : this.paragliding ? 0.22 : 0;
     animateCharacterVisual(
       this.playerVisual,
       this.playerWalkPhase,
-      mag > 0.01,
+      mag > 0.01 || this.isSwimming,
       carryingGirl ? false : sprinting,
       hideGunForRomance ? 'fists' : this.weapon,
       this.playerPunchTimer,
       this.elapsedSec,
       activePlayerPose
+    );
+  }
+
+  private updatePlayerAirplane(v: VehicleEntity, dt: number): void {
+    const spec = VEHICLE_SPECS[v.kind];
+    const throttle =
+      (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp') ? 1 : 0) -
+      (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown') ? 1 : 0);
+    const turnInput =
+      (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft') ? 1 : 0) -
+      (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight') ? 1 : 0);
+    const climb = this.heldKeys.has('Space');
+    const dive =
+      this.heldKeys.has('ShiftLeft') ||
+      this.heldKeys.has('ShiftRight') ||
+      this.heldKeys.has('ControlLeft');
+
+    const targetSpeed = throttle > 0 ? spec.maxSpeed : throttle < 0 ? 0 : Math.max(0, v.speed * 0.92);
+    v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? 1.8 : 0.9, dt);
+    v.rotorSpeed = 16 + (v.speed / spec.maxSpeed) * 28;
+
+    const groundY = Math.max(0.05, groundHeightAt(v.x, v.z));
+    const canFly = v.speed > 17;
+    const targetVy = climb && canFly ? 14 : dive && v.y > groundY + 0.3 ? -12 : canFly ? 0 : -6;
+    v.vy = THREE.MathUtils.damp(v.vy, targetVy, 3.6, dt);
+    v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, 95);
+
+    v.yaw += turnInput * spec.turnRate * dt * (v.y > groundY + 0.5 ? 1 : 0.7);
+    v.x += Math.sin(v.yaw) * v.speed * dt;
+    v.z += Math.cos(v.yaw) * v.speed * dt;
+    v.x = THREE.MathUtils.clamp(v.x, PLAYABLE_MIN_X - 40, PLAYABLE_MAX_X + 30);
+    v.z = THREE.MathUtils.clamp(v.z, PLAYABLE_MIN_Z - 40, PLAYABLE_MAX_Z + 30);
+
+    const col = this.resolveCircleVsColliders(v.x, v.z, 2.4, this.world.colliders, v.y);
+    if (col.hit) {
+      v.x = col.x;
+      v.z = col.z;
+      v.speed *= 0.35;
+      this.audio.playImpact(0.5);
+    }
+
+    v.pitchTilt = THREE.MathUtils.damp(v.pitchTilt, climb && canFly ? -0.22 : dive && v.y > groundY + 0.5 ? 0.2 : 0, 5, dt);
+    v.rollTilt = THREE.MathUtils.damp(v.rollTilt, -turnInput * (v.y > groundY + 0.5 ? 0.42 : 0.05), 5, dt);
+
+    this.playerX = v.x;
+    this.playerY = v.y;
+    this.playerZ = v.z;
+    this.playerYaw = v.yaw;
+    this.syncVehicleMesh(v, dt);
+
+    this.audio.updateContinuous(
+      dt,
+      true,
+      true,
+      Math.min(1, v.speed / spec.maxSpeed),
+      false,
+      this.computePoliceProximity(),
+      false,
+      this.weather === 'rain'
+    );
+  }
+
+  private updatePlayerShip(v: VehicleEntity, dt: number): void {
+    const spec = VEHICLE_SPECS[v.kind];
+    const throttle =
+      (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp') ? 1 : 0) -
+      (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown') ? 1 : 0);
+    const steerInput =
+      (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft') ? 1 : 0) -
+      (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight') ? 1 : 0);
+
+    v.speed = THREE.MathUtils.damp(v.speed, throttle * spec.maxSpeed, throttle !== 0 ? 2.4 : 1.5, dt);
+    v.yaw += steerInput * spec.turnRate * dt * THREE.MathUtils.clamp(Math.abs(v.speed) / 8 + 0.35, 0.35, 1);
+
+    const nx = THREE.MathUtils.clamp(v.x + Math.sin(v.yaw) * v.speed * dt, PLAYABLE_MIN_X - 40, PLAYABLE_MAX_X);
+    const nz = THREE.MathUtils.clamp(v.z + Math.cos(v.yaw) * v.speed * dt, PLAYABLE_MIN_Z, PLAYABLE_MAX_Z);
+
+    const isWater =
+      groundHeightAt(nx, nz) < -0.35 ||
+      (nz > 170 && nz < 248 && nx > -260 && nx < 268);
+    if (isWater) {
+      v.x = nx;
+      v.z = nz;
+    } else {
+      v.speed *= -0.25;
+      this.audio.playImpact(0.35);
+    }
+
+    v.y = -0.55 + Math.sin(this.elapsedSec * 2.4 + v.x * 0.1) * 0.08;
+    v.pitchTilt = THREE.MathUtils.damp(v.pitchTilt, -throttle * 0.08, 4, dt);
+    v.rollTilt = THREE.MathUtils.damp(v.rollTilt, -steerInput * 0.14, 5, dt);
+
+    if (Math.abs(v.speed) > 6 && Math.random() < 0.45) {
+      this.spawnBurst(v.x - Math.sin(v.yaw) * 3.6, -0.35, v.z - Math.cos(v.yaw) * 3.6, 0xe0f2fe, 1);
+    }
+
+    this.playerX = v.x;
+    this.playerY = v.y;
+    this.playerZ = v.z;
+    this.playerYaw = v.yaw;
+    this.syncVehicleMesh(v, dt);
+
+    this.audio.updateContinuous(
+      dt,
+      true,
+      false,
+      Math.min(1, Math.abs(v.speed) / spec.maxSpeed),
+      false,
+      this.computePoliceProximity(),
+      false,
+      this.weather === 'rain'
     );
   }
 
@@ -3612,6 +3892,14 @@ export class SanPalmaEngine {
       this.updatePlayerHelicopter(v, dt);
       return;
     }
+    if (v.kind === 'aeroplane') {
+      this.updatePlayerAirplane(v, dt);
+      return;
+    }
+    if (v.kind === 'ship') {
+      this.updatePlayerShip(v, dt);
+      return;
+    }
 
     const spec = VEHICLE_SPECS[v.kind];
 
@@ -3668,9 +3956,17 @@ export class SanPalmaEngine {
       }
     }
 
+    const onRoad = isOnPavedRoad(v.x, v.z);
+    const offRoadMult = onRoad
+      ? 1.0
+      : v.kind === 'tractor' || v.kind === 'rancher' || v.kind === 'sanchez'
+        ? 0.78
+        : v.kind === 'cycle'
+          ? 0.68
+          : 0.42;
     const nitroBoost = v.kind === 'tractor' ? 1.14 : v.kind === 'rancher' ? 1.2 : 1.32;
-    const maxSpd = spec.maxSpeed * (nitro ? nitroBoost : 1.0);
-    const accel = spec.accel * (nitro ? (v.kind === 'tractor' ? 1.2 : 1.55) : 1.0);
+    const maxSpd = spec.maxSpeed * offRoadMult * (nitro ? nitroBoost : 1.0);
+    const accel = spec.accel * (onRoad ? 1.0 : 0.6) * (nitro ? (v.kind === 'tractor' ? 1.2 : 1.55) : 1.0);
 
     if (!v.airborne) {
       if (throttle > 0) {
@@ -3689,7 +3985,12 @@ export class SanPalmaEngine {
         v.speed *= Math.exp(-1.9 * dt);
       }
 
-      v.speed = THREE.MathUtils.clamp(v.speed, -spec.maxSpeed * 0.38, maxSpd);
+      if (v.speed > maxSpd) {
+        v.speed = THREE.MathUtils.damp(v.speed, maxSpd, 4.5, dt);
+      }
+      if (v.speed < -spec.maxSpeed * 0.38) {
+        v.speed = -spec.maxSpeed * 0.38;
+      }
 
       const speedFactor = THREE.MathUtils.clamp(Math.abs(v.speed) / 8, 0, 1);
       const dirSign = v.speed >= -0.1 ? 1 : -1;
@@ -3894,6 +4195,12 @@ export class SanPalmaEngine {
       }
       v.visual.mainRotor.rotation.y += v.rotorSpeed * dt;
       v.visual.tailRotor.rotation.x += v.rotorSpeed * 1.8 * dt;
+    }
+    if (v.visual.propeller) {
+      if (v !== this.currentVehicle) {
+        v.rotorSpeed = THREE.MathUtils.damp(v.rotorSpeed, 0, 2.2, dt);
+      }
+      v.visual.propeller.rotation.z += v.rotorSpeed * dt;
     }
 
     const wheelSpinDelta = (v.speed / 0.41) * dt;
@@ -5196,13 +5503,15 @@ export class SanPalmaEngine {
     const wx = (x: number) => (x - px) * scale;
     const wz = (z: number) => (z - pz) * scale;
 
-    // Ocean & Santa Playa Coast
+    // Ocean, Santa Playa Coast, Eastport Channel & South Bay
     ctx.fillStyle = '#154e68';
-    ctx.fillRect(wx(-420), wz(-420), 265 * scale, 840 * scale);
+    ctx.fillRect(wx(-420), wz(-520), 265 * scale, 1040 * scale);
+    ctx.fillRect(wx(174), wz(-300), 96 * scale, 600 * scale);
+    ctx.fillRect(wx(-150), wz(168), 310 * scale, 84 * scale);
     ctx.fillStyle = '#a38756';
     ctx.fillRect(wx(-160), wz(-220), 34 * scale, 440 * scale);
 
-    // Road Network
+    // Road Network (Suvan + Bridge + Venturas + Southport + Northwood)
     ctx.strokeStyle = '#5a5a58';
     ctx.lineWidth = 8.5;
     for (const rx of ROAD_X) {
@@ -5215,6 +5524,58 @@ export class SanPalmaEngine {
       ctx.beginPath();
       ctx.moveTo(wx(-135), wz(rz));
       ctx.lineTo(wx(145), wz(rz));
+      ctx.stroke();
+    }
+    // Inter-City Suspension Bridge
+    ctx.beginPath();
+    ctx.moveTo(wx(120), wz(40));
+    ctx.lineTo(wx(280), wz(40));
+    ctx.stroke();
+    // Venturas City Grid
+    for (const rx of VENTURAS_ROAD_X) {
+      ctx.beginPath();
+      ctx.moveTo(wx(rx), wz(-128));
+      ctx.lineTo(wx(rx), wz(128));
+      ctx.stroke();
+    }
+    for (const rz of VENTURAS_ROAD_Z) {
+      ctx.beginPath();
+      ctx.moveTo(wx(272), wz(rz));
+      ctx.lineTo(wx(448), wz(rz));
+      ctx.stroke();
+    }
+    // Southport Causeway & Harbor Grid
+    ctx.beginPath();
+    ctx.moveTo(wx(-40), wz(120));
+    ctx.lineTo(wx(-40), wz(260));
+    ctx.stroke();
+    for (const rx of SOUTHPORT_ROAD_X) {
+      ctx.beginPath();
+      ctx.moveTo(wx(rx), wz(252));
+      ctx.lineTo(wx(rx), wz(428));
+      ctx.stroke();
+    }
+    for (const rz of SOUTHPORT_ROAD_Z) {
+      ctx.beginPath();
+      ctx.moveTo(wx(-128), wz(rz));
+      ctx.lineTo(wx(48), wz(rz));
+      ctx.stroke();
+    }
+    // Northwood Pass & Valley Grid
+    ctx.beginPath();
+    ctx.moveTo(wx(40), wz(-120));
+    ctx.lineTo(wx(40), wz(-280));
+    ctx.stroke();
+    for (const rx of NORTHWOOD_ROAD_X) {
+      ctx.beginPath();
+      ctx.moveTo(wx(rx), wz(-448));
+      ctx.lineTo(wx(rx), wz(-272));
+      ctx.stroke();
+    }
+    for (const rz of NORTHWOOD_ROAD_Z) {
+      ctx.beginPath();
+      ctx.moveTo(wx(-48), wz(rz));
+      ctx.lineTo(wx(128), wz(rz));
       ctx.stroke();
     }
 
@@ -5483,10 +5844,13 @@ export class SanPalmaEngine {
       ? Math.round(Math.abs(this.currentVehicle.speed) * 2.75)
       : 0;
     const isHeli = this.currentVehicle?.kind === 'maverick';
+    const isPlane = this.currentVehicle?.kind === 'aeroplane';
+    const isShip = this.currentVehicle?.kind === 'ship';
     const isBike = Boolean(this.currentVehicle && VEHICLE_SPECS[this.currentVehicle.kind].isBike);
-    const altFt = isHeli
-      ? Math.max(0, Math.round((this.getActorY() - groundHeightAt(this.getActorX(), this.getActorZ())) * 3.28))
-      : 0;
+    const altFt =
+      isHeli || isPlane || this.paragliding
+        ? Math.max(0, Math.round((this.getActorY() - groundHeightAt(this.getActorX(), this.getActorZ())) * 3.28))
+        : 0;
     const stId = this.audio.getRadioStation();
     const prof = PROTAGONISTS[this.characterId];
 
@@ -5513,7 +5877,11 @@ export class SanPalmaEngine {
       playerZ: Math.round(this.getActorZ()),
       inVehicle: this.currentVehicle !== null,
       isHelicopter: isHeli,
+      isAirplane: isPlane,
+      isShip,
       isBike,
+      isSwimming: this.isSwimming,
+      isParagliding: this.paragliding,
       vehicleName: this.currentVehicle?.name ?? '',
       vehicleHealth: this.currentVehicle
         ? Math.round((this.currentVehicle.health / this.currentVehicle.maxHealth) * 100)
@@ -5899,6 +6267,29 @@ export class SanPalmaEngine {
 
     this.updateCamera(realDt);
     this.updateRain(dt);
+    // Animate Inter-City Freight Train & Elevated Sky Metro
+    if (this.trainGroup) {
+      this.trainPosZ += this.trainDir * 24 * dt;
+      if (this.trainPosZ > 400) {
+        this.trainDir = -1;
+        this.trainGroup.rotation.y = Math.PI;
+      } else if (this.trainPosZ < -420) {
+        this.trainDir = 1;
+        this.trainGroup.rotation.y = 0;
+      }
+      this.trainGroup.position.z = this.trainPosZ;
+    }
+    if (this.metroGroup) {
+      this.metroPosX += this.metroDir * 28 * dt;
+      if (this.metroPosX > 420) {
+        this.metroDir = -1;
+        this.metroGroup.rotation.y = -Math.PI / 2;
+      } else if (this.metroPosX < -125) {
+        this.metroDir = 1;
+        this.metroGroup.rotation.y = Math.PI / 2;
+      }
+      this.metroGroup.position.x = this.metroPosX;
+    }
     this.justPressed.clear();
 
     this.renderer.render(this.scene, this.camera);

@@ -7,6 +7,7 @@ import {
   BatteryCharging,
   Car,
   CloudRain,
+  Compass,
   Crosshair,
   Heart,
   Landmark,
@@ -22,6 +23,7 @@ import {
 import { MISSIONS } from '@/lib/game/missions';
 import { GIRLFRIENDS } from '@/lib/game/models';
 import {
+  DistrictId,
   GirlfriendId,
   HudSnapshot,
   MissionId,
@@ -30,7 +32,7 @@ import {
   WeatherMode,
 } from '@/lib/game/types';
 
-type PhoneTab = 'home' | 'mechanic' | 'ammu' | 'heists' | 'weather' | 'romance';
+type PhoneTab = 'home' | 'mechanic' | 'ammu' | 'heists' | 'weather' | 'romance' | 'transit';
 
 interface SmartphoneOverlayProps {
   hud: HudSnapshot;
@@ -42,6 +44,7 @@ interface SmartphoneOverlayProps {
   onSetTime: (tod: TimeOfDay) => void;
   onInviteGirlfriend: (id: GirlfriendId) => void;
   onClaimGirlfriendPerk: (id: GirlfriendId) => void;
+  onFastTravel: (district: DistrictId) => void;
 }
 
 const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
@@ -52,6 +55,10 @@ const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
   { kind: 'dominator', name: 'Dominator GTX', tag: '146 MPH · V8 Muscle' },
   { kind: 'nrg500', name: 'NRG-500', tag: '171 MPH · Superbike' },
   { kind: 'maverick', name: 'Maverick', tag: '127 MPH · Chopper' },
+  { kind: 'aeroplane', name: 'Pacific Prop Jet', tag: '176 MPH · Airplane' },
+  { kind: 'ship', name: 'Harbor Cruiser', tag: '99 MPH · Ocean Ship' },
+  { kind: 'truck', name: 'Hauler Semi Truck', tag: '85 MPH · Heavy' },
+  { kind: 'cycle', name: 'BMX Cruiser', tag: '58 MPH · Bicycle' },
   { kind: 'voodoo', name: 'Voodoo', tag: '91 MPH · Lowrider' },
   { kind: 'banshee', name: 'Banshee GT', tag: '138 MPH · Roadster' },
 ];
@@ -66,6 +73,7 @@ export function SmartphoneOverlay({
   onSetTime,
   onInviteGirlfriend,
   onClaimGirlfriendPerk,
+  onFastTravel,
 }: SmartphoneOverlayProps) {
   const [tab, setTab] = useState<PhoneTab>('home');
   const hasRifle = hud.unlockedWeapons.includes('rifle');
@@ -129,7 +137,7 @@ export function SmartphoneOverlay({
                   <div className="flex items-center gap-2.5 text-left">
                     <Heart className="h-6 w-6 fill-rose-400 text-rose-400 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-rose-100">Girlfriends &amp; Romance</div>
+                      <div className="text-xs font-bold text-rose-100">Girlfriends</div>
                       <div className="text-[10px] text-rose-300">
                         Date Riya, Camila &amp; Ananya · VIP Perks
                       </div>
@@ -179,6 +187,22 @@ export function SmartphoneOverlay({
                     {hud.weather === 'rain' ? 'Rainstorm' : 'Clear'} · {hud.timeOfDay}
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab('transit')}
+                  className="col-span-2 flex items-center justify-between gap-2 rounded-xl border border-teal-500/45 bg-gradient-to-r from-teal-950/75 to-sky-950/55 px-3 py-2.5 hover:from-teal-900/75 hover:to-sky-900/60 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 text-left">
+                    <Compass className="h-5 w-5 text-teal-300 shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-teal-100">Inter-City Transit</div>
+                      <div className="text-[10px] text-teal-300">
+                        Suvan · Venturas · Southport · Northwood
+                      </div>
+                    </div>
+                  </div>
+                </button>
               </div>
             </div>
           )}
@@ -188,7 +212,7 @@ export function SmartphoneOverlay({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold tracking-wider text-rose-400 uppercase inline-flex items-center gap-1">
                   <Heart className="h-3.5 w-3.5 fill-rose-400" />
-                  Suvan Romance
+                  Suvan Girlfriends
                 </span>
                 <button
                   type="button"
@@ -504,6 +528,56 @@ export function SmartphoneOverlay({
                     </button>
                   ))}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'transit' && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold tracking-wider text-teal-300 uppercase inline-flex items-center gap-1">
+                  <Compass className="h-3.5 w-3.5" />
+                  Inter-City Transit
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTab('home')}
+                  className="text-[11px] font-semibold text-stone-400 hover:text-white cursor-pointer"
+                >
+                  Back
+                </button>
+              </div>
+              <p className="text-[11px] text-stone-400">
+                Drive across the Eastport Suspension Bridge (east from Grove) or hop instantly:
+              </p>
+              <div className="space-y-1.5">
+                {(
+                  [
+                    { id: 'venturas', name: 'Venturas City', sub: 'East City · Casino Towers & Helipad' },
+                    { id: 'southport', name: 'Southport Harbor', sub: 'South City · Port Docks & Helipad' },
+                    { id: 'northwood', name: 'Northwood Valley', sub: 'North City · Alpine Pass & Helipad' },
+                    { id: 'highway', name: 'Inter-City Bridge', sub: 'Suspension Span & Bridge Stunt Ramp' },
+                    { id: 'downtown', name: 'Downtown Suvan', sub: 'Los Palma Plaza & Pacific Bank' },
+                    { id: 'grove', name: 'Grove Cul-de-Sac', sub: 'Home Base & Safe House' },
+                    { id: 'beach', name: 'Santa Playa Beach', sub: 'Pier & West Helipad' },
+                  ] as { id: DistrictId; name: string; sub: string }[]
+                ).map((dest) => (
+                  <button
+                    key={dest.id}
+                    type="button"
+                    onClick={() => {
+                      onFastTravel(dest.id);
+                      onClose();
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg border border-stone-800 bg-stone-900/90 px-3 py-2 text-left hover:border-teal-500/60 hover:bg-stone-800 transition-colors cursor-pointer"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold text-stone-100">{dest.name}</div>
+                      <div className="text-[10px] text-stone-400">{dest.sub}</div>
+                    </div>
+                    <Compass className="h-4 w-4 text-teal-300 shrink-0" />
+                  </button>
+                ))}
               </div>
             </div>
           )}

@@ -45,7 +45,11 @@ const INITIAL_HUD: HudSnapshot = {
   playerZ: 116,
   inVehicle: false,
   isHelicopter: false,
+  isAirplane: false,
+  isShip: false,
   isBike: false,
+  isSwimming: false,
+  isParagliding: false,
   vehicleName: '',
   vehicleHealth: 100,
   speedMph: 0,
@@ -118,7 +122,10 @@ export function SanPalmaGame() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Tab' && !cheatsOpen && (hud.mode === 'playing' || hud.mode === 'paused')) {
+      const targetTag = (e.target as HTMLElement | null)?.tagName;
+      const isTypingInInput = targetTag === 'INPUT' || targetTag === 'TEXTAREA';
+
+      if (e.code === 'Tab' && !cheatsOpen && !isTypingInInput && (hud.mode === 'playing' || hud.mode === 'paused')) {
         e.preventDefault();
         setPhoneOpen(false);
         setCameraMenuOpen(false);
@@ -129,6 +136,7 @@ export function SanPalmaGame() {
         });
       }
       if (e.code === 'Backquote' && (hud.mode === 'playing' || hud.mode === 'paused')) {
+        e.preventDefault();
         setMissionsOpen(false);
         setPhoneOpen(false);
         setCameraMenuOpen(false);
@@ -138,7 +146,7 @@ export function SanPalmaGame() {
           return next;
         });
       }
-      if (e.code === 'Slash' && hud.mode === 'playing') {
+      if (e.code === 'Slash' && !isTypingInInput && hud.mode === 'playing') {
         e.preventDefault();
         setCameraMenuOpen(false);
         setPhoneOpen((open) => !open);
@@ -376,6 +384,7 @@ export function SanPalmaGame() {
             onSetTime={handleSetTime}
             onInviteGirlfriend={handleInviteGirlfriend}
             onClaimGirlfriendPerk={handleClaimGirlfriendPerk}
+            onFastTravel={handleFastTravel}
           />
         )}
 

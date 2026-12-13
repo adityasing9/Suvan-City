@@ -1,11 +1,21 @@
 'use client';
 
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Car, Check, Compass, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
-import { ROAD_X, ROAD_Z } from '@/lib/game/world';
+import {
+  NORTHWOOD_ROAD_X,
+  NORTHWOOD_ROAD_Z,
+  ROAD_X,
+  ROAD_Z,
+  SOUTHPORT_ROAD_X,
+  SOUTHPORT_ROAD_Z,
+  VENTURAS_ROAD_X,
+  VENTURAS_ROAD_Z,
+} from '@/lib/game/world';
 
 interface MissionDrawerProps {
   hud: HudSnapshot;
@@ -20,14 +30,18 @@ const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
   { id: 'downtown', name: 'Downtown Suvan', vibe: 'Skyscrapers, Plaza & Camila' },
   { id: 'beach', name: 'Santa Playa Beach', vibe: 'Sunset Pier & Maverick Helipad' },
   { id: 'hills', name: 'Suvan Hills', vibe: 'Suvan City Sign & Ananya' },
+  { id: 'highway', name: 'Inter-City Bridge', vibe: 'Eastport Channel Suspension Span' },
+  { id: 'venturas', name: 'Venturas City', vibe: 'East City · Casino Towers & Helipad' },
+  { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
+  { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Pass & Helipad' },
 ];
 
-// Map world coordinates (-235..195, -205..185) into SVG viewBox (0..400, 0..340)
+// Map world coordinates (-235..475, -470..450) into SVG viewBox (0..400, 0..380)
 function mapX(wx: number): number {
-  return ((wx + 235) / 430) * 400;
+  return ((wx + 235) / 710) * 400;
 }
 function mapY(wz: number): number {
-  return ((wz + 205) / 390) * 340;
+  return ((wz + 470) / 920) * 380;
 }
 
 export function MissionDrawer({
@@ -79,25 +93,46 @@ export function MissionDrawer({
               </div>
 
               <svg
-                viewBox="0 0 400 340"
+                viewBox="0 0 400 380"
                 className="w-full h-auto rounded border border-stone-800 bg-[#2d382a]"
                 role="img"
                 aria-label="Suvan City tactical map"
               >
-                {/* Pacific Ocean */}
-                <rect x="0" y="0" width={mapX(-154)} height="340" fill="#174c66" />
+                {/* Pacific Ocean, Eastport Channel & South Bay */}
+                <rect x="0" y="0" width={mapX(-154)} height="380" fill="#174c66" />
+                <rect
+                  x={mapX(174)}
+                  y={mapY(-280)}
+                  width={mapX(270) - mapX(174)}
+                  height={mapY(260) - mapY(-280)}
+                  fill="#174c66"
+                />
+                <rect
+                  x={mapX(-150)}
+                  y={mapY(168)}
+                  width={mapX(160) - mapX(-150)}
+                  height={mapY(252) - mapY(168)}
+                  fill="#174c66"
+                />
                 {/* Santa Playa Sandy Coast */}
                 <rect
                   x={mapX(-156)}
                   y="0"
                   width={mapX(-128) - mapX(-156)}
-                  height="340"
+                  height="380"
                   fill="#b5945d"
                 />
-                {/* Vinewood Northern Ridge */}
-                <rect x={mapX(-130)} y="0" width="320" height={mapY(-145)} fill="#6a5842" opacity="0.65" />
+                {/* Vinewood Mountain Ridge */}
+                <rect
+                  x={mapX(-130)}
+                  y={mapY(-268)}
+                  width={mapX(170) - mapX(-130)}
+                  height={mapY(-148) - mapY(-268)}
+                  fill="#6a5842"
+                  opacity="0.65"
+                />
 
-                {/* Road Grid */}
+                {/* Suvan City Road Grid */}
                 {ROAD_X.map((rx) => (
                   <line
                     key={`rx-${rx}`}
@@ -106,7 +141,7 @@ export function MissionDrawer({
                     x2={mapX(rx)}
                     y2={mapY(132)}
                     stroke="#63615f"
-                    strokeWidth="6"
+                    strokeWidth="3.5"
                   />
                 ))}
                 {ROAD_Z.map((rz) => (
@@ -117,7 +152,105 @@ export function MissionDrawer({
                     x2={mapX(144)}
                     y2={mapY(rz)}
                     stroke="#63615f"
-                    strokeWidth="6"
+                    strokeWidth="3.5"
+                  />
+                ))}
+
+                {/* Inter-City Bridges & Mountain Pass */}
+                <line
+                  x1={mapX(120)}
+                  y1={mapY(40)}
+                  x2={mapX(280)}
+                  y2={mapY(40)}
+                  stroke="#d97706"
+                  strokeWidth="4.5"
+                />
+                <line
+                  x1={mapX(-40)}
+                  y1={mapY(120)}
+                  x2={mapX(-40)}
+                  y2={mapY(260)}
+                  stroke="#38bdf8"
+                  strokeWidth="4.5"
+                />
+                <line
+                  x1={mapX(40)}
+                  y1={mapY(-120)}
+                  x2={mapX(40)}
+                  y2={mapY(-280)}
+                  stroke="#a855f7"
+                  strokeWidth="4.5"
+                />
+
+                {/* Venturas City Road Grid */}
+                {VENTURAS_ROAD_X.map((rx) => (
+                  <line
+                    key={`vrx-${rx}`}
+                    x1={mapX(rx)}
+                    y1={mapY(-128)}
+                    x2={mapX(rx)}
+                    y2={mapY(128)}
+                    stroke="#63615f"
+                    strokeWidth="3.5"
+                  />
+                ))}
+                {VENTURAS_ROAD_Z.map((rz) => (
+                  <line
+                    key={`vrz-${rz}`}
+                    x1={mapX(272)}
+                    y1={mapY(rz)}
+                    x2={mapX(448)}
+                    y2={mapY(rz)}
+                    stroke="#63615f"
+                    strokeWidth="3.5"
+                  />
+                ))}
+
+                {/* Southport Harbor Road Grid */}
+                {SOUTHPORT_ROAD_X.map((rx) => (
+                  <line
+                    key={`srx-${rx}`}
+                    x1={mapX(rx)}
+                    y1={mapY(252)}
+                    x2={mapX(rx)}
+                    y2={mapY(428)}
+                    stroke="#63615f"
+                    strokeWidth="3.5"
+                  />
+                ))}
+                {SOUTHPORT_ROAD_Z.map((rz) => (
+                  <line
+                    key={`srz-${rz}`}
+                    x1={mapX(-128)}
+                    y1={mapY(rz)}
+                    x2={mapX(48)}
+                    y2={mapY(rz)}
+                    stroke="#63615f"
+                    strokeWidth="3.5"
+                  />
+                ))}
+
+                {/* Northwood Valley Road Grid */}
+                {NORTHWOOD_ROAD_X.map((rx) => (
+                  <line
+                    key={`nrx-${rx}`}
+                    x1={mapX(rx)}
+                    y1={mapY(-448)}
+                    x2={mapX(rx)}
+                    y2={mapY(-272)}
+                    stroke="#63615f"
+                    strokeWidth="3.5"
+                  />
+                ))}
+                {NORTHWOOD_ROAD_Z.map((rz) => (
+                  <line
+                    key={`nrz-${rz}`}
+                    x1={mapX(-48)}
+                    y1={mapY(rz)}
+                    x2={mapX(128)}
+                    y2={mapY(rz)}
+                    stroke="#63615f"
+                    strokeWidth="3.5"
                   />
                 ))}
 
@@ -133,43 +266,53 @@ export function MissionDrawer({
                 />
 
                 {/* District Labels */}
-                <text x={mapX(-10)} y={mapY(-172)} fill="#fef3c7" fontSize="10" fontWeight="700" textAnchor="middle">
-                  VINEWOOD HILLS
+                <text x={mapX(40)} y={mapY(-360)} fill="#e9d5ff" fontSize="8.5" fontWeight="700" textAnchor="middle">
+                  NORTHWOOD
                 </text>
-                <text x={mapX(0)} y={mapY(-4)} fill="#e7e5e4" fontSize="10" fontWeight="700" textAnchor="middle">
-                  DOWNTOWN
+                <text x={mapX(0)} y={mapY(-4)} fill="#e7e5e4" fontSize="8.5" fontWeight="700" textAnchor="middle">
+                  SUVAN CITY
                 </text>
-                <text x={mapX(132)} y={mapY(152)} fill="#86efac" fontSize="10" fontWeight="700" textAnchor="middle">
-                  GROVE
+                <text x={mapX(360)} y={mapY(-4)} fill="#fde68a" fontSize="8.5" fontWeight="700" textAnchor="middle">
+                  VENTURAS
                 </text>
-                <text x={mapX(-182)} y={mapY(-12)} fill="#bae6fd" fontSize="10" fontWeight="700" textAnchor="middle">
-                  SANTA PLAYA
+                <text x={mapX(-40)} y={mapY(340)} fill="#bae6fd" fontSize="8.5" fontWeight="700" textAnchor="middle">
+                  SOUTHPORT
                 </text>
 
                 {/* Pay 'n' Spray Markers */}
                 {[
                   { x: 95, z: 96 },
                   { x: -65, z: 16 },
+                  { x: 335, z: 16 },
+                  { x: -65, z: 315 },
+                  { x: 72, z: -305 },
                 ].map((sp, i) => (
                   <rect
                     key={`sp-${i}`}
-                    x={mapX(sp.x) - 5}
-                    y={mapY(sp.z) - 5}
-                    width="10"
-                    height="10"
+                    x={mapX(sp.x) - 4}
+                    y={mapY(sp.z) - 4}
+                    width="8"
+                    height="8"
                     fill="#2dd4bf"
                     stroke="#0f172a"
-                    strokeWidth="1.5"
+                    strokeWidth="1.3"
                   />
                 ))}
 
-                {/* Helipad Marker */}
-                <g transform={`translate(${mapX(-144)}, ${mapY(72)})`}>
-                  <circle r="7.5" fill="#0284c7" stroke="#f8fafc" strokeWidth="1.4" />
-                  <text y="3" fill="#ffffff" fontSize="9" fontWeight="800" textAnchor="middle">
-                    H
-                  </text>
-                </g>
+                {/* Helipad Markers (All 4 Cities) */}
+                {[
+                  { x: -144, z: 72 },
+                  { x: 408, z: -92 },
+                  { x: 14, z: 388 },
+                  { x: -16, z: -408 },
+                ].map((hp, i) => (
+                  <g key={`hp-${i}`} transform={`translate(${mapX(hp.x)}, ${mapY(hp.z)})`}>
+                    <circle r="6" fill="#0284c7" stroke="#f8fafc" strokeWidth="1.2" />
+                    <text y="2.8" fill="#ffffff" fontSize="7.5" fontWeight="800" textAnchor="middle">
+                      H
+                    </text>
+                  </g>
+                ))}
 
                 {/* Clickable Mission Beacons */}
                 {MISSIONS.map((m) => {
@@ -595,12 +738,35 @@ export function CheatPadModal({
   onClose,
   onActivateCheat,
 }: CheatPadModalProps) {
+  const [typedCode, setTypedCode] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmitCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const norm = typedCode.trim().toUpperCase();
+    if (!norm) return;
+    const isKnown =
+      norm === 'SICK' ||
+      norm === 'CARRY' ||
+      CHEAT_CODES.some((c) => c.code === norm || c.aliases.includes(norm));
+    if (!isKnown) {
+      setErrorMsg(`Unknown cheat code "${norm}"`);
+      return;
+    }
+    setErrorMsg(null);
+    setTypedCode('');
+    onActivateCheat(norm);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-30 flex items-center justify-center bg-black/78 p-4"
     >
       <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-lg bg-[#15110e] border border-emerald-700/60 p-5 sm:p-6 text-stone-100 shadow-2xl space-y-4">
@@ -613,7 +779,7 @@ export function CheatPadModal({
               </h2>
             </div>
             <p className="mt-1 text-xs text-stone-400">
-              Click any cheat below or type the code directly on your keyboard anytime while playing.
+              Type a code below and press Enter, click Activate, or type the code directly while playing.
             </p>
           </div>
           <button
@@ -625,6 +791,29 @@ export function CheatPadModal({
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        <form onSubmit={handleSubmitCode} className="space-y-1.5">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={typedCode}
+              onChange={(e) => {
+                setTypedCode(e.target.value.toUpperCase());
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder="Enter cheat code (e.g. HESOYAM, LUXURY, UZUMYMW)..."
+              autoFocus
+              className="flex-1 rounded-md border border-stone-700 bg-stone-950 px-3 py-2 font-mono text-xs sm:text-sm tracking-wider text-emerald-300 placeholder:text-stone-500 focus:border-emerald-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-md bg-emerald-500 px-4 py-2 text-xs font-bold uppercase tracking-wider text-stone-950 hover:bg-emerald-400 cursor-pointer shrink-0"
+            >
+              Apply
+            </button>
+          </div>
+          {errorMsg && <p className="text-xs text-rose-400 font-medium">{errorMsg}</p>}
+        </form>
 
         <div className="space-y-2">
           {CHEAT_CODES.map((ch) => {
@@ -648,9 +837,9 @@ export function CheatPadModal({
 
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.blur();
                     onActivateCheat(ch.code);
-                    onClose();
                   }}
                   className={`rounded px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isNeverWantedOn

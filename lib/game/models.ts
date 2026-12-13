@@ -119,6 +119,7 @@ export interface VehicleVisual {
   sirenBlueMat?: THREE.MeshStandardMaterial;
   mainRotor?: THREE.Group;
   tailRotor?: THREE.Group;
+  propeller?: THREE.Group;
   riderSlot?: THREE.Group;
 }
 
@@ -133,6 +134,8 @@ export interface VehicleSpec {
   width: number;
   maxHealth: number;
   isHelicopter?: boolean;
+  isAirplane?: boolean;
+  isBoat?: boolean;
   isBike?: boolean;
   isLuxury?: boolean;
   hasHydraulics?: boolean;
@@ -355,6 +358,53 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.4,
     maxHealth: 160,
     isHelicopter: true,
+  },
+  aeroplane: {
+    name: 'Pacific Prop Jet',
+    kind: 'aeroplane',
+    color: 0xf8fafc,
+    maxSpeed: 64,
+    accel: 28,
+    turnRate: 1.75,
+    length: 7.4,
+    width: 7.8,
+    maxHealth: 170,
+    isAirplane: true,
+  },
+  ship: {
+    name: 'Harbor Cruiser',
+    kind: 'ship',
+    color: 0x0284c7,
+    maxSpeed: 36,
+    accel: 18,
+    turnRate: 1.8,
+    length: 7.2,
+    width: 2.6,
+    maxHealth: 180,
+    isBoat: true,
+  },
+  truck: {
+    name: 'Hauler Semi Truck',
+    kind: 'truck',
+    color: 0xb91c1c,
+    maxSpeed: 31,
+    accel: 14,
+    turnRate: 1.65,
+    length: 6.8,
+    width: 2.45,
+    maxHealth: 240,
+  },
+  cycle: {
+    name: 'BMX Cruiser',
+    kind: 'cycle',
+    color: 0x22c55e,
+    maxSpeed: 21,
+    accel: 16,
+    turnRate: 3.4,
+    length: 1.9,
+    width: 0.72,
+    maxHealth: 65,
+    isBike: true,
   },
 };
 
@@ -1200,6 +1250,18 @@ export function createVehicleVisual(
   if (kind === 'maverick') {
     return createHelicopterVisual(customColor, contactShadowTex);
   }
+  if (kind === 'aeroplane') {
+    return createAirplaneVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'ship') {
+    return createShipVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'truck') {
+    return createTruckVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'cycle') {
+    return createCycleVisual(customColor, contactShadowTex);
+  }
   if (kind === 'nrg500' || kind === 'sanchez') {
     return createMotorcycleVisual(kind, customColor, contactShadowTex);
   }
@@ -1614,5 +1676,405 @@ export function createWaypointArrowVisual(): THREE.Group {
   shaft.position.z = -0.35;
 
   group.add(head, shaft);
+  return group;
+}
+
+function createAirplaneVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.aeroplane.color,
+    roughness: 0.22,
+    metalness: 0.55,
+    clearcoat: 1.0,
+  });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35 });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fff9e6',
+    emissive: '#ffebb3',
+    emissiveIntensity: 0.85,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.35,
+  });
+
+  const fuselage = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.15, 6.2), paintMat);
+  fuselage.position.set(0, 1.25, 0);
+  fuselage.castShadow = true;
+  bodyTilt.add(fuselage);
+
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.65, 1.35, 10), stripeMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 1.22, 3.65);
+  bodyTilt.add(nose);
+
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.62, 1.8), glassMat);
+  canopy.position.set(0, 1.95, 0.75);
+  bodyTilt.add(canopy);
+
+  const mainWing = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.16, 1.55), paintMat);
+  mainWing.position.set(0, 1.35, 0.6);
+  mainWing.castShadow = true;
+  bodyTilt.add(mainWing);
+
+  const tailWing = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.14, 0.85), stripeMat);
+  tailWing.position.set(0, 1.45, -2.75);
+  bodyTilt.add(tailWing);
+
+  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.45, 1.05), stripeMat);
+  tailFin.position.set(0, 2.15, -2.65);
+  bodyTilt.add(tailFin);
+
+  const propeller = new THREE.Group();
+  propeller.position.set(0, 1.22, 4.35);
+  const propBlade = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 0.08), darkTrimMat);
+  propeller.add(propBlade);
+  bodyTilt.add(propeller);
+
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [0, 0.38, 2.3],
+    [-1.1, 0.38, -0.5],
+    [1.1, 0.38, -0.5],
+  ].forEach(([wx, wy, wz]) => {
+    const wg = new THREE.Group();
+    wg.position.set(wx, wy, wz);
+    const tire = new THREE.Mesh(bikeTireGeo, tireMat);
+    const rim = new THREE.Mesh(bikeRimGeo, rimMat);
+    wg.add(tire, rim);
+    bodyTilt.add(wg);
+    wheelMeshes.push(wg);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.8, 7.6),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes,
+    propeller,
+  };
+}
+
+function createShipVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.ship.color,
+    roughness: 0.24,
+    metalness: 0.45,
+    clearcoat: 1.0,
+  });
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#e2d3b5', roughness: 0.72 });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fff9e6',
+    emissive: '#ffebb3',
+    emissiveIntensity: 0.85,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.35,
+  });
+
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.05, 6.2), paintMat);
+  hull.position.set(0, 0.55, -0.2);
+  hull.castShadow = true;
+  bodyTilt.add(hull);
+
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.45, 2.1, 4), paintMat);
+  bow.rotation.x = Math.PI / 2;
+  bow.rotation.y = Math.PI / 4;
+  bow.position.set(0, 0.58, 3.6);
+  bodyTilt.add(bow);
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.16, 5.6), deckMat);
+  deck.position.set(0, 1.12, -0.15);
+  bodyTilt.add(deck);
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.15, 2.3), whiteDoorMat);
+  cabin.position.set(0, 1.72, -0.3);
+  cabin.castShadow = true;
+  bodyTilt.add(cabin);
+
+  const bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.52, 1.7), glassMat);
+  bridgeGlass.position.set(0, 1.85, 0.05);
+  bodyTilt.add(bridgeGlass);
+
+  const radarMast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.3, 6), chromeMat);
+  radarMast.position.set(0, 2.8, -0.4);
+  bodyTilt.add(radarMast);
+
+  const wake = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 7.6),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.3, depthWrite: false })
+  );
+  wake.rotation.x = -Math.PI / 2;
+  wake.position.y = 0.03;
+  root.add(wake);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes: [],
+  };
+}
+
+function createTruckVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.truck.color,
+    roughness: 0.3,
+    metalness: 0.5,
+    clearcoat: 0.9,
+  });
+  const cargoMat = new THREE.MeshStandardMaterial({ color: '#e5e7eb', roughness: 0.65, metalness: 0.25 });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fff9e6',
+    emissive: '#ffebb3',
+    emissiveIntensity: 0.85,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.35,
+  });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.5, 6.7), darkTrimMat);
+  chassis.position.set(0, 0.62, 0);
+  bodyTilt.add(chassis);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.05, 2.15), paintMat);
+  cab.position.set(0, 1.85, 2.1);
+  cab.castShadow = true;
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.82, 0.14), glassMat);
+  windshield.position.set(0, 2.25, 3.16);
+  bodyTilt.add(windshield);
+
+  const container = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.35, 4.3), cargoMat);
+  container.position.set(0, 2.05, -1.2);
+  container.castShadow = true;
+  bodyTilt.add(container);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.12, 0.44, 2.25, true],
+    [1.12, 0.44, 2.25, true],
+    [-1.12, 0.44, -1.2, false],
+    [1.12, 0.44, -1.2, false],
+    [-1.12, 0.44, -2.4, false],
+    [1.12, 0.44, -2.4, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const wg = new THREE.Group();
+    const tire = new THREE.Mesh(tireGeo, tireMat);
+    const rim = new THREE.Mesh(rimGeo, chromeMat);
+    wg.add(tire, rim);
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 7.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.48, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+  };
+}
+
+function createCycleVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.cycle.color,
+    roughness: 0.28,
+    metalness: 0.65,
+    clearcoat: 1.0,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#e5e7eb', emissive: '#fef08a', emissiveIntensity: 0.5 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.35 });
+
+  const frameBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 1.15), paintMat);
+  frameBar.position.set(0, 0.72, 0);
+  bodyTilt.add(frameBar);
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.32), darkTrimMat);
+  seat.position.set(0, 0.92, -0.35);
+  bodyTilt.add(seat);
+
+  const handleBar = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.08), chromeMat);
+  handleBar.position.set(0, 1.02, 0.55);
+  bodyTilt.add(handleBar);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [0.62, -0.62].forEach((wz, idx) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0.36, wz);
+    const wg = new THREE.Group();
+    const tire = new THREE.Mesh(bikeTireGeo, tireMat);
+    const rim = new THREE.Mesh(bikeRimGeo, chromeMat);
+    wg.add(tire, rim);
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (idx === 0) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 2.0),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.38, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+  };
+}
+
+export function createParagliderWingVisual(): THREE.Group {
+  const group = new THREE.Group();
+  const canopyMat = new THREE.MeshStandardMaterial({
+    color: '#f97316',
+    roughness: 0.55,
+    side: THREE.DoubleSide,
+  });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: '#fde047',
+    roughness: 0.55,
+    side: THREE.DoubleSide,
+  });
+  const lineMat = new THREE.MeshBasicMaterial({ color: '#e5e7eb' });
+
+  const centerWing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 1.65), canopyMat);
+  centerWing.position.set(0, 3.05, 0);
+  centerWing.castShadow = true;
+  group.add(centerWing);
+
+  [-2.25, 2.25].forEach((wx) => {
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.35), accentMat);
+    tip.position.set(wx, 2.82, -0.1);
+    tip.rotation.z = wx < 0 ? 0.28 : -0.28;
+    group.add(tip);
+  });
+
+  [
+    [-1.4, -0.5],
+    [1.4, -0.5],
+    [-1.4, 0.5],
+    [1.4, 0.5],
+  ].forEach(([lx, lz]) => {
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.9, 4), lineMat);
+    line.position.set(lx * 0.65, 2.1, lz * 0.6);
+    line.rotation.z = lx < 0 ? -0.35 : 0.35;
+    group.add(line);
+  });
+
+  return group;
+}
+
+export function createTrainVisual(isMetro: boolean): THREE.Group {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: isMetro ? '#0ea5e9' : '#b45309',
+    roughness: 0.28,
+    metalness: 0.65,
+    clearcoat: 0.9,
+  });
+  const carMat = new THREE.MeshStandardMaterial({
+    color: isMetro ? '#e2e8f0' : '#334155',
+    roughness: 0.42,
+    metalness: 0.45,
+  });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: '#fef08a',
+    emissive: isMetro ? '#38bdf8' : '#fbbf24',
+    emissiveIntensity: 1.4,
+  });
+
+  // Lead locomotive + 2 passenger/freight cars
+  const loco = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.4, 11), bodyMat);
+  loco.position.set(0, 2.0, 12.5);
+  loco.castShadow = true;
+  group.add(loco);
+
+  const headlight = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 0.2), glowMat);
+  headlight.position.set(0, 2.2, 18.05);
+  group.add(headlight);
+
+  [-0.5, -13.5].forEach((cz) => {
+    const car = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.2, 11.5), carMat);
+    car.position.set(0, 1.9, cz);
+    car.castShadow = true;
+    group.add(car);
+    if (isMetro) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.45, 9.6), glowMat);
+      strip.position.set(0, 2.3, cz);
+      group.add(strip);
+    }
+  });
+
   return group;
 }

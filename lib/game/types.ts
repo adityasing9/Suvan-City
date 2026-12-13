@@ -12,7 +12,15 @@ export type CameraMode =
   | 'cinematic'
   | 'top_down';
 
-export type DistrictId = 'grove' | 'downtown' | 'beach' | 'hills';
+export type DistrictId =
+  | 'grove'
+  | 'downtown'
+  | 'beach'
+  | 'hills'
+  | 'highway'
+  | 'venturas'
+  | 'southport'
+  | 'northwood';
 
 export type CharacterId = 'marcus' | 'dante' | 'vince';
 
@@ -45,7 +53,11 @@ export type VehicleKind =
   | 'rancher'
   | 'taxi'
   | 'voodoo'
-  | 'maverick';
+  | 'maverick'
+  | 'aeroplane'
+  | 'ship'
+  | 'truck'
+  | 'cycle';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 
@@ -205,7 +217,11 @@ export interface HudSnapshot {
   playerZ: number;
   inVehicle: boolean;
   isHelicopter: boolean;
+  isAirplane: boolean;
+  isShip: boolean;
   isBike: boolean;
+  isSwimming: boolean;
+  isParagliding: boolean;
   vehicleName: string;
   vehicleHealth: number;
   speedMph: number;

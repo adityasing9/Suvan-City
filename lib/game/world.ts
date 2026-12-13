@@ -85,11 +85,17 @@ export interface WorldData {
 // Canonical road grid coordinates (shared with traffic AI & minimap)
 export const ROAD_X = [-120, -40, 40, 120];
 export const ROAD_Z = [-120, -40, 40, 120];
+export const VENTURAS_ROAD_X = [280, 360, 440];
+export const VENTURAS_ROAD_Z = [-120, -40, 40, 120];
+export const SOUTHPORT_ROAD_X = [-120, -40, 40];
+export const SOUTHPORT_ROAD_Z = [260, 340, 420];
+export const NORTHWOOD_ROAD_X = [-40, 40, 120];
+export const NORTHWOOD_ROAD_Z = [-440, -360, -280];
 export const ROAD_WIDTH = 16;
 export const PLAYABLE_MIN_X = -195;
-export const PLAYABLE_MAX_X = 185;
-export const PLAYABLE_MIN_Z = -175;
-export const PLAYABLE_MAX_Z = 180;
+export const PLAYABLE_MAX_X = 465;
+export const PLAYABLE_MIN_Z = -465;
+export const PLAYABLE_MAX_Z = 445;
 
 export function groundHeightAt(x: number, z: number): number {
   // Flat playable city grid & Grove Cul-de-Sac
@@ -101,20 +107,44 @@ export function groundHeightAt(x: number, z: number): number {
     h -= t * t * 2.2;
   }
 
-  // Vinewood Hills rising gracefully north of the city
-  if (z < -148) {
-    const tz = Math.min(1, (-148 - z) / 80);
-    const ridge = Math.sin(x * 0.025) * 4.5 + Math.cos(x * 0.011 + 0.8) * 5.5;
-    h += tz * tz * (24 + ridge);
+  // Eastport Channel beneath the Inter-City Suspension Bridge (keep highway corridor flat at 0)
+  if (x > 175 && x < 268 && Math.abs(z - 40) > 10.5) {
+    const edge = Math.min((x - 175) / 14, (268 - x) / 14, (Math.abs(z - 40) - 10.5) / 10, 1);
+    h -= Math.max(0, edge) * 2.4;
   }
 
-  // Eastern & Southern desert canyon foothills bounding the city naturally
-  if (x > 165) {
-    const tx = Math.min(1, (x - 165) / 75);
+  // South Bay River connecting Pacific Ocean (-260) to Eastport River (268)
+  if (z > 168 && z < 250 && x > -260 && x < 268 && Math.abs(x + 40) > 10.5) {
+    const edge = Math.min((z - 168) / 14, (250 - z) / 14, (Math.abs(x + 40) - 10.5) / 10, 1);
+    h -= Math.max(0, edge) * 2.4;
+  }
+
+  // Northwood Alpine Riverbed along x = -76 (z = -460..-140)
+  if (z < -140 && z > -460 && x > -96 && x < -56) {
+    const edge = Math.min((x + 96) / 8, (-56 - x) / 8, (-140 - z) / 14, (z + 460) / 14, 1);
+    h -= Math.max(0, edge) * 2.1;
+  }
+
+  // Vinewood Hills ridge between z = -148 and z = -268 (wide symmetrical canyon pass along x = 40)
+  if (z < -148 && z > -268 && Math.abs(x - 40) > 36) {
+    const mid = 1 - Math.abs(z + 208) / 60;
+    const tz = Math.max(0, Math.min(1, mid * 1.4));
+    const tx = Math.min(1, (Math.abs(x - 40) - 36) / 28);
+    const ridge = Math.sin(x * 0.025) * 4.5 + Math.cos(x * 0.011 + 0.8) * 5.5;
+    h += tz * tz * tx * (20 + ridge);
+  }
+
+  // Far northern & southern foothills beyond Northwood and Southport
+  if (z < -465) {
+    const tz = Math.min(1, (-465 - z) / 75);
+    h += tz * tz * (18 + Math.sin(x * 0.025) * 4);
+  }
+  if (x > 465) {
+    const tx = Math.min(1, (x - 465) / 75);
     h += tx * tx * (18 + Math.sin(z * 0.03) * 4);
   }
-  if (z > 165) {
-    const tz = Math.min(1, (z - 165) / 75);
+  if (z > 445) {
+    const tz = Math.min(1, (z - 445) / 75);
     h += tz * tz * (16 + Math.cos(x * 0.028) * 4);
   }
 
@@ -126,7 +156,44 @@ export function groundHeightAt(x: number, z: number): number {
   return h;
 }
 
+export function isOnPavedRoad(x: number, z: number): boolean {
+  const halfW = ROAD_WIDTH * 0.5 + 1.5;
+  // Suvan City grid
+  if (x >= -132 && x <= 146 && z >= -132 && z <= 132) {
+    if (ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
+    if (ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
+  }
+  // Grove Cul-de-Sac circle
+  if (Math.hypot(x - 146, z - 120) <= 19) return true;
+  // Inter-City Suspension Bridge
+  if (x >= 120 && x <= 280 && Math.abs(z - 40) <= halfW) return true;
+  // Venturas City grid & runway
+  if (x >= 270 && x <= 450 && z >= -130 && z <= 130) {
+    if (VENTURAS_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
+    if (VENTURAS_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
+  }
+  if (x >= 448 && x <= 464 && z >= -80 && z <= 80) return true;
+  // Southport Causeway & Harbor grid
+  if (z >= 120 && z <= 260 && Math.abs(x + 40) <= halfW) return true;
+  if (x >= -130 && x <= 50 && z >= 250 && z <= 430) {
+    if (SOUTHPORT_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
+    if (SOUTHPORT_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
+  }
+  // Northwood Pass & Valley grid
+  if (z >= -280 && z <= -120 && Math.abs(x - 40) <= halfW) return true;
+  if (x >= -50 && x <= 130 && z >= -450 && z <= -270) {
+    if (NORTHWOOD_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
+    if (NORTHWOOD_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
+  }
+  return false;
+}
+
 export function getDistrictAt(x: number, z: number): { id: DistrictId; name: string } {
+  if (x >= 268) return { id: 'venturas', name: 'Venturas City' };
+  if (x >= 175) return { id: 'highway', name: 'Inter-City Bridge' };
+  if (z >= 250) return { id: 'southport', name: 'Southport Harbor' };
+  if (z >= 168 && x > -140 && x < 160) return { id: 'highway', name: 'Southport Causeway' };
+  if (z <= -268) return { id: 'northwood', name: 'Northwood Valley' };
   if (x < -105) return { id: 'beach', name: 'Santa Playa Beach' };
   if (z < -95) return { id: 'hills', name: 'Vinewood Hills' };
   if (x > 65 && z > 55) return { id: 'grove', name: 'Grove Cul-de-Sac' };
@@ -180,46 +247,85 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     return res;
   };
 
-  // 1. CONTINUOUS TERRAIN BASE (extends far beyond playable zone into natural horizon)
-  const terrainGeo = track(new THREE.PlaneGeometry(1100, 1100, 88, 88));
+  // 1. CONTINUOUS TERRAIN BASE (extends far beyond all 4 cities into natural horizon)
+  const terrainGeo = track(new THREE.PlaneGeometry(1500, 1500, 110, 110));
   terrainGeo.rotateX(-Math.PI / 2);
   const posAttr = terrainGeo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
   const cSand = new THREE.Color('#dfc28c');
   const cCity = new THREE.Color('#7a7d5e');
+  const cVenturas = new THREE.Color('#96825c');
+  const cSouthport = new THREE.Color('#6a7378');
+  const cNorthwood = new THREE.Color('#5a754b');
   const cHills = new THREE.Color('#9c7b52');
   const cGrove = new THREE.Color('#6f854d');
   const tmpColor = new THREE.Color();
 
   for (let i = 0; i < posAttr.count; i++) {
     const vx = posAttr.getX(i);
+    const wx = vx + 150;
     const vz = posAttr.getZ(i);
     // Compute smooth terrain height excluding the elevated wooden pier
     let vy = 0;
-    if (vx < -142) {
-      const t = Math.min(1, (-142 - vx) / 36);
+    if (wx < -142) {
+      const t = Math.min(1, (-142 - wx) / 36);
       vy -= t * t * 2.2;
     }
-    if (vz < -148) {
-      const tz = Math.min(1, (-148 - vz) / 80);
-      const ridge = Math.sin(vx * 0.025) * 4.5 + Math.cos(vx * 0.011 + 0.8) * 5.5;
-      vy += tz * tz * (24 + ridge);
+    if (wx > 175 && wx < 268 && Math.abs(vz - 40) > 10.5) {
+      const edge = Math.min((wx - 175) / 14, (268 - wx) / 14, (Math.abs(vz - 40) - 10.5) / 10, 1);
+      vy -= Math.max(0, edge) * 2.4;
     }
-    if (vx > 165) {
-      const tx = Math.min(1, (vx - 165) / 75);
+    if (vz > 168 && vz < 250 && wx > -260 && wx < 268 && Math.abs(wx + 40) > 10.5) {
+      const edge = Math.min((vz - 168) / 14, (250 - vz) / 14, (Math.abs(wx + 40) - 10.5) / 10, 1);
+      vy -= Math.max(0, edge) * 2.4;
+    }
+    if (vz < -140 && vz > -460 && wx > -96 && wx < -56) {
+      const edge = Math.min((wx + 96) / 8, (-56 - wx) / 8, (-140 - vz) / 14, (vz + 460) / 14, 1);
+      vy -= Math.max(0, edge) * 2.1;
+    }
+    if (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36) {
+      const mid = 1 - Math.abs(vz + 208) / 60;
+      const tz = Math.max(0, Math.min(1, mid * 1.4));
+      const tx = Math.min(1, (Math.abs(wx - 40) - 36) / 28);
+      const ridge = Math.sin(wx * 0.025) * 4.5 + Math.cos(wx * 0.011 + 0.8) * 5.5;
+      vy += tz * tz * tx * (20 + ridge);
+    }
+    if (vz < -465) {
+      const tz = Math.min(1, (-465 - vz) / 75);
+      vy += tz * tz * (18 + Math.sin(wx * 0.025) * 4);
+    }
+    if (wx > 465) {
+      const tx = Math.min(1, (wx - 465) / 75);
       vy += tx * tx * (18 + Math.sin(vz * 0.03) * 4);
     }
-    if (vz > 165) {
-      const tz = Math.min(1, (vz - 165) / 75);
-      vy += tz * tz * (16 + Math.cos(vx * 0.028) * 4);
+    if (vz > 445) {
+      const tz = Math.min(1, (vz - 445) / 75);
+      vy += tz * tz * (16 + Math.cos(wx * 0.028) * 4);
     }
     posAttr.setY(i, vy);
 
-    if (vx < -130) {
+    if (wx < -130) {
       tmpColor.copy(cSand);
-    } else if (vz < -142 || vx > 162 || vz > 162) {
+    } else if (
+      (wx > 175 && wx < 268 && Math.abs(vz - 40) > 10.5) ||
+      (vz > 168 && vz < 250 && wx > -260 && wx < 268 && Math.abs(wx + 40) > 10.5) ||
+      (vz < -140 && vz > -460 && wx > -96 && wx < -56)
+    ) {
+      tmpColor.copy(cSand);
+    } else if (
+      (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36) ||
+      wx > 462 ||
+      vz > 442 ||
+      vz < -462
+    ) {
       tmpColor.copy(cHills);
-    } else if (vx > 65 && vz > 55) {
+    } else if (wx >= 268) {
+      tmpColor.copy(cVenturas);
+    } else if (vz >= 250) {
+      tmpColor.copy(cSouthport);
+    } else if (vz <= -268) {
+      tmpColor.copy(cNorthwood);
+    } else if (wx > 65 && vz > 55) {
       tmpColor.copy(cGrove);
     } else {
       tmpColor.copy(cCity);
@@ -240,6 +346,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     })
   );
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+  terrainMesh.position.x = 150;
   terrainMesh.receiveShadow = true;
   root.add(terrainMesh);
 
@@ -261,16 +368,16 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   beachStrip.receiveShadow = true;
   root.add(beachStrip);
 
-  // 2. SHIMMERING PACIFIC OCEAN (extends to western horizon with onBeforeCompile waves)
+  // 2. SHIMMERING PACIFIC OCEAN & FLOWING RIVERS (animated currents, ripples & bank foam)
   const oceanUniforms = { uTime: { value: 0 } };
   const oceanGeo = track(new THREE.PlaneGeometry(420, 1100, 48, 64));
   oceanGeo.rotateX(-Math.PI / 2);
   const oceanMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#1b6d85',
-      roughness: 0.22,
-      metalness: 0.45,
-      envMapIntensity: 1.3,
+      color: '#176882',
+      roughness: 0.16,
+      metalness: 0.52,
+      envMapIntensity: 1.45,
     })
   );
   oceanMat.onBeforeCompile = (shader) => {
@@ -279,20 +386,91 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       .replace(
         '#include <common>',
         `#include <common>
-         uniform float uTime;`
+         uniform float uTime;
+         varying vec3 vWaterPos;`
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-         float wave = sin(transformed.x * 0.14 + uTime * 1.4) * 0.22
-                    + cos(transformed.z * 0.11 + uTime * 1.1) * 0.18;
-         transformed.y += wave;`
+         float wave = sin(transformed.x * 0.14 + uTime * 1.5) * 0.22
+                    + cos(transformed.z * 0.11 + uTime * 1.15) * 0.18;
+         transformed.y += wave;
+         vWaterPos = transformed;`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         uniform float uTime;
+         varying vec3 vWaterPos;`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         float swell = sin(vWaterPos.x * 0.22 + uTime * 1.6) * cos(vWaterPos.z * 0.18 - uTime * 1.2);
+         float crest = smoothstep(0.55, 0.92, swell);
+         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.28, 0.72, 0.82), 0.25 + 0.25 * swell);
+         diffuseColor.rgb += vec3(0.55, 0.75, 0.8) * crest * 0.28;`
       );
   };
   const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
   oceanMesh.position.set(-372, -1.05, 0);
   oceanMesh.receiveShadow = true;
   root.add(oceanMesh);
+
+  // Flowing River Material (directional scrolling currents + riverbank whitewater foam)
+  const riverMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#19788e',
+      roughness: 0.14,
+      metalness: 0.48,
+      envMapIntensity: 1.5,
+      transparent: true,
+      opacity: 0.92,
+    })
+  );
+  riverMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = oceanUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         uniform float uTime;
+         varying vec2 vRiverUv;
+         varying vec3 vRiverPos;`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         vRiverUv = uv;
+         float ripple = sin(transformed.x * 0.35 + uTime * 2.4) * 0.08
+                      + cos(transformed.z * 0.28 - uTime * 2.8) * 0.08;
+         transformed.y += ripple;
+         vRiverPos = transformed;`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+         uniform float uTime;
+         varying vec2 vRiverUv;
+         varying vec3 vRiverPos;`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         float flowA = sin(vRiverUv.x * 26.0 + vRiverUv.y * 52.0 - uTime * 3.6);
+         float flowB = cos(vRiverUv.x * 18.0 - vRiverUv.y * 44.0 + uTime * 2.9);
+         float streak = smoothstep(0.45, 0.95, (flowA + flowB) * 0.5);
+         float bankDist = abs(vRiverUv.x - 0.5) * 2.0;
+         float bankFoam = smoothstep(0.76, 0.98, bankDist) * (0.55 + 0.45 * sin(vRiverUv.y * 80.0 - uTime * 4.2));
+         vec3 deepCol = vec3(0.07, 0.36, 0.48);
+         vec3 shallowCol = vec3(0.16, 0.58, 0.68);
+         diffuseColor.rgb = mix(deepCol, shallowCol, 0.35 + 0.45 * bankDist);
+         diffuseColor.rgb += vec3(0.45, 0.78, 0.85) * streak * 0.22;
+         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.96, 0.98), clamp(bankFoam * 0.65, 0.0, 0.75));`
+      );
+  };
 
   // 3. ROAD NETWORK & INTERSECTIONS
   const roadMatNS = track(
@@ -729,6 +907,364 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   addBungalow(168, 138, -Math.PI * 0.28, true);
   addBungalow(146, 150, Math.PI, true);
 
+  // 3B. INTER-CITY SUSPENSION BRIDGE & FLOWING EASTPORT RIVER (z = -460..440)
+  const channelMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(96, 900, 24, 64)), riverMat);
+  channelMesh.rotation.x = -Math.PI / 2;
+  channelMesh.position.set(221.5, -0.58, -10);
+  root.add(channelMesh);
+
+  // Flowing Northwood Alpine River (x = -76, z = -460..-140)
+  const northRiverMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(36, 320, 14, 36)), riverMat);
+  northRiverMesh.rotation.x = -Math.PI / 2;
+  northRiverMesh.position.set(-76, -0.52, -300);
+  root.add(northRiverMesh);
+
+  const bridgeDeck = new THREE.Mesh(track(new THREE.BoxGeometry(162, 0.36, ROAD_WIDTH)), roadMatEW);
+  bridgeDeck.position.set(200, -0.1, 40);
+  bridgeDeck.receiveShadow = true;
+  root.add(bridgeDeck);
+
+  const bridgeTowerMat = track(
+    new THREE.MeshStandardMaterial({ color: '#c2410c', roughness: 0.45, metalness: 0.42 })
+  );
+  const bridgeCableMat = track(
+    new THREE.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.35, metalness: 0.85 })
+  );
+  const bridgeRailGeo = track(new THREE.BoxGeometry(108, 1.15, 0.55));
+  [-8.3, 8.3].forEach((rzOff) => {
+    const rail = new THREE.Mesh(bridgeRailGeo, metalTrimMat);
+    rail.position.set(221.5, 0.6, 40 + rzOff);
+    rail.castShadow = true;
+    root.add(rail);
+    colliders.push({
+      minX: 168,
+      maxX: 275,
+      minZ: 40 + rzOff - 0.5,
+      maxZ: 40 + rzOff + 0.5,
+      maxY: 1.8,
+    });
+  });
+
+  const towerLegGeo = track(new THREE.BoxGeometry(1.8, 26, 1.8));
+  const towerBeamGeo = track(new THREE.BoxGeometry(1.4, 1.4, 19));
+  [196, 248].forEach((tx) => {
+    [-8.6, 8.6].forEach((tzOff) => {
+      const leg = new THREE.Mesh(towerLegGeo, bridgeTowerMat);
+      leg.position.set(tx, 12.5, 40 + tzOff);
+      leg.castShadow = true;
+      root.add(leg);
+    });
+    [15, 24].forEach((ty) => {
+      const beam = new THREE.Mesh(towerBeamGeo, bridgeTowerMat);
+      beam.position.set(tx, ty, 40);
+      root.add(beam);
+    });
+  });
+
+  // Suspension main cables spanning between bridge towers
+  const spanCableGeo = track(new THREE.CylinderGeometry(0.14, 0.14, 54, 6));
+  spanCableGeo.rotateZ(Math.PI / 2);
+  [-8.6, 8.6].forEach((tzOff) => {
+    const spanCable = new THREE.Mesh(spanCableGeo, bridgeCableMat);
+    spanCable.position.set(222, 24.2, 40 + tzOff);
+    root.add(spanCable);
+  });
+
+  // 3C. VENTURAS CITY (Second City East of Inter-City Bridge: x = 280..440, z = -120..120)
+  const venturasNSGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 256));
+  venturasNSGeo.rotateX(-Math.PI / 2);
+  for (const rx of VENTURAS_ROAD_X) {
+    const mesh = new THREE.Mesh(venturasNSGeo, roadMatNS);
+    mesh.position.set(rx, 0.04, 0);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  const venturasEWGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 176));
+  venturasEWGeo.rotateX(-Math.PI / 2);
+  for (const rz of VENTURAS_ROAD_Z) {
+    const mesh = new THREE.Mesh(venturasEWGeo, roadMatEW);
+    mesh.rotation.y = Math.PI / 2;
+    mesh.position.set(360, 0.042, rz);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  for (const rx of VENTURAS_ROAD_X) {
+    for (const rz of VENTURAS_ROAD_Z) {
+      const mesh = new THREE.Mesh(interGeo, intersectionMat);
+      mesh.position.set(rx, 0.055, rz);
+      mesh.receiveShadow = true;
+      root.add(mesh);
+    }
+  }
+
+  const venturasBlockX = [320, 400];
+  const venturasBlockZ = [-80, 0, 80];
+  venturasBlockX.forEach((bx, bxIdx) => {
+    venturasBlockZ.forEach((bz, bzIdx) => {
+      const pad = new THREE.Mesh(blockPadGeo, sidewalkMat);
+      pad.position.set(bx, 0.06, bz);
+      pad.receiveShadow = true;
+      root.add(pad);
+
+      // Block (360, 0) area: Venturas Pay 'n' Spray + Casino Plaza
+      if (bx === 320 && bz === 0) {
+        addTowerBuilding(304, -15, 16, 15, 42, 0, true);
+        addTowerBuilding(335, -15, 15, 16, 36, 4, true);
+        addTowerBuilding(304, 15, 15, 15, 28, 2, false);
+        addPayNSpray(335, 16, 0, "Venturas Pay 'n' Spray");
+        return;
+      }
+
+      // Leave NE block (400, -80) corner open for Venturas Helipad
+      if (bx === 400 && bz === -80) {
+        addTowerBuilding(385, -95, 15, 14, 32, 1, true);
+        addTowerBuilding(385, -65, 15, 15, 24, 3, false);
+        return;
+      }
+
+      const seed = (bxIdx + 5) * 11 + (bzIdx + 3) * 17;
+      addTowerBuilding(bx - 16, bz - 15, 15, 15, 28 + (seed % 22), seed % facadeMats.length, true);
+      addTowerBuilding(bx + 15, bz - 15, 15, 15, 24 + ((seed * 3) % 18), (seed + 1) % facadeMats.length, true);
+      addTowerBuilding(bx - 15, bz + 15, 15, 14, 20 + ((seed * 5) % 16), (seed + 2) % facadeMats.length, false);
+      addTowerBuilding(bx + 15, bz + 15, 14, 15, 22 + ((seed * 7) % 18), (seed + 3) % facadeMats.length, false);
+    });
+  });
+
+  // Venturas Helipad at (408, -92)
+  const vHeliGroup = new THREE.Group();
+  vHeliGroup.position.set(408, 0.06, -92);
+  const vPadSlab = new THREE.Mesh(track(new THREE.CylinderGeometry(8.5, 9.2, 0.35, 24)), roofMat);
+  vPadSlab.receiveShadow = true;
+  vHeliGroup.add(vPadSlab);
+  const vPadRing = new THREE.Mesh(
+    track(new THREE.RingGeometry(6.8, 7.6, 28)),
+    track(new THREE.MeshBasicMaterial({ color: '#10b981', side: THREE.DoubleSide }))
+  );
+  vPadRing.rotation.x = -Math.PI / 2;
+  vPadRing.position.y = 0.2;
+  vHeliGroup.add(vPadRing);
+  root.add(vHeliGroup);
+
+  // 3D. SOUTHPORT HARBOR (City #3 South: x = -120..40, z = 260..420) & FLOWING SOUTH BAY RIVER (Ocean <-> Eastport)
+  const southBayMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(84, 520, 20, 44)), riverMat);
+  southBayMesh.rotation.x = -Math.PI / 2;
+  southBayMesh.rotation.z = Math.PI / 2;
+  southBayMesh.position.set(-15, -0.58, 209);
+  root.add(southBayMesh);
+
+  // Santa Playa Marina Boat Dock (x = -168, z = 138)
+  const marinaDock = new THREE.Mesh(
+    track(new THREE.BoxGeometry(26, 0.35, 8)),
+    track(new THREE.MeshStandardMaterial({ color: '#8b633c', roughness: 0.88 }))
+  );
+  marinaDock.position.set(-164, 0.15, 138);
+  marinaDock.receiveShadow = true;
+  root.add(marinaDock);
+
+  // Venturas East Airstrip Runway (x = 456, z = -75..75)
+  const runwayMesh = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(14, 160)),
+    track(new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.88 }))
+  );
+  runwayMesh.rotation.x = -Math.PI / 2;
+  runwayMesh.position.set(456, 0.04, 0);
+  runwayMesh.receiveShadow = true;
+  root.add(runwayMesh);
+
+  // 3F. INTER-CITY RAILWAY TRACK (x = 158, z = -440..420) & ELEVATED SKY METRO MONORAIL (y = 14.2, z = -40)
+  const railBed = new THREE.Mesh(
+    track(new THREE.BoxGeometry(4.6, 0.22, 860)),
+    track(new THREE.MeshStandardMaterial({ color: '#44403c', roughness: 0.92 }))
+  );
+  railBed.position.set(158, 0.08, -10);
+  root.add(railBed);
+  const steelRailGeo = track(new THREE.BoxGeometry(0.18, 0.18, 860));
+  [-1.2, 1.2].forEach((rxOff) => {
+    const r = new THREE.Mesh(steelRailGeo, metalTrimMat);
+    r.position.set(158 + rxOff, 0.24, -10);
+    root.add(r);
+  });
+
+  const metroBeam = new THREE.Mesh(
+    track(new THREE.BoxGeometry(580, 1.1, 2.6)),
+    track(new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.6 }))
+  );
+  metroBeam.position.set(150, 13.8, -40);
+  metroBeam.castShadow = true;
+  root.add(metroBeam);
+  const metroPillarGeo = track(new THREE.CylinderGeometry(0.65, 0.85, 14, 8));
+  [-100, -20, 60, 140, 290, 380].forEach((mx) => {
+    const p = new THREE.Mesh(metroPillarGeo, warmStuccoMat);
+    p.position.set(mx, 6.8, -32);
+    root.add(p);
+  });
+
+  const causewayDeck = new THREE.Mesh(track(new THREE.BoxGeometry(ROAD_WIDTH, 0.36, 142)), roadMatNS);
+  causewayDeck.position.set(-40, -0.1, 190);
+  causewayDeck.receiveShadow = true;
+  root.add(causewayDeck);
+
+  const causewayRailGeo = track(new THREE.BoxGeometry(0.55, 1.15, 86));
+  [-8.3, 8.3].forEach((rxOff) => {
+    const rail = new THREE.Mesh(causewayRailGeo, metalTrimMat);
+    rail.position.set(-40 + rxOff, 0.6, 209);
+    root.add(rail);
+    colliders.push({
+      minX: -40 + rxOff - 0.5,
+      maxX: -40 + rxOff + 0.5,
+      minZ: 166,
+      maxZ: 252,
+      maxY: 1.8,
+    });
+  });
+
+  const southNSGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 176));
+  southNSGeo.rotateX(-Math.PI / 2);
+  for (const rx of SOUTHPORT_ROAD_X) {
+    const mesh = new THREE.Mesh(southNSGeo, roadMatNS);
+    mesh.position.set(rx, 0.04, 340);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  const southEWGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 176));
+  southEWGeo.rotateX(-Math.PI / 2);
+  for (const rz of SOUTHPORT_ROAD_Z) {
+    const mesh = new THREE.Mesh(southEWGeo, roadMatEW);
+    mesh.rotation.y = Math.PI / 2;
+    mesh.position.set(-40, 0.042, rz);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  for (const rx of SOUTHPORT_ROAD_X) {
+    for (const rz of SOUTHPORT_ROAD_Z) {
+      const mesh = new THREE.Mesh(interGeo, intersectionMat);
+      mesh.position.set(rx, 0.055, rz);
+      mesh.receiveShadow = true;
+      root.add(mesh);
+    }
+  }
+
+  [-80, 0].forEach((bx, bxIdx) => {
+    [300, 380].forEach((bz, bzIdx) => {
+      const pad = new THREE.Mesh(blockPadGeo, sidewalkMat);
+      pad.position.set(bx, 0.06, bz);
+      pad.receiveShadow = true;
+      root.add(pad);
+
+      if (bx === -80 && bz === 300) {
+        addTowerBuilding(-95, 285, 16, 15, 20, 3, false);
+        addTowerBuilding(-65, 285, 15, 14, 24, 1, false);
+        addPayNSpray(-65, 315, 0, "Southport Pay 'n' Spray");
+        return;
+      }
+      if (bx === 0 && bz === 380) {
+        addTowerBuilding(-15, 365, 15, 14, 26, 2, false);
+        return;
+      }
+      const seed = (bxIdx + 2) * 13 + (bzIdx + 4) * 19;
+      addTowerBuilding(bx - 15, bz - 15, 15, 15, 16 + (seed % 18), seed % facadeMats.length, false);
+      addTowerBuilding(bx + 15, bz - 15, 15, 14, 22 + ((seed * 3) % 14), (seed + 1) % facadeMats.length, true);
+      addTowerBuilding(bx - 15, bz + 15, 14, 15, 14 + ((seed * 5) % 12), (seed + 2) % facadeMats.length, false);
+      addTowerBuilding(bx + 15, bz + 15, 15, 14, 18 + ((seed * 7) % 16), (seed + 3) % facadeMats.length, false);
+    });
+  });
+
+  // Southport Helipad at (14, 388)
+  const sHeliGroup = new THREE.Group();
+  sHeliGroup.position.set(14, 0.06, 388);
+  const sPadSlab = new THREE.Mesh(track(new THREE.CylinderGeometry(8.5, 9.2, 0.35, 24)), roofMat);
+  sPadSlab.receiveShadow = true;
+  sHeliGroup.add(sPadSlab);
+  const sPadRing = new THREE.Mesh(
+    track(new THREE.RingGeometry(6.8, 7.6, 28)),
+    track(new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide }))
+  );
+  sPadRing.rotation.x = -Math.PI / 2;
+  sPadRing.position.y = 0.2;
+  sHeliGroup.add(sPadRing);
+  root.add(sHeliGroup);
+
+  // 3E. NORTHWOOD VALLEY (City #4 North: x = -40..120, z = -440..-280) & MOUNTAIN PASS HIGHWAY
+  const passHighwayGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 162));
+  passHighwayGeo.rotateX(-Math.PI / 2);
+  const passHighway = new THREE.Mesh(passHighwayGeo, roadMatNS);
+  passHighway.position.set(40, 0.045, -200);
+  passHighway.receiveShadow = true;
+  root.add(passHighway);
+
+  const passRailGeo = track(new THREE.BoxGeometry(0.5, 0.9, 144));
+  [-8.6, 8.6].forEach((rxOff) => {
+    const rail = new THREE.Mesh(passRailGeo, metalTrimMat);
+    rail.position.set(40 + rxOff, 0.45, -200);
+    root.add(rail);
+  });
+
+  const northNSGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 176));
+  northNSGeo.rotateX(-Math.PI / 2);
+  for (const rx of NORTHWOOD_ROAD_X) {
+    const mesh = new THREE.Mesh(northNSGeo, roadMatNS);
+    mesh.position.set(rx, 0.04, -360);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  const northEWGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 176));
+  northEWGeo.rotateX(-Math.PI / 2);
+  for (const rz of NORTHWOOD_ROAD_Z) {
+    const mesh = new THREE.Mesh(northEWGeo, roadMatEW);
+    mesh.rotation.y = Math.PI / 2;
+    mesh.position.set(40, 0.042, rz);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  for (const rx of NORTHWOOD_ROAD_X) {
+    for (const rz of NORTHWOOD_ROAD_Z) {
+      const mesh = new THREE.Mesh(interGeo, intersectionMat);
+      mesh.position.set(rx, 0.055, rz);
+      mesh.receiveShadow = true;
+      root.add(mesh);
+    }
+  }
+
+  [0, 80].forEach((bx, bxIdx) => {
+    [-400, -320].forEach((bz, bzIdx) => {
+      const pad = new THREE.Mesh(blockPadGeo, sidewalkMat);
+      pad.position.set(bx, 0.06, bz);
+      pad.receiveShadow = true;
+      root.add(pad);
+
+      if (bx === 80 && bz === -320) {
+        addBungalow(95, -335, Math.PI, true);
+        addTowerBuilding(65, -335, 14, 14, 22, 4, false);
+        addPayNSpray(72, -305, 0, "Northwood Pay 'n' Spray");
+        return;
+      }
+      if (bx === 0 && bz === -400) {
+        addBungalow(15, -385, 0, true);
+        return;
+      }
+      const seed = (bxIdx + 7) * 11 + (bzIdx + 2) * 13;
+      addBungalow(bx - 15, bz - 15, 0, true);
+      addTowerBuilding(bx + 15, bz - 15, 14, 14, 18 + (seed % 14), seed % facadeMats.length, false);
+      addBungalow(bx - 15, bz + 15, Math.PI, true);
+      addTowerBuilding(bx + 15, bz + 15, 14, 14, 16 + ((seed * 3) % 12), (seed + 2) % facadeMats.length, false);
+    });
+  });
+
+  // Northwood Helipad at (-16, -408)
+  const nHeliGroup = new THREE.Group();
+  nHeliGroup.position.set(-16, 0.06, -408);
+  const nPadSlab = new THREE.Mesh(track(new THREE.CylinderGeometry(8.5, 9.2, 0.35, 24)), roofMat);
+  nPadSlab.receiveShadow = true;
+  nHeliGroup.add(nPadSlab);
+  const nPadRing = new THREE.Mesh(
+    track(new THREE.RingGeometry(6.8, 7.6, 28)),
+    track(new THREE.MeshBasicMaterial({ color: '#a855f7', side: THREE.DoubleSide }))
+  );
+  nPadRing.rotation.x = -Math.PI / 2;
+  nPadRing.position.y = 0.2;
+  nHeliGroup.add(nPadRing);
+  root.add(nHeliGroup);
+
   // 4. SANTA PLAYA WOODEN PIER & LIFEGUARD TOWER (West Coast)
   const pierGroup = new THREE.Group();
   const woodDeckMat = track(
@@ -813,7 +1349,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   }
   root.add(signGroup);
 
-  // 6. STUNT JUMP RAMPS (6 Iconic Ramps around San Palma)
+  // 6. STUNT JUMP RAMPS (8 Iconic Ramps across Suvan City & Venturas)
   const rampSpecs: StuntRamp[] = [
     { x: -120, z: -80, yaw: Math.PI, width: 8, length: 14, height: 3.6, name: 'Beach Blvd Launch' },
     { x: 0, z: 40, yaw: Math.PI * 0.5, width: 7.5, length: 14, height: 3.8, name: 'Downtown Plaza Jump' },
@@ -821,6 +1357,10 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     { x: 120, z: 0, yaw: 0, width: 7.5, length: 14, height: 3.5, name: 'Grove Alley Kick' },
     { x: -206, z: 18, yaw: -Math.PI * 0.5, width: 7.5, length: 13, height: 3.2, name: 'Santa Playa Pier Leap' },
     { x: -40, z: -120, yaw: Math.PI * 0.5, width: 8, length: 14, height: 3.8, name: 'Vinewood Foothill Ramp' },
+    { x: 222, z: 40, yaw: Math.PI * 0.5, width: 7.5, length: 14, height: 3.8, name: 'Inter-City Bridge Leap' },
+    { x: 360, z: 80, yaw: 0, width: 8, length: 14, height: 3.8, name: 'Venturas Strip Launch' },
+    { x: -40, z: 340, yaw: Math.PI, width: 8, length: 14, height: 3.6, name: 'Harbor Dock Jump' },
+    { x: 40, z: -360, yaw: 0, width: 8, length: 14, height: 3.8, name: 'Alpine Canyon Leap' },
   ];
 
   const rampMat = track(
@@ -936,11 +1476,159 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   upperFrondInst.computeBoundingSphere();
   root.add(trunkInst, frondInst, upperFrondInst);
 
+  // 7B. INSTANCED LUSH OAK / BROADLEAF TREES (Parks, Grove, Riverbanks & Southport)
+  const oakPositions: Vec2[] = [];
+  // Grove Cul-de-Sac & Downtown Plaza Park
+  [
+    { x: 136, z: 148 },
+    { x: 158, z: 146 },
+    { x: 174, z: 120 },
+    { x: 112, z: 98 },
+    { x: 2, z: 2 },
+    { x: 28, z: 2 },
+    { x: 2, z: 28 },
+    { x: 28, z: 28 },
+  ].forEach((p) => oakPositions.push(p));
+  // Eastport Riverbanks (west & east banks outside bridge)
+  for (let z = -220; z <= 220; z += 36) {
+    if (Math.abs(z - 40) > 20) {
+      oakPositions.push({ x: 168, z }, { x: 271, z: z + 14 });
+    }
+  }
+  // Southport Harbor parks & South Bay riverbanks
+  for (let x = -110; x <= 30; x += 35) {
+    if (Math.abs(x + 40) > 18) {
+      oakPositions.push({ x, z: 164 }, { x, z: 251 });
+    }
+  }
+  for (let z = 275; z <= 415; z += 42) {
+    oakPositions.push({ x: -132, z }, { x: 52, z });
+  }
+
+  const oakTrunkGeo = track(new THREE.CylinderGeometry(0.28, 0.44, 4.4, 7));
+  oakTrunkGeo.translate(0, 2.2, 0);
+  const oakCanopy1Geo = track(new THREE.DodecahedronGeometry(2.35, 1));
+  oakCanopy1Geo.translate(0, 5.4, 0);
+  const oakCanopy2Geo = track(new THREE.DodecahedronGeometry(1.75, 1));
+  oakCanopy2Geo.translate(1.1, 6.2, 0.8);
+  const oakLeafMat = track(
+    new THREE.MeshStandardMaterial({ color: '#3f7d34', roughness: 0.84, metalness: 0.02 })
+  );
+
+  const oakTrunkInst = new THREE.InstancedMesh(oakTrunkGeo, trunkMat, oakPositions.length);
+  const oakC1Inst = new THREE.InstancedMesh(oakCanopy1Geo, oakLeafMat, oakPositions.length);
+  const oakC2Inst = new THREE.InstancedMesh(oakCanopy2Geo, oakLeafMat, oakPositions.length);
+  oakTrunkInst.castShadow = true;
+  oakC1Inst.castShadow = true;
+
+  const oakTint = new THREE.Color();
+  for (let i = 0; i < oakPositions.length; i++) {
+    const p = oakPositions[i];
+    const gy = groundHeightAt(p.x, p.z);
+    const scale = 0.85 + ((i * 29) % 35) / 100;
+    dummy.position.set(p.x, gy - 0.1, p.z);
+    dummy.rotation.set(0, (i * 2.1) % (Math.PI * 2), 0);
+    dummy.scale.set(scale, scale, scale);
+    dummy.updateMatrix();
+    oakTrunkInst.setMatrixAt(i, dummy.matrix);
+    oakC1Inst.setMatrixAt(i, dummy.matrix);
+    oakC2Inst.setMatrixAt(i, dummy.matrix);
+    oakTint.setHSL(0.29 + ((i % 7) - 3) * 0.015, 0.46, 0.31 + (i % 4) * 0.03);
+    oakC1Inst.setColorAt(i, oakTint);
+    oakC2Inst.setColorAt(i, oakTint);
+  }
+  oakTrunkInst.instanceMatrix.needsUpdate = true;
+  oakC1Inst.instanceMatrix.needsUpdate = true;
+  oakC2Inst.instanceMatrix.needsUpdate = true;
+  if (oakC1Inst.instanceColor) oakC1Inst.instanceColor.needsUpdate = true;
+  if (oakC2Inst.instanceColor) oakC2Inst.instanceColor.needsUpdate = true;
+  oakTrunkInst.computeBoundingSphere();
+  oakC1Inst.computeBoundingSphere();
+  oakC2Inst.computeBoundingSphere();
+  root.add(oakTrunkInst, oakC1Inst, oakC2Inst);
+
+  // 7C. INSTANCED ALPINE PINE CONIFERS (Northwood Valley, Riverbanks & Vinewood Hills)
+  const pinePositions: Vec2[] = [];
+  // Northwood Alpine Riverbanks (east & west banks along x = -76)
+  for (let z = -445; z <= -155; z += 26) {
+    pinePositions.push({ x: -102, z }, { x: -53, z: z + 12 });
+  }
+  // Northwood Valley perimeter & Mountain Pass canyon shoulders
+  for (let z = -255; z <= -155; z += 24) {
+    pinePositions.push({ x: 14, z }, { x: 66, z: z + 10 });
+  }
+  for (let x = -30; x <= 120; x += 28) {
+    pinePositions.push({ x, z: -454 }, { x: x + 12, z: -268 });
+  }
+  for (let z = -430; z <= -290; z += 34) {
+    pinePositions.push({ x: 134, z });
+  }
+
+  const pineTrunkGeo = track(new THREE.CylinderGeometry(0.22, 0.36, 4.0, 6));
+  pineTrunkGeo.translate(0, 2.0, 0);
+  const pineTier1Geo = track(new THREE.ConeGeometry(2.6, 4.2, 7));
+  pineTier1Geo.translate(0, 5.2, 0);
+  const pineTier2Geo = track(new THREE.ConeGeometry(2.05, 3.6, 7));
+  pineTier2Geo.translate(0, 7.3, 0);
+  const pineTier3Geo = track(new THREE.ConeGeometry(1.35, 3.0, 7));
+  pineTier3Geo.translate(0, 9.2, 0);
+  const pineMat = track(
+    new THREE.MeshStandardMaterial({ color: '#275937', roughness: 0.86, metalness: 0.02 })
+  );
+
+  const pineTrunkInst = new THREE.InstancedMesh(pineTrunkGeo, trunkMat, pinePositions.length);
+  const pineT1Inst = new THREE.InstancedMesh(pineTier1Geo, pineMat, pinePositions.length);
+  const pineT2Inst = new THREE.InstancedMesh(pineTier2Geo, pineMat, pinePositions.length);
+  const pineT3Inst = new THREE.InstancedMesh(pineTier3Geo, pineMat, pinePositions.length);
+  pineTrunkInst.castShadow = true;
+  pineT1Inst.castShadow = true;
+
+  const pineTint = new THREE.Color();
+  for (let i = 0; i < pinePositions.length; i++) {
+    const p = pinePositions[i];
+    const gy = groundHeightAt(p.x, p.z);
+    const scale = 0.85 + ((i * 31) % 45) / 100;
+    dummy.position.set(p.x, gy - 0.1, p.z);
+    dummy.rotation.set(0, (i * 1.3) % (Math.PI * 2), 0);
+    dummy.scale.set(scale, scale, scale);
+    dummy.updateMatrix();
+    pineTrunkInst.setMatrixAt(i, dummy.matrix);
+    pineT1Inst.setMatrixAt(i, dummy.matrix);
+    pineT2Inst.setMatrixAt(i, dummy.matrix);
+    pineT3Inst.setMatrixAt(i, dummy.matrix);
+    pineTint.setHSL(0.36 + ((i % 5) - 2) * 0.015, 0.42, 0.22 + (i % 4) * 0.025);
+    pineT1Inst.setColorAt(i, pineTint);
+    pineT2Inst.setColorAt(i, pineTint);
+    pineT3Inst.setColorAt(i, pineTint);
+  }
+  pineTrunkInst.instanceMatrix.needsUpdate = true;
+  pineT1Inst.instanceMatrix.needsUpdate = true;
+  pineT2Inst.instanceMatrix.needsUpdate = true;
+  pineT3Inst.instanceMatrix.needsUpdate = true;
+  if (pineT1Inst.instanceColor) pineT1Inst.instanceColor.needsUpdate = true;
+  if (pineT2Inst.instanceColor) pineT2Inst.instanceColor.needsUpdate = true;
+  if (pineT3Inst.instanceColor) pineT3Inst.instanceColor.needsUpdate = true;
+  pineTrunkInst.computeBoundingSphere();
+  pineT1Inst.computeBoundingSphere();
+  pineT2Inst.computeBoundingSphere();
+  pineT3Inst.computeBoundingSphere();
+  root.add(pineTrunkInst, pineT1Inst, pineT2Inst, pineT3Inst);
+
   // 8. INSTANCED STREETLAMPS ALONG AVENUES
   const lampPositions: Vec2[] = [];
-  for (const rx of ROAD_X) {
+  for (const rx of [...ROAD_X, ...VENTURAS_ROAD_X]) {
     for (let z = -100; z <= 100; z += 40) {
       lampPositions.push({ x: rx + 9.2, z: z + 20 });
+    }
+  }
+  for (const rx of SOUTHPORT_ROAD_X) {
+    for (let z = 280; z <= 400; z += 40) {
+      lampPositions.push({ x: rx + 9.2, z });
+    }
+  }
+  for (const rx of NORTHWOOD_ROAD_X) {
+    for (let z = -420; z <= -300; z += 40) {
+      lampPositions.push({ x: rx + 9.2, z });
     }
   }
   const poleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 7.6, 6));
@@ -976,7 +1664,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   bulbInst.computeBoundingSphere();
   root.add(poleInst, bulbInst);
 
-  // 9. 10 HIDDEN SPINNING GOLDEN CASH STASHES ($500 each)
+  // 9. 12 HIDDEN SPINNING GOLDEN CASH STASHES ($500 each)
   const stashCoords: Vec2[] = [
     { x: 146, z: 120 }, // Grove cul-de-sac center island
     { x: 15, z: 26 }, // Downtown Plaza fountain edge
@@ -988,6 +1676,12 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     { x: 120, z: -120 }, // North-East ridge boulevard
     { x: -40, z: 120 }, // South boulevard palm strip
     { x: 40, z: -40 }, // Midtown crosswalk island
+    { x: 320, z: -80 }, // Venturas North Casino Plaza
+    { x: 400, z: 80 }, // Venturas South Resort Strip
+    { x: -80, z: 380 }, // Southport Container Yard
+    { x: 0, z: 300 }, // Southport Pier Plaza
+    { x: 0, z: -320 }, // Northwood Timber Lodge
+    { x: 80, z: -400 }, // Northwood Alpine Ridge
   ];
 
   const stashBodyMat = track(
@@ -1037,7 +1731,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     uSunColor: { value: new THREE.Color('#fff2c2') },
     uStarIntensity: { value: 0.0 },
   };
-  const skyGeo = track(new THREE.SphereGeometry(520, 32, 20));
+  const skyGeo = track(new THREE.SphereGeometry(880, 32, 20));
   const skyMat = track(
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -1097,6 +1791,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     })
   );
   const skyDome = new THREE.Mesh(skyGeo, skyMat);
+  skyDome.position.x = 120;
   root.add(skyDome);
 
   // 11. SANTA PLAYA HELIPAD (for Maverick Helicopter at x=-144, z=72)

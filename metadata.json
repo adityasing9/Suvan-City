@@ -1,6 +1,1 @@
-{
-  "name": "San Palma",
-  "description": "An open-world 3D California street exploration and missions game inspired by San Andreas.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
+{"name":"suvan city","description":"An open-world 3D California street exploration and missions game inspired by San Andreas.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}

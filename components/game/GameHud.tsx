@@ -709,7 +709,7 @@ export function GameHud({
 
       {/* CENTER CINEMATIC BANNER */}
       <div className="flex flex-col items-center justify-center">
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           {hud.banner && (
             <motion.div
               key={hud.banner.id}
@@ -1101,7 +1101,7 @@ export function GameHud({
                   </div>
                 </div>
 
-                {!hud.isHelicopter ? (
+                {!hud.isHelicopter && !hud.isAirplane && !hud.isShip ? (
                   <div className="mt-1.5 space-y-1">
                     <div className="flex items-center justify-between text-[10px] font-semibold text-stone-400 uppercase">
                       <span>Nitro</span>
@@ -1119,6 +1119,14 @@ export function GameHud({
                         : 'Space Drift · Shift Nitro · Q Focus · X Hydr · F Exit'}
                     </div>
                   </div>
+                ) : hud.isShip ? (
+                  <div className="mt-1.5 text-[11px] text-sky-300">
+                    WASD Sail Ocean &amp; Rivers · F Exit Ship
+                  </div>
+                ) : hud.isAirplane ? (
+                  <div className="mt-1.5 text-[11px] text-amber-300">
+                    W Throttle · Space Climb · Shift Dive · A/D Bank · F Exit
+                  </div>
                 ) : (
                   <div className="mt-1.5 text-[11px] text-stone-400">
                     Space Ascend · Shift Descend · WASD Fly · F Exit
@@ -1128,7 +1136,13 @@ export function GameHud({
             ) : (
               <div className="pointer-events-auto rounded bg-[#14100d]/88 border border-stone-800 px-3 py-2.5 text-xs text-stone-300 space-y-2 min-w-[272px]">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold text-stone-100">Arsenal</span>
+                  <span className="font-semibold text-stone-100">
+                    {hud.isParagliding
+                      ? 'Paragliding (G Stow)'
+                      : hud.isSwimming
+                        ? 'Swimming (Space Jump)'
+                        : 'Arsenal (G Paraglide)'}
+                  </span>
                   <span className="font-mono text-amber-300 tabular-nums">
                     {hud.weapon === 'fists'
                       ? 'Melee'
