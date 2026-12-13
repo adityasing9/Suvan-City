@@ -13,7 +13,7 @@
 
 Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **33 unique vehicles** (from an **F-22 VTOL Fighter Jet** & **Rhino Battle Tank** to custom `.glb` supercars & an **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
 
-[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Car Design](#-luxury-car-design--3d-showroom) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
+[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Tech Stack](#-tech-stack) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Car Design](#-luxury-car-design--3d-showroom) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
 
 </div>
 
@@ -282,6 +282,23 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 | `AMBULANCE` | `EMS`, `MEDIC` | Spawn Suvan EMS Ambulance (`+45 HP` on entry) |
 
 </details>
+
+---
+
+## 🧰 Tech Stack
+
+| Layer | Technology | Version / Spec | Role in Suvan City |
+|---|---|---|---|
+| **Framework & Runtime** | **Next.js** & **React** | `15.4.9` · `19.2.1` (`standalone`) | App Router shell, OpenGraph/PWA metadata & `/api/feedback` serverless endpoint |
+| **Language** | **TypeScript** | `5.9.3` (strict) | End-to-end typed 3D engine state, HUD telemetry, vehicle specs & missions |
+| **3D Graphics & Shaders** | **Three.js** | `0.187.0` (`@types/three`) | Open-world rendering, PBR clearcoat materials, ocean shaders, shadows & instanced particles |
+| **3D Model Pipeline** | **GLTFLoader** & **DRACOLoader** | Three.js addons · Draco `1.5.7` | Runtime decoding, scaling, and wheel-rig extraction for custom `.glb` cars & characters |
+| **Procedural Audio Engine** | **Web Audio API** | Native Browser Audio | Zero-asset synthesizer for 32 vehicle profiles + Maverick rotor, gunshots, sirens & 6 radio stations |
+| **UI Styling & Motion** | **Tailwind CSS v4** & **Motion** | `4.1.11` · `12.23.24` (`motion/react`) | HUD overlay, 300×180 canvas radar, SuvanPhone, Quickstart, Share & Feedback modals |
+| **Icons & Utilities** | **Lucide React**, `clsx`, `tailwind-merge`, `cva` | `lucide-react` `0.553.0` | Crisp UI iconography and theme-consistent component variants |
+| **Storage & Persistence** | **Vercel Blob** + **`localStorage`** | `@vercel/blob` `^2.9.0` | Private cloud storage for player feedback JSON (`POST /api/feedback`) & client save persistence |
+| **PWA & App Install** | **Next.js Web Manifest** & **Service Worker** | `app/manifest.ts` + `public/sw.js` | Native desktop & mobile browser app installation with custom `192×192` & `512×512` icons |
+| **Deployment & Tooling** | **Vercel** · **ESLint** · **Bun / npm** | Production (`suvancity.vercel.app`) · ESLint `9.39.1` | Continuous production builds, static checks & hosting |
 
 ---
 
