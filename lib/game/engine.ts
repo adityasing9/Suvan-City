@@ -1521,8 +1521,13 @@ export class SanPalmaEngine {
 
   private applyCameraLookDelta(dx: number, dy: number, yawSens: number, pitchSens: number): void {
     this.camOrbitYaw -= dx * yawSens;
-    const minPitch = this.cameraMode === 'first_person' ? -0.52 : 0.04;
-    const maxPitch = this.cameraMode === 'first_person' ? 0.56 : 0.85;
+    const minPitch =
+      this.cameraMode === 'first_person'
+        ? -0.65
+        : !this.currentVehicle || this.rightMouseAiming
+          ? -0.68
+          : -0.32;
+    const maxPitch = this.cameraMode === 'first_person' ? 0.65 : 0.82;
     this.camOrbitPitch = THREE.MathUtils.clamp(
       this.camOrbitPitch + dy * pitchSens,
       minPitch,
@@ -1557,6 +1562,18 @@ export class SanPalmaEngine {
         this.cinematicShotIndex = (this.cinematicShotIndex + 1) % 4;
         this.cinematicShotTimer = 0;
       } else {
+        if (!this.isPointerLocked && !this.uiOverlayOpen) {
+          this.requestMouseLock();
+        }
+        if (
+          !this.rightMouseAiming &&
+          !this.currentVehicle &&
+          this.cameraMode !== 'first_person' &&
+          this.mouseLookIdleTimer > 1.0 &&
+          Math.abs(this.camOrbitPitch - 0.22) < 0.08
+        ) {
+          this.camOrbitPitch = 0.0;
+        }
         this.rightMouseAiming = true;
         if (!this.currentVehicle && this.cameraMode !== 'top_down') {
           this.playerYaw = this.camOrbitYaw + Math.PI;
@@ -3202,54 +3219,62 @@ export class SanPalmaEngine {
     const oy = this.getActorY();
     const oz = this.getActorZ();
 
-    // Aim along camera forward (or facing direction in top-down) with smart target assist
+    // Aim along camera forward (free aim when holding Right-Click; subtle assist during hip-fire)
     let aimYaw = this.cameraMode === 'top_down' ? this.getActorYaw() : this.camOrbitYaw + Math.PI;
+    const aimPitch =
+      this.cameraMode === 'top_down'
+        ? 0
+        : this.rightMouseAiming || this.cameraMode === 'first_person'
+          ? THREE.MathUtils.clamp(this.camOrbitPitch, -0.68, 0.72)
+          : 0;
     let bestTarget: { x: number; z: number } | null = null;
     let bestDist = 56;
     const camFwdX = Math.sin(aimYaw);
     const camFwdZ = Math.cos(aimYaw);
 
-    // 1) Prioritize armed enemies & on-foot LSPD police officers
-    for (const en of this.enemies) {
-      const dx = en.x - ox;
-      const dz = en.z - oz;
-      const dist = Math.hypot(dx, dz);
-      if (dist < bestDist && dist > 0.5) {
-        const dot = (dx * camFwdX + dz * camFwdZ) / dist;
-        if (dot > 0.45) {
-          bestDist = dist;
-          bestTarget = en;
-        }
-      }
-    }
-    // 2) Also lock onto pursuing LSPD police cruisers!
-    if (!bestTarget) {
-      for (const v of this.vehicles) {
-        if (v === this.currentVehicle || (v.aiRole !== 'police' && v.kind !== 'cruiser')) continue;
-        const dx = v.x - ox;
-        const dz = v.z - oz;
+    if (!this.rightMouseAiming) {
+      // 1) Prioritize armed enemies & on-foot LSPD police officers
+      for (const en of this.enemies) {
+        const dx = en.x - ox;
+        const dz = en.z - oz;
         const dist = Math.hypot(dx, dz);
-        if (dist < 52 && dist > 1.2) {
+        if (dist < bestDist && dist > 0.5) {
           const dot = (dx * camFwdX + dz * camFwdZ) / dist;
-          if (dot > 0.62) {
+          if (dot > 0.45) {
             bestDist = dist;
-            bestTarget = v;
+            bestTarget = en;
           }
         }
       }
-    }
-    // 3) Subtle assist on sidewalk pedestrians directly under crosshair
-    if (!bestTarget) {
-      for (const p of this.peds) {
-        if (p.downed) continue;
-        const dx = p.x - ox;
-        const dz = p.z - oz;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 28 && dist > 0.5) {
-          const dot = (dx * camFwdX + dz * camFwdZ) / dist;
-          if (dot > 0.86) {
-            bestDist = dist;
-            bestTarget = p;
+      // 2) Also lock onto pursuing LSPD police cruisers!
+      if (!bestTarget) {
+        for (const v of this.vehicles) {
+          if (v === this.currentVehicle || (v.aiRole !== 'police' && v.kind !== 'cruiser')) continue;
+          const dx = v.x - ox;
+          const dz = v.z - oz;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 52 && dist > 1.2) {
+            const dot = (dx * camFwdX + dz * camFwdZ) / dist;
+            if (dot > 0.62) {
+              bestDist = dist;
+              bestTarget = v;
+            }
+          }
+        }
+      }
+      // 3) Subtle assist on sidewalk pedestrians directly under crosshair
+      if (!bestTarget) {
+        for (const p of this.peds) {
+          if (p.downed) continue;
+          const dx = p.x - ox;
+          const dz = p.z - oz;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 28 && dist > 0.5) {
+            const dot = (dx * camFwdX + dz * camFwdZ) / dist;
+            if (dot > 0.86) {
+              bestDist = dist;
+              bestTarget = p;
+            }
           }
         }
       }
@@ -3265,17 +3290,20 @@ export class SanPalmaEngine {
 
     const muzzleY = inVeh ? oy + 1.25 : oy + 1.38;
     const muzzleDist = inVeh ? 1.5 : 0.95;
+    const horizScale = Math.cos(aimPitch);
+    const vertDir = -Math.sin(aimPitch);
 
     if (activeGun === 'rpg') {
-      const dirX = Math.sin(aimYaw);
-      const dirZ = Math.cos(aimYaw);
+      const dirX = Math.sin(aimYaw) * horizScale;
+      const dirZ = Math.cos(aimYaw) * horizScale;
+      const rVy = aimPitch !== 0 ? vertDir * 46 : -0.35;
       this.spawnProjectile(
         true,
         ox + dirX * (muzzleDist + 0.4),
         muzzleY + 0.08,
         oz + dirZ * (muzzleDist + 0.4),
         dirX * 46,
-        -0.35,
+        rVy,
         dirZ * 46,
         240 * dmgMult,
         true
@@ -3286,15 +3314,15 @@ export class SanPalmaEngine {
       const pellets = [-0.13, -0.065, 0, 0.065, 0.13];
       for (const off of pellets) {
         const ang = aimYaw + off + (Math.random() - 0.5) * 0.03;
-        const dx = Math.sin(ang);
-        const dz = Math.cos(ang);
+        const dx = Math.sin(ang) * horizScale;
+        const dz = Math.cos(ang) * horizScale;
         this.spawnProjectile(
           true,
           ox + dx * muzzleDist,
           muzzleY,
           oz + dz * muzzleDist,
           dx * 62,
-          0,
+          vertDir * 62,
           dz * 62,
           24 * dmgMult
         );
@@ -3314,8 +3342,8 @@ export class SanPalmaEngine {
           : activeGun === 'rifle'
             ? (Math.random() - 0.5) * 0.028
             : (Math.random() - 0.5) * 0.025) * spreadScale;
-      const dirX = Math.sin(aimYaw + spread);
-      const dirZ = Math.cos(aimYaw + spread);
+      const dirX = Math.sin(aimYaw + spread) * horizScale;
+      const dirZ = Math.cos(aimYaw + spread) * horizScale;
       const speed = activeGun === 'rifle' ? 84 : 70;
       const baseDmg = activeGun === 'rifle' ? 48 : activeGun === 'smg' ? 25 : 40;
       this.spawnProjectile(
@@ -3324,7 +3352,7 @@ export class SanPalmaEngine {
         muzzleY,
         oz + dirZ * muzzleDist,
         dirX * speed,
-        0,
+        vertDir * speed,
         dirZ * speed,
         baseDmg * dmgMult
       );
@@ -3538,19 +3566,20 @@ export class SanPalmaEngine {
 
       let hit = p.life <= 0;
 
-      // Smoke trail & ground impact check for RPG rockets
-      if (p.isRocket) {
-        if (Math.random() < 0.75) {
-          this.spawnBurst(p.x, p.y, p.z, 0xd6d3d1, 1);
+      // Smoke trail for RPG rockets + ground hit check for rockets and pitched bullets
+      if (p.isRocket && Math.random() < 0.75) {
+        this.spawnBurst(p.x, p.y, p.z, 0xd6d3d1, 1);
+      }
+      if (!hit && p.y <= groundHeightAt(p.x, p.z) + (p.isRocket ? 0.25 : 0.06)) {
+        if (!p.isRocket) {
+          this.spawnBurst(p.x, p.y, p.z, 0xfbbf24, 2);
         }
-        if (p.y <= groundHeightAt(p.x, p.z) + 0.25) {
-          hit = true;
-        }
+        hit = true;
       }
 
       // Hit building
       if (!hit) {
-        const col = this.resolveCircleVsColliders(p.x, p.z, 0.25, this.world.colliders);
+        const col = this.resolveCircleVsColliders(p.x, p.z, 0.25, this.world.colliders, p.y);
         if (col.hit) {
           this.spawnBurst(p.x, p.y, p.z, 0xfbbf24, 3);
           hit = true;
@@ -6533,6 +6562,7 @@ export class SanPalmaEngine {
       !this.isDraggingCamera &&
       !this.freeLookEnabled &&
       !lookBehind &&
+      !aiming &&
       this.mouseLookIdleTimer > 1.8 &&
       this.cameraMode !== 'cinematic' &&
       this.cameraMode !== 'top_down' &&
@@ -6649,6 +6679,7 @@ export class SanPalmaEngine {
       let baseDist: number;
       let baseHeight: number;
       if (adsOnFoot) {
+        minCamClearance = 0.45;
         baseDist = 2.85;
         baseHeight = 1.92;
         desiredFov = 46;
@@ -6670,7 +6701,11 @@ export class SanPalmaEngine {
       const dist = adsOnFoot ? baseDist : baseDist * (1 + this.cameraZoom * 0.85);
       const height = adsOnFoot ? baseHeight : baseHeight * (1 + this.cameraZoom * 0.45);
       const effectiveOrbitYaw = lookBehind ? this.camOrbitYaw + Math.PI : this.camOrbitYaw;
-      const pitch = THREE.MathUtils.clamp(this.camOrbitPitch, 0.04, 0.85);
+      const pitch = THREE.MathUtils.clamp(
+        this.camOrbitPitch,
+        adsOnFoot ? -0.68 : -0.32,
+        0.82
+      );
       const sinY = Math.sin(effectiveOrbitYaw);
       const cosY = Math.cos(effectiveOrbitYaw);
 
@@ -6685,7 +6720,9 @@ export class SanPalmaEngine {
       const rightZ = Math.sin(effectiveOrbitYaw + Math.PI);
 
       let camX = ax + sinY * dist * Math.cos(pitch) + rightX * shoulder;
-      let camY = ay + height + Math.sin(pitch) * dist * 0.62;
+      let camY = adsOnFoot
+        ? ay + 1.66 + Math.sin(pitch) * 1.15
+        : ay + height + Math.sin(pitch) * dist * 0.62;
       let camZ = az + cosY * dist * Math.cos(pitch) + rightZ * shoulder;
 
       // Building clearance pull-in so skyscrapers/walls don't swallow the camera
@@ -6713,11 +6750,21 @@ export class SanPalmaEngine {
       }
 
       _vecA.set(camX, camY, camZ);
-      _vecB.set(
-        ax + rightX * shoulder * 0.85,
-        ay + (this.currentVehicle ? 1.6 : this.cameraMode === 'close' ? 1.65 : 1.7),
-        az + rightZ * shoulder * 0.85
-      );
+      if (adsOnFoot) {
+        const aimFwdX = Math.sin(effectiveOrbitYaw + Math.PI);
+        const aimFwdZ = Math.cos(effectiveOrbitYaw + Math.PI);
+        _vecB.set(
+          ax + rightX * shoulder + aimFwdX * Math.cos(pitch) * 28,
+          ay + 1.66 - Math.sin(pitch) * 28,
+          az + rightZ * shoulder + aimFwdZ * Math.cos(pitch) * 28
+        );
+      } else {
+        _vecB.set(
+          ax + rightX * shoulder * 0.85,
+          ay + (this.currentVehicle ? 1.6 : this.cameraMode === 'close' ? 1.65 : 1.7),
+          az + rightZ * shoulder * 0.85
+        );
+      }
 
       const posDamp = 1 - Math.exp(-(lookBehind ? 24 : 18) * dt);
       const lookDamp = 1 - Math.exp(-24 * dt);
