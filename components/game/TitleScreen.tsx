@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { motion } from 'motion/react';
-import { Play } from 'lucide-react';
+import { MessageSquarePlus, Play } from 'lucide-react';
 import { HudSnapshot } from '@/lib/game/types';
 import { PwaInstallControl } from './PwaInstallControl';
 import { ShareButton } from './ShareButton';
@@ -48,9 +48,10 @@ const CAST_CARDS = [
 interface TitleScreenProps {
   hud: HudSnapshot;
   onStart: () => void;
+  onOpenFeedback: () => void;
 }
 
-export function TitleScreen({ hud, onStart }: TitleScreenProps) {
+export function TitleScreen({ hud, onStart, onOpenFeedback }: TitleScreenProps) {
   const hasProgress = hud.completedMissions.length > 0 || hud.stashesFound > 0;
 
   return (
@@ -198,6 +199,15 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
           <div className="flex flex-wrap items-center gap-2.5">
             <PwaInstallControl />
             <ShareButton label="Share with Friends" className="px-4 py-2.5 text-sm font-semibold" />
+            <button
+              type="button"
+              onClick={onOpenFeedback}
+              className="inline-flex items-center gap-1.5 rounded border border-sky-500/60 bg-[#14100d]/88 px-4 py-2.5 text-sm font-semibold text-sky-300 hover:bg-[#1f1914] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Send feedback or report a bug"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              <span>Send Feedback</span>
+            </button>
           </div>
 
           {hasProgress && (

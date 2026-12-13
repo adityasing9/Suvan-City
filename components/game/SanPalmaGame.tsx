@@ -17,6 +17,7 @@ import {
   WeaponId,
   WeatherMode,
 } from '@/lib/game/types';
+import { FeedbackModal } from './FeedbackModal';
 import { GameHud } from './GameHud';
 import { CheatPadModal, EndStateOverlay, MissionDrawer, PauseModal } from './GameModals';
 import { SmartphoneOverlay } from './SmartphoneOverlay';
@@ -100,6 +101,8 @@ export function SanPalmaGame() {
   const [cheatsOpen, setCheatsOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const feedbackPausedFromPlayRef = useRef(false);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -122,7 +125,7 @@ export function SanPalmaGame() {
     }
   }, [hud.mode]);
 
-  const anyOverlayOpen = phoneOpen || cameraMenuOpen || missionsOpen || cheatsOpen;
+  const anyOverlayOpen = phoneOpen || cameraMenuOpen || missionsOpen || cheatsOpen || feedbackOpen;
   useEffect(() => {
     engineRef.current?.setUiOverlayOpen(anyOverlayOpen);
   }, [anyOverlayOpen]);
@@ -130,9 +133,16 @@ export function SanPalmaGame() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const targetTag = (e.target as HTMLElement | null)?.tagName;
-      const isTypingInInput = targetTag === 'INPUT' || targetTag === 'TEXTAREA';
+      const isTypingInInput =
+        targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT';
 
-      if (e.code === 'Tab' && !cheatsOpen && !isTypingInInput && (hud.mode === 'playing' || hud.mode === 'paused')) {
+      if (
+        e.code === 'Tab' &&
+        !cheatsOpen &&
+        !feedbackOpen &&
+        !isTypingInInput &&
+        (hud.mode === 'playing' || hud.mode === 'paused')
+      ) {
         e.preventDefault();
         setPhoneOpen(false);
         setCameraMenuOpen(false);
@@ -142,7 +152,12 @@ export function SanPalmaGame() {
           return next;
         });
       }
-      if (e.code === 'Backquote' && (hud.mode === 'playing' || hud.mode === 'paused')) {
+      if (
+        e.code === 'Backquote' &&
+        !feedbackOpen &&
+        !isTypingInInput &&
+        (hud.mode === 'playing' || hud.mode === 'paused')
+      ) {
         e.preventDefault();
         setMissionsOpen(false);
         setPhoneOpen(false);
@@ -167,7 +182,7 @@ export function SanPalmaGame() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hud.mode, cheatsOpen]);
+  }, [hud.mode, cheatsOpen, feedbackOpen]);
 
   const handleStart = useCallback(() => {
     engineRef.current?.startGame();
@@ -344,11 +359,33 @@ export function SanPalmaGame() {
     engineRef.current?.toggleMissionsMode();
   }, []);
 
+  const handleOpenFeedback = useCallback(() => {
+    setPhoneOpen(false);
+    setCameraMenuOpen(false);
+    if (hud.mode === 'playing') {
+      feedbackPausedFromPlayRef.current = true;
+      engineRef.current?.setPaused(true);
+    } else {
+      feedbackPausedFromPlayRef.current = false;
+    }
+    setFeedbackOpen(true);
+  }, [hud.mode]);
+
+  const handleCloseFeedback = useCallback(() => {
+    setFeedbackOpen(false);
+    if (feedbackPausedFromPlayRef.current) {
+      feedbackPausedFromPlayRef.current = false;
+      engineRef.current?.setPaused(false);
+    }
+  }, []);
+
   const handleRespawn = useCallback(() => {
     setMissionsOpen(false);
     setCheatsOpen(false);
     setPhoneOpen(false);
     setCameraMenuOpen(false);
+    setFeedbackOpen(false);
+    feedbackPausedFromPlayRef.current = false;
     engineRef.current?.respawnAtGrove();
   }, []);
 
@@ -358,7 +395,9 @@ export function SanPalmaGame() {
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
 
       <AnimatePresence>
-        {hud.mode === 'title' && <TitleScreen hud={hud} onStart={handleStart} />}
+        {hud.mode === 'title' && (
+          <TitleScreen hud={hud} onStart={handleStart} onOpenFeedback={handleOpenFeedback} />
+        )}
       </AnimatePresence>
 
       {hud.mode !== 'title' && (
@@ -391,6 +430,7 @@ export function SanPalmaGame() {
           onAdjustSpeedLimit={handleAdjustSpeedLimit}
           onToggleCruise={handleToggleCruise}
           onToggleMissionsMode={handleToggleMissionsMode}
+          onOpenFeedback={handleOpenFeedback}
         />
       )}
 
@@ -428,7 +468,7 @@ export function SanPalmaGame() {
           />
         )}
 
-        {hud.mode === 'paused' && !missionsOpen && !cheatsOpen && (
+        {hud.mode === 'paused' && !missionsOpen && !cheatsOpen && !feedbackOpen && (
           <PauseModal
             hud={hud}
             onResume={handleResume}
@@ -438,12 +478,15 @@ export function SanPalmaGame() {
             onSetVehicleVolume={handleSetVehicleVolume}
             onRespawn={handleRespawn}
             onOpenMissions={handleOpenMissions}
+            onOpenFeedback={handleOpenFeedback}
           />
         )}
 
         {(hud.mode === 'wasted' || hud.mode === 'busted') && (
           <EndStateOverlay kind={hud.mode} onRespawn={handleRespawn} />
         )}
+
+        {feedbackOpen && <FeedbackModal hud={hud} onClose={handleCloseFeedback} />}
       </AnimatePresence>
     </main>
   );

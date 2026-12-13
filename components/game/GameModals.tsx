@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Car, Check, Compass, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { Car, Check, Compass, MessageSquarePlus, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
 import { ShareButton } from './ShareButton';
@@ -662,6 +662,7 @@ interface PauseModalProps {
   onSetVehicleVolume: (pct: number) => void;
   onRespawn: () => void;
   onOpenMissions: () => void;
+  onOpenFeedback: () => void;
 }
 
 export function PauseModal({
@@ -673,6 +674,7 @@ export function PauseModal({
   onSetVehicleVolume,
   onRespawn,
   onOpenMissions,
+  onOpenFeedback,
 }: PauseModalProps) {
   return (
     <motion.div
@@ -850,7 +852,17 @@ export function PauseModal({
               Return to Grove
             </button>
           </div>
-          <ShareButton label="Share Suvan City with Friends" className="w-full justify-center py-2 text-xs font-semibold" />
+          <div className="grid grid-cols-2 gap-2">
+            <ShareButton label="Share Game" className="w-full justify-center py-2 text-xs font-semibold" />
+            <button
+              type="button"
+              onClick={onOpenFeedback}
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-sky-600/70 bg-stone-900 py-2 text-xs font-semibold text-sky-300 hover:bg-stone-800 transition-colors cursor-pointer"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span>Send Feedback</span>
+            </button>
+          </div>
         </div>
       </div>
     </motion.div>

@@ -18,6 +18,7 @@ import {
   Map,
   Maximize2,
   MessageCircle,
+  MessageSquarePlus,
   Moon,
   Music,
   Pause,
@@ -77,6 +78,7 @@ interface GameHudProps {
   onAdjustSpeedLimit: (delta: number) => void;
   onToggleCruise: () => void;
   onToggleMissionsMode: () => void;
+  onOpenFeedback: () => void;
 }
 
 function WantedStar({ filled, evading }: { filled: boolean; evading: boolean }) {
@@ -177,6 +179,7 @@ export function GameHud({
   onAdjustSpeedLimit,
   onToggleCruise,
   onToggleMissionsMode,
+  onOpenFeedback,
 }: GameHudProps) {
   const formattedCash = `$${String(Math.max(0, Math.floor(hud.cash))).padStart(7, '0')}`;
   const timeLabel = hud.timeOfDay === 'sunset' ? 'Sunset' : hud.timeOfDay === 'noon' ? 'Noon' : 'Night';
@@ -659,6 +662,16 @@ export function GameHud({
           </div>
 
           <ShareButton label="Share" className="px-2.5 py-1.5 text-xs font-semibold" />
+
+          <button
+            type="button"
+            onClick={onOpenFeedback}
+            className="inline-flex items-center gap-1.5 rounded bg-[#14100d]/88 border border-sky-600/70 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-[#1f1914] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title="Send feedback or report a bug"
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Feedback</span>
+          </button>
 
           <button
             type="button"

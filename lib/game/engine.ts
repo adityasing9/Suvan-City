@@ -1413,7 +1413,10 @@ export class SanPalmaEngine {
 
   private handleKeyDown = (e: KeyboardEvent): void => {
     const targetTag = (e.target as HTMLElement | null)?.tagName;
-    if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') {
+    if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT') {
+      return;
+    }
+    if (this.uiOverlayOpen && this.mode === 'title') {
       return;
     }
 
