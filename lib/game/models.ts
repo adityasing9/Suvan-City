@@ -232,6 +232,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: "Spawn 1971 Plymouth Hemi 'Cuda",
     description: "Drops a full-detail 1971 Plymouth Hemi 'Cuda muscle car right ahead.",
   },
+  {
+    code: 'FERRARI',
+    aliases: ['FERRARI', 'DAYTONA', 'SP3'],
+    label: 'Spawn Ferrari Daytona SP3',
+    description: 'Drops a compressed 200 MPH Ferrari Daytona SP3 hypercar right ahead.',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -478,6 +484,18 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 135,
     isLuxury: true,
     hasHydraulics: true,
+  },
+  ferrari: {
+    name: 'Ferrari Daytona SP3',
+    kind: 'ferrari',
+    color: 0xdc2626,
+    maxSpeed: 68,
+    accel: 38,
+    turnRate: 2.75,
+    length: 4.7,
+    width: 2.05,
+    maxHealth: 130,
+    isLuxury: true,
   },
 };
 

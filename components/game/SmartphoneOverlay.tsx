@@ -50,6 +50,7 @@ interface SmartphoneOverlayProps {
 const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
   { kind: 'tractor', name: 'Swaraj 855 Tractor', tag: '44 MPH · Diesel' },
   { kind: 'cuda', name: "1971 Hemi 'Cuda", tag: '149 MPH · Muscle' },
+  { kind: 'ferrari', name: 'Ferrari Daytona SP3', tag: '187 MPH · Hypercar' },
   { kind: 'infernus', name: 'Infernus GT', tag: '187 MPH · Hypercar' },
   { kind: 'comet', name: 'Comet SR Turbo', tag: '160 MPH · Turbo' },
   { kind: 'kuruma', name: 'Armored Kuruma', tag: '124 MPH · Armored' },
