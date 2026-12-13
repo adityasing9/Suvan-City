@@ -13,9 +13,29 @@
 
 Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **33 unique vehicles** (from an **F-22 VTOL Fighter Jet** & **Rhino Battle Tank** to custom `.glb` supercars & an **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
 
-[Play Live](https://suvancity.vercel.app) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Crashes & Fuel](#-crash-physics-fuel--hud) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Run Locally](#-run-locally)
+[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Crashes & Fuel](#-crash-physics-fuel--hud) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Run Locally](#-run-locally)
 
 </div>
+
+---
+
+## ⚡ Quickstart Guide
+
+### 1. Play Instantly Online ([suvancity.vercel.app](https://suvancity.vercel.app))
+1. Click **Play** (or **Quickstart Guide** right on the launch screen for a quick in-app walkthrough).
+2. **Board Any Vehicle:** Walk in front of any moving traffic car — it honks and stops so you can press **`F`** to enter, or open **SuvanPhone (`/`)** to call your Mechanic for any ride.
+3. **Fly the F-22 VTOL Fighter Jet:** Press **`` ` ``** and activate **`FIGHTERJET`** (or head to **Suvan Intl Airport** runway), press **`F`** to board, hold **`Space`** to lift off vertically right from standstill, hold **`W`** for supersonic flight, and click **`Left Click` / `J`** to fire missiles.
+4. **Drive Smarter:** Adjust top car speed with **`-` / `+`**, lock **Cruise Control (`L`)**, refuel Fuel & Nitro + repair at any **Petrol Pump**, and restore **`+45 HP`** anytime by boarding a **Suvan EMS Ambulance** (`AMBULANCE`).
+5. **Explore or Run Missions:** You start cleanly in **Free Roam** (`Missions: OFF`). Toggle **Missions: ON** in the top HUD bar or press **`Tab`** (**Map & Missions**) for story missions & one-click Fast Travel.
+
+### 2. Quickstart for Developers
+```bash
+git clone https://github.com/adityasing9/Suvan-City.git
+cd Suvan-City
+npm install
+npm run dev
+```
+Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
 ---
 
@@ -200,6 +220,7 @@ suvan-city/
 │   ├── GameModals.tsx          # Tactical Map & Missions modal, Pause/Settings, Cheats pad, Wasted/Busted
 │   ├── SmartphoneOverlay.tsx   # SuvanPhone in-game smartphone UI
 │   ├── FeedbackModal.tsx       # Star-rated player feedback modal with game context & GitHub fallback
+│   ├── QuickstartModal.tsx     # 30-second interactive in-app Quickstart Guide modal
 │   ├── ShareButton.tsx         # Web Share API + clipboard invite share control
 │   └── PwaInstallControl.tsx   # Browser PWA install prompt button
 ├── lib/game/

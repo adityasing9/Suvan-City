@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDownToDot,
+  BookOpen,
   Camera,
   Car,
   ChevronDown,
@@ -79,6 +80,7 @@ interface GameHudProps {
   onToggleCruise: () => void;
   onToggleMissionsMode: () => void;
   onOpenFeedback: () => void;
+  onOpenQuickstart: () => void;
 }
 
 function WantedStar({ filled, evading }: { filled: boolean; evading: boolean }) {
@@ -180,6 +182,7 @@ export function GameHud({
   onToggleCruise,
   onToggleMissionsMode,
   onOpenFeedback,
+  onOpenQuickstart,
 }: GameHudProps) {
   const formattedCash = `$${String(Math.max(0, Math.floor(hud.cash))).padStart(7, '0')}`;
   const timeLabel = hud.timeOfDay === 'sunset' ? 'Sunset' : hud.timeOfDay === 'noon' ? 'Noon' : 'Night';
@@ -660,6 +663,16 @@ export function GameHud({
               )}
             </AnimatePresence>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenQuickstart}
+            className="inline-flex items-center gap-1.5 rounded bg-[#14100d]/88 border border-emerald-600/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-[#1f1914] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title="Open 30-second Quickstart Guide"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Guide</span>
+          </button>
 
           <ShareButton label="Share" className="px-2.5 py-1.5 text-xs font-semibold" />
 

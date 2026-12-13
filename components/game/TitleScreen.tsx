@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { motion } from 'motion/react';
-import { MessageSquarePlus, Play } from 'lucide-react';
+import { BookOpen, MessageSquarePlus, Play } from 'lucide-react';
 import { HudSnapshot } from '@/lib/game/types';
 import { PwaInstallControl } from './PwaInstallControl';
 import { ShareButton } from './ShareButton';
@@ -49,9 +49,10 @@ interface TitleScreenProps {
   hud: HudSnapshot;
   onStart: () => void;
   onOpenFeedback: () => void;
+  onOpenQuickstart: () => void;
 }
 
-export function TitleScreen({ hud, onStart, onOpenFeedback }: TitleScreenProps) {
+export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: TitleScreenProps) {
   const hasProgress = hud.completedMissions.length > 0 || hud.stashesFound > 0;
 
   return (
@@ -198,6 +199,15 @@ export function TitleScreen({ hud, onStart, onOpenFeedback }: TitleScreenProps) 
 
           <div className="flex flex-wrap items-center gap-2.5">
             <PwaInstallControl />
+            <button
+              type="button"
+              onClick={onOpenQuickstart}
+              className="inline-flex items-center gap-1.5 rounded border border-emerald-500/60 bg-[#14100d]/88 px-4 py-2.5 text-sm font-semibold text-emerald-300 hover:bg-[#1f1914] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Read the 30-second Quickstart Guide"
+            >
+              <BookOpen className="h-4 w-4" />
+              <span>Quickstart Guide</span>
+            </button>
             <ShareButton label="Share with Friends" className="px-4 py-2.5 text-sm font-semibold" />
             <button
               type="button"

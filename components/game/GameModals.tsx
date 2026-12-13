@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Car, Check, Compass, MessageSquarePlus, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, Car, Check, Compass, MessageSquarePlus, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
 import { ShareButton } from './ShareButton';
@@ -663,6 +663,7 @@ interface PauseModalProps {
   onRespawn: () => void;
   onOpenMissions: () => void;
   onOpenFeedback: () => void;
+  onOpenQuickstart: () => void;
 }
 
 export function PauseModal({
@@ -675,6 +676,7 @@ export function PauseModal({
   onRespawn,
   onOpenMissions,
   onOpenFeedback,
+  onOpenQuickstart,
 }: PauseModalProps) {
   return (
     <motion.div
@@ -852,6 +854,14 @@ export function PauseModal({
               Return to Grove
             </button>
           </div>
+          <button
+            type="button"
+            onClick={onOpenQuickstart}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-emerald-600/70 bg-stone-900 py-2 text-xs font-semibold text-emerald-300 hover:bg-stone-800 transition-colors cursor-pointer"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Quickstart Guide</span>
+          </button>
           <div className="grid grid-cols-2 gap-2">
             <ShareButton label="Share Game" className="w-full justify-center py-2 text-xs font-semibold" />
             <button

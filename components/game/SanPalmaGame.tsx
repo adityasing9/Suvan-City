@@ -20,6 +20,7 @@ import {
 import { FeedbackModal } from './FeedbackModal';
 import { GameHud } from './GameHud';
 import { CheatPadModal, EndStateOverlay, MissionDrawer, PauseModal } from './GameModals';
+import { QuickstartModal } from './QuickstartModal';
 import { SmartphoneOverlay } from './SmartphoneOverlay';
 import { TitleScreen } from './TitleScreen';
 
@@ -103,6 +104,8 @@ export function SanPalmaGame() {
   const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const feedbackPausedFromPlayRef = useRef(false);
+  const [quickstartOpen, setQuickstartOpen] = useState(false);
+  const quickstartPausedFromPlayRef = useRef(false);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -125,7 +128,8 @@ export function SanPalmaGame() {
     }
   }, [hud.mode]);
 
-  const anyOverlayOpen = phoneOpen || cameraMenuOpen || missionsOpen || cheatsOpen || feedbackOpen;
+  const anyOverlayOpen =
+    phoneOpen || cameraMenuOpen || missionsOpen || cheatsOpen || feedbackOpen || quickstartOpen;
   useEffect(() => {
     engineRef.current?.setUiOverlayOpen(anyOverlayOpen);
   }, [anyOverlayOpen]);
@@ -140,6 +144,7 @@ export function SanPalmaGame() {
         e.code === 'Tab' &&
         !cheatsOpen &&
         !feedbackOpen &&
+        !quickstartOpen &&
         !isTypingInInput &&
         (hud.mode === 'playing' || hud.mode === 'paused')
       ) {
@@ -155,6 +160,7 @@ export function SanPalmaGame() {
       if (
         e.code === 'Backquote' &&
         !feedbackOpen &&
+        !quickstartOpen &&
         !isTypingInInput &&
         (hud.mode === 'playing' || hud.mode === 'paused')
       ) {
@@ -182,7 +188,7 @@ export function SanPalmaGame() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hud.mode, cheatsOpen, feedbackOpen]);
+  }, [hud.mode, cheatsOpen, feedbackOpen, quickstartOpen]);
 
   const handleStart = useCallback(() => {
     engineRef.current?.startGame();
@@ -379,13 +385,36 @@ export function SanPalmaGame() {
     }
   }, []);
 
+  const handleOpenQuickstart = useCallback(() => {
+    setPhoneOpen(false);
+    setCameraMenuOpen(false);
+    setFeedbackOpen(false);
+    if (hud.mode === 'playing') {
+      quickstartPausedFromPlayRef.current = true;
+      engineRef.current?.setPaused(true);
+    } else {
+      quickstartPausedFromPlayRef.current = false;
+    }
+    setQuickstartOpen(true);
+  }, [hud.mode]);
+
+  const handleCloseQuickstart = useCallback(() => {
+    setQuickstartOpen(false);
+    if (quickstartPausedFromPlayRef.current) {
+      quickstartPausedFromPlayRef.current = false;
+      engineRef.current?.setPaused(false);
+    }
+  }, []);
+
   const handleRespawn = useCallback(() => {
     setMissionsOpen(false);
     setCheatsOpen(false);
     setPhoneOpen(false);
     setCameraMenuOpen(false);
     setFeedbackOpen(false);
+    setQuickstartOpen(false);
     feedbackPausedFromPlayRef.current = false;
+    quickstartPausedFromPlayRef.current = false;
     engineRef.current?.respawnAtGrove();
   }, []);
 
@@ -396,7 +425,12 @@ export function SanPalmaGame() {
 
       <AnimatePresence>
         {hud.mode === 'title' && (
-          <TitleScreen hud={hud} onStart={handleStart} onOpenFeedback={handleOpenFeedback} />
+          <TitleScreen
+            hud={hud}
+            onStart={handleStart}
+            onOpenFeedback={handleOpenFeedback}
+            onOpenQuickstart={handleOpenQuickstart}
+          />
         )}
       </AnimatePresence>
 
@@ -431,6 +465,7 @@ export function SanPalmaGame() {
           onToggleCruise={handleToggleCruise}
           onToggleMissionsMode={handleToggleMissionsMode}
           onOpenFeedback={handleOpenFeedback}
+          onOpenQuickstart={handleOpenQuickstart}
         />
       )}
 
@@ -468,7 +503,7 @@ export function SanPalmaGame() {
           />
         )}
 
-        {hud.mode === 'paused' && !missionsOpen && !cheatsOpen && !feedbackOpen && (
+        {hud.mode === 'paused' && !missionsOpen && !cheatsOpen && !feedbackOpen && !quickstartOpen && (
           <PauseModal
             hud={hud}
             onResume={handleResume}
@@ -479,6 +514,7 @@ export function SanPalmaGame() {
             onRespawn={handleRespawn}
             onOpenMissions={handleOpenMissions}
             onOpenFeedback={handleOpenFeedback}
+            onOpenQuickstart={handleOpenQuickstart}
           />
         )}
 
@@ -487,6 +523,14 @@ export function SanPalmaGame() {
         )}
 
         {feedbackOpen && <FeedbackModal hud={hud} onClose={handleCloseFeedback} />}
+
+        {quickstartOpen && (
+          <QuickstartModal
+            hud={hud}
+            onClose={handleCloseQuickstart}
+            onStartFromTitle={handleStart}
+          />
+        )}
       </AnimatePresence>
     </main>
   );
