@@ -7534,10 +7534,10 @@ export class SanPalmaEngine {
     const realDt = Math.min(Math.max(rawSec, 0.001), 0.05);
 
     if (this.crashSlowMoTimer > 0) {
-      this.crashSlowMoTimer = Math.max(0, this.crashSlowMoTimer - dt);
+      this.crashSlowMoTimer = Math.max(0, this.crashSlowMoTimer - realDt);
     }
     if (this.crashFlashTimer > 0) {
-      this.crashFlashTimer = Math.max(0, this.crashFlashTimer - dt);
+      this.crashFlashTimer = Math.max(0, this.crashFlashTimer - realDt);
     }
     // GTA V Special Ability Slow-Motion Time Dilation!
     let timeScale = 1.0;
