@@ -74,7 +74,10 @@ export type VehicleKind =
   | 'kamaz'
   | 'hellcat'
   | 'muscle'
-  | 'diablo';
+  | 'diablo'
+  | 'fighterjet'
+  | 'tank'
+  | 'humvee';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 

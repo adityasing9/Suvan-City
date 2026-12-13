@@ -56,6 +56,7 @@ import {
   WeatherMode,
 } from './types';
 import {
+  ARMY_BASE_POS,
   buildOpenWorld,
   ColliderBox,
   getDistrictAt,
@@ -68,6 +69,7 @@ import {
   PLAYABLE_MAX_Z,
   PLAYABLE_MIN_X,
   PLAYABLE_MIN_Z,
+  POLICE_STATION_POS,
   ROAD_X,
   ROAD_Z,
   VENTURAS_ROAD_X,
@@ -295,6 +297,7 @@ export class SanPalmaEngine {
   private fog!: THREE.FogExp2;
   private textures!: WorldTextures;
   private world!: WorldData;
+  private colliderGrid = new Map<number, ColliderBox[]>();
   private audio = new GameAudio();
 
   private playerVisual!: CharacterVisual;
@@ -580,6 +583,8 @@ export class SanPalmaEngine {
     this.textures = createWorldTextures(maxAniso);
     this.world = buildOpenWorld(this.textures);
     this.scene.add(this.world.root);
+    this.buildColliderGrid();
+    this.freezeStaticWorldTransforms();
 
     for (const s of this.world.stashes) {
       if (this.save.collectedStashes.includes(s.id)) {
@@ -871,6 +876,29 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('rancher', -132, -28, 0xc97b2b);
     this.spawnTrafficVehicle('taxi', -32, 48, 0xeab308);
     this.spawnTrafficVehicle('cruiser', -48, -32);
+
+    // Suvan Police HQ (LSPD Precinct) Cruisers & Air Support Helicopter
+    this.spawnVehicle('cruiser', -10, -68, Math.PI, 'parked');
+    this.spawnVehicle('cruiser', 10, -68, Math.PI, 'parked');
+    this.spawnVehicle('maverick', -20, -88, 0, 'parked', 0x1e3a8a);
+
+    // Police Traffic Patrols across Suvan Capital, Venturas, Southport & Northwood
+    this.spawnTrafficVehicle('cruiser', -40, 20);
+    this.spawnTrafficVehicle('cruiser', 40, -100);
+    this.spawnTrafficVehicle('cruiser', 360, 20);
+    this.spawnTrafficVehicle('cruiser', -40, 320);
+    this.spawnTrafficVehicle('cruiser', 40, -340);
+
+    // Armed Fighter Jets (Suvan Intl Airport Apron & Santa Playa Coastal Strip)
+    this.spawnVehicle('fighterjet', 492, 86, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('fighterjet', -152, -56, 0, 'parked');
+
+    // Army Vehicles at Fort Suvan (80, -80) & Airport Airbase + Humvee Patrol Traffic
+    this.spawnVehicle('tank', 76, -64, 0, 'parked');
+    this.spawnVehicle('tank', 456, 86, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('humvee', 66, -74, 0, 'parked');
+    this.spawnTrafficVehicle('humvee', 40, -80);
+    this.spawnTrafficVehicle('humvee', 360, -80);
 
     // Ambient cruising AI traffic (spaced cleanly via spawnTrafficVehicle so zero cars overlap)
     const trafficKinds: VehicleKind[] = [
@@ -1855,6 +1883,12 @@ export class SanPalmaEngine {
       spawnAhead('cuda', 7.5);
     } else if (match.code === 'FERRARI') {
       spawnAhead('ferrari', 7.5);
+    } else if (match.code === 'FIGHTERJET') {
+      spawnAhead('fighterjet', 11.5);
+    } else if (match.code === 'TANK') {
+      spawnAhead('tank', 9.0);
+    } else if (match.code === 'HUMVEE') {
+      spawnAhead('humvee', 7.5);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -2918,6 +2952,46 @@ export class SanPalmaEngine {
     const inVeh = this.currentVehicle !== null;
     if (inVeh && this.currentVehicle?.kind === 'maverick') return;
 
+    // Armed Fighter Jet Missiles & Rhino Battle Tank 120mm Cannon Shells!
+    if (
+      inVeh &&
+      this.currentVehicle &&
+      (this.currentVehicle.kind === 'fighterjet' || this.currentVehicle.kind === 'tank')
+    ) {
+      const veh = this.currentVehicle;
+      const isJet = veh.kind === 'fighterjet';
+      this.fireCooldown = isJet ? 0.28 : 0.78;
+      this.audio.unlock();
+      this.audio.playGunshot('rpg');
+      this.shakeIntensity = Math.max(this.shakeIntensity, isJet ? 0.25 : 0.6);
+
+      const dirX = Math.sin(veh.yaw);
+      const dirZ = Math.cos(veh.yaw);
+      const muzzleDist = isJet ? 4.8 : 4.6;
+      const muzzleY = veh.y + (isJet ? 1.15 : 2.15);
+      const projSpd = isJet ? 115 : 68;
+      const vy = isJet ? (veh.y > 6 ? -12 : 0) : -0.4;
+      this.spawnProjectile(
+        true,
+        veh.x + dirX * muzzleDist,
+        muzzleY,
+        veh.z + dirZ * muzzleDist,
+        dirX * projSpd,
+        vy,
+        dirZ * projSpd,
+        isJet ? 220 : 280,
+        true
+      );
+      this.spawnBurst(
+        veh.x + dirX * muzzleDist,
+        muzzleY,
+        veh.z + dirZ * muzzleDist,
+        0xf97316,
+        10
+      );
+      return;
+    }
+
     // On-foot melee fists punch (hits rival enemies AND pedestrians!)
     if (!inVeh && this.weapon === 'fists') {
       this.playerPunchTimer = 0.28;
@@ -3614,6 +3688,47 @@ export class SanPalmaEngine {
     return this.currentVehicle ? this.currentVehicle.yaw : this.playerYaw;
   }
 
+  private buildColliderGrid(): void {
+    this.colliderGrid.clear();
+    const CELL = 32;
+    for (const c of this.world.colliders) {
+      const minCx = Math.floor(c.minX / CELL);
+      const maxCx = Math.floor(c.maxX / CELL);
+      const minCz = Math.floor(c.minZ / CELL);
+      const maxCz = Math.floor(c.maxZ / CELL);
+      for (let gx = minCx; gx <= maxCx; gx++) {
+        for (let gz = minCz; gz <= maxCz; gz++) {
+          const key = (gx + 256) * 1024 + (gz + 256);
+          let list = this.colliderGrid.get(key);
+          if (!list) {
+            list = [];
+            this.colliderGrid.set(key, list);
+          }
+          list.push(c);
+        }
+      }
+    }
+  }
+
+  private freezeStaticWorldTransforms(): void {
+    const dynamicRoots = new Set<THREE.Object3D>();
+    for (const st of this.world.stashes) dynamicRoots.add(st.mesh);
+    for (const pk of this.world.pickups) dynamicRoots.add(pk.mesh);
+    for (const hy of this.world.hydrants) dynamicRoots.add(hy.mesh);
+
+    this.world.root.updateMatrixWorld(true);
+    this.world.root.traverse((obj) => {
+      if (obj === this.world.root) return;
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (dynamicRoots.has(cur)) return;
+        cur = cur.parent;
+      }
+      obj.matrixAutoUpdate = false;
+      obj.updateMatrix();
+    });
+  }
+
   private resolveCircleVsColliders(
     x: number,
     z: number,
@@ -3624,26 +3739,57 @@ export class SanPalmaEngine {
     let rx = x;
     let rz = z;
     let hit = false;
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
-      if (actorY > c.maxY) continue; // Flying over buildings!
-      const closestX = Math.max(c.minX, Math.min(rx, c.maxX));
-      const closestZ = Math.max(c.minZ, Math.min(rz, c.maxZ));
-      const dx = rx - closestX;
-      const dz = rz - closestZ;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < radius * radius) {
-        hit = true;
-        if (distSq > 0.0001) {
-          const dist = Math.sqrt(distSq);
-          const push = radius - dist;
-          rx += (dx / dist) * push;
-          rz += (dz / dist) * push;
-        } else {
-          rx += radius;
+
+    const testList = (list: ColliderBox[]) => {
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (actorY > c.maxY) continue;
+        const closestX = Math.max(c.minX, Math.min(rx, c.maxX));
+        const closestZ = Math.max(c.minZ, Math.min(rz, c.maxZ));
+        const dx = rx - closestX;
+        const dz = rz - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < radius * radius) {
+          hit = true;
+          if (distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            const push = radius - dist;
+            rx += (dx / dist) * push;
+            rz += (dz / dist) * push;
+          } else {
+            rx += radius;
+          }
         }
       }
+    };
+
+    if (colliders === this.world.colliders && this.colliderGrid.size > 0) {
+      const CELL = 32;
+      const minCx = Math.floor((rx - radius - 1) / CELL);
+      const maxCx = Math.floor((rx + radius + 1) / CELL);
+      const minCz = Math.floor((rz - radius - 1) / CELL);
+      const maxCz = Math.floor((rz + radius + 1) / CELL);
+      if (minCx === maxCx && minCz === maxCz) {
+        const cellList = this.colliderGrid.get((minCx + 256) * 1024 + (minCz + 256));
+        if (cellList) testList(cellList);
+      } else {
+        const checked: ColliderBox[] = [];
+        for (let gx = minCx; gx <= maxCx; gx++) {
+          for (let gz = minCz; gz <= maxCz; gz++) {
+            const cellList = this.colliderGrid.get((gx + 256) * 1024 + (gz + 256));
+            if (!cellList) continue;
+            for (let k = 0; k < cellList.length; k++) {
+              const c = cellList[k];
+              if (!checked.includes(c)) checked.push(c);
+            }
+          }
+        }
+        if (checked.length > 0) testList(checked);
+      }
+      return { x: rx, z: rz, hit };
     }
+
+    testList(colliders);
     return { x: rx, z: rz, hit };
   }
 
@@ -4460,15 +4606,18 @@ export class SanPalmaEngine {
       this.heldKeys.has('ShiftRight') ||
       this.heldKeys.has('ControlLeft');
 
+    const isJet = v.kind === 'fighterjet';
     const targetSpeed = throttle > 0 ? spec.maxSpeed : throttle < 0 ? 0 : Math.max(0, v.speed * 0.92);
-    v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? 1.8 : 0.9, dt);
+    v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? (isJet ? 2.4 : 1.8) : 0.9, dt);
     v.rotorSpeed = 16 + (v.speed / spec.maxSpeed) * 28;
 
     const groundY = Math.max(0.05, groundHeightAt(v.x, v.z));
     const canFly = v.speed > 17;
-    const targetVy = climb && canFly ? 14 : dive && v.y > groundY + 0.3 ? -12 : canFly ? 0 : -6;
+    const climbRate = isJet ? 24 : 14;
+    const diveRate = isJet ? -20 : -12;
+    const targetVy = climb && canFly ? climbRate : dive && v.y > groundY + 0.3 ? diveRate : canFly ? 0 : -6;
     v.vy = THREE.MathUtils.damp(v.vy, targetVy, 3.6, dt);
-    v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, 95);
+    v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, isJet ? 135 : 95);
 
     v.yaw += turnInput * spec.turnRate * dt * (v.y > groundY + 0.5 ? 1 : 0.7);
     v.x += Math.sin(v.yaw) * v.speed * dt;
@@ -4484,8 +4633,8 @@ export class SanPalmaEngine {
       this.audio.playImpact(0.5);
     }
 
-    v.pitchTilt = THREE.MathUtils.damp(v.pitchTilt, climb && canFly ? -0.22 : dive && v.y > groundY + 0.5 ? 0.2 : 0, 5, dt);
-    v.rollTilt = THREE.MathUtils.damp(v.rollTilt, -turnInput * (v.y > groundY + 0.5 ? 0.42 : 0.05), 5, dt);
+    v.pitchTilt = THREE.MathUtils.damp(v.pitchTilt, climb && canFly ? (isJet ? -0.28 : -0.22) : dive && v.y > groundY + 0.5 ? 0.22 : 0, 5, dt);
+    v.rollTilt = THREE.MathUtils.damp(v.rollTilt, -turnInput * (v.y > groundY + 0.5 ? (isJet ? 0.58 : 0.42) : 0.05), 5, dt);
 
     this.playerX = v.x;
     this.playerY = v.y;
@@ -4496,7 +4645,7 @@ export class SanPalmaEngine {
     this.audio.updateContinuous(
       dt,
       true,
-      true,
+      false,
       Math.min(1, v.speed / spec.maxSpeed),
       false,
       this.computePoliceProximity(),
@@ -5032,10 +5181,15 @@ export class SanPalmaEngine {
 
     if (v.visual.sirenRedMat && v.visual.sirenBlueMat) {
       const active = v.aiRole === 'police' || (v === this.currentVehicle && this.wantedLevel > 0);
+      const patrolling = v.kind === 'cruiser' && v.aiRole === 'civilian';
       if (active) {
         const flash = Math.sin(this.elapsedSec * 16) > 0;
         v.visual.sirenRedMat.emissiveIntensity = flash ? 3.2 : 0.15;
         v.visual.sirenBlueMat.emissiveIntensity = flash ? 0.15 : 3.2;
+      } else if (patrolling) {
+        const flash = Math.sin(this.elapsedSec * 6) > 0;
+        v.visual.sirenRedMat.emissiveIntensity = flash ? 1.1 : 0.2;
+        v.visual.sirenBlueMat.emissiveIntensity = flash ? 0.2 : 1.1;
       } else {
         v.visual.sirenRedMat.emissiveIntensity = 0.25;
         v.visual.sirenBlueMat.emissiveIntensity = 0.25;
@@ -6487,6 +6641,14 @@ export class SanPalmaEngine {
     ctx.fillStyle = '#8b633c';
     ctx.fillRect(wx(-224), wz(11), 84 * scale, 14 * scale);
 
+    // Police HQ (PD) & Fort Suvan Army Base radar landmarks
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.arc(wx(POLICE_STATION_POS.x), wz(POLICE_STATION_POS.z), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#65a30d';
+    ctx.fillRect(wx(ARMY_BASE_POS.x) - 4, wz(ARMY_BASE_POS.z) - 4, 8, 8);
+
     // GTA V LSPD Rotating Red/Blue Police Vision Cones!
     if (this.wantedLevel > 0) {
       const strobe = Math.sin(this.elapsedSec * 14) > 0;
@@ -6739,6 +6901,9 @@ export class SanPalmaEngine {
       if (!nearGirlfriendPrompt && Math.hypot(ax - HOSPITAL_POS.x, az - HOSPITAL_POS.z) < 6.5) {
         nearGirlfriendPrompt = `Press E · ${HOSPITAL_POS.name} (Free Full Heal)`;
       }
+      if (!nearGirlfriendPrompt && Math.hypot(ax - POLICE_STATION_POS.x, az - POLICE_STATION_POS.z) < 6.5) {
+        nearGirlfriendPrompt = `Press E · ${POLICE_STATION_POS.name} (Armor & Clear Heat)`;
+      }
       if (!nearGirlfriendPrompt) {
         for (const sh of SHOP_SPOTS) {
           if (Math.hypot(ax - sh.x, az - (sh.z + 3.8)) < 5.2) {
@@ -6880,6 +7045,22 @@ export class SanPalmaEngine {
           kind: 'info',
           title: 'HOSPITAL TREATMENT',
           subtitle: 'Suvan Capital General Hospital restored 100% Health',
+        });
+        this.emitHud();
+        interacted = true;
+      }
+      if (!interacted && Math.hypot(ax - POLICE_STATION_POS.x, az - POLICE_STATION_POS.z) < 6.5) {
+        this.armor = 100;
+        this.wantedLevel = 0;
+        this.wantedDecayTimer = 0;
+        this.crimeHeat = 0;
+        this.bustedTimer = 0;
+        this.despawnPolice();
+        this.audio.playPickup();
+        this.showBanner({
+          kind: 'info',
+          title: 'SUVAN POLICE HQ',
+          subtitle: '100% Police Body Armor equipped · Wanted Stars cleared',
         });
         this.emitHud();
         interacted = true;
@@ -7235,7 +7416,7 @@ export class SanPalmaEngine {
       }
 
       this.hudEmitAccum += realDt;
-      if (this.hudEmitAccum >= 0.075) {
+      if (this.hudEmitAccum >= 0.1) {
         this.hudEmitAccum = 0;
         this.emitHud();
       }
@@ -7248,8 +7429,13 @@ export class SanPalmaEngine {
 
     this.updateCamera(realDt);
     this.updateRain(dt);
-    // Animate roaming Animals & soaring Birds
+    // Animate roaming Animals & soaring Birds (distance-culled for FPS)
+    const camActorX = this.getActorX();
+    const camActorZ = this.getActorZ();
     for (const an of this.animals) {
+      if (Math.abs(an.x - camActorX) > 150 || Math.abs(an.z - camActorZ) > 150) {
+        continue;
+      }
       an.phase += dt * (an.kind === 'bird' ? 11 : 4.5);
       if (an.kind === 'bird') {
         an.yaw += dt * 0.48;

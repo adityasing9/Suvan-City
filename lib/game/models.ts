@@ -238,6 +238,24 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn Ferrari Daytona SP3',
     description: 'Drops a compressed 200 MPH Ferrari Daytona SP3 hypercar right ahead.',
   },
+  {
+    code: 'FIGHTERJET',
+    aliases: ['FIGHTERJET', 'JET', 'HYDRA'],
+    label: 'Spawn F-22 Suvan Fighter Jet',
+    description: 'Drops an armed supersonic Fighter Jet with cannon/missiles right ahead.',
+  },
+  {
+    code: 'TANK',
+    aliases: ['TANK', 'RHINO', 'AIWPRTON'],
+    label: 'Spawn Rhino Army Battle Tank',
+    description: 'Drops an armored Army Battle Tank with explosive main cannon right ahead.',
+  },
+  {
+    code: 'HUMVEE',
+    aliases: ['HUMVEE', 'ARMY', 'PATRIOT'],
+    label: 'Spawn Army Humvee 4x4',
+    description: 'Drops a tactical military Humvee with roof turret right ahead.',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -577,6 +595,41 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.05,
     maxHealth: 130,
     isLuxury: true,
+  },
+  fighterjet: {
+    name: 'F-22 Suvan Fighter Jet',
+    kind: 'fighterjet',
+    color: 0x475569,
+    maxSpeed: 108,
+    accel: 48,
+    turnRate: 2.3,
+    length: 7.4,
+    width: 5.2,
+    maxHealth: 260,
+    isAirplane: true,
+    isLuxury: true,
+  },
+  tank: {
+    name: 'Rhino Battle Tank',
+    kind: 'tank',
+    color: 0x3f4d34,
+    maxSpeed: 28,
+    accel: 18,
+    turnRate: 1.85,
+    length: 6.4,
+    width: 3.1,
+    maxHealth: 500,
+  },
+  humvee: {
+    name: 'Army Humvee 4x4',
+    kind: 'humvee',
+    color: 0x4b5332,
+    maxSpeed: 46,
+    accel: 28,
+    turnRate: 2.45,
+    length: 4.8,
+    width: 2.25,
+    maxHealth: 220,
   },
 };
 
@@ -1425,6 +1478,15 @@ export function createVehicleVisual(
   if (kind === 'aeroplane') {
     return createAirplaneVisual(customColor, contactShadowTex);
   }
+  if (kind === 'fighterjet') {
+    return createFighterJetVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'tank') {
+    return createTankVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'humvee') {
+    return createHumveeVisual(customColor, contactShadowTex);
+  }
   if (kind === 'ship') {
     return createShipVisual(customColor, contactShadowTex);
   }
@@ -1945,6 +2007,252 @@ function createAirplaneVisual(
     frontWheelPivots: [],
     wheelMeshes,
     propeller,
+  };
+}
+
+function createFighterJetVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.fighterjet.color,
+    roughness: 0.3,
+    metalness: 0.72,
+    clearcoat: 0.6,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.7 });
+  const canopyGoldMat = new THREE.MeshPhysicalMaterial({
+    color: '#d97706',
+    roughness: 0.1,
+    metalness: 0.35,
+    clearcoat: 1.0,
+  });
+  const afterburnerMat = new THREE.MeshStandardMaterial({
+    color: '#fb923c',
+    emissive: '#f97316',
+    emissiveIntensity: 2.4,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#e0f2fe', emissive: '#38bdf8', emissiveIntensity: 0.9 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.45 });
+
+  const fuselage = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.92, 6.4), paintMat);
+  fuselage.position.set(0, 1.25, -0.2);
+  bodyTilt.add(fuselage);
+
+  const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.62, 2.2, 8), trimMat);
+  noseCone.rotation.x = Math.PI / 2;
+  noseCone.position.set(0, 1.22, 4.0);
+  bodyTilt.add(noseCone);
+
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.56, 1.95), canopyGoldMat);
+  canopy.position.set(0, 1.82, 1.45);
+  bodyTilt.add(canopy);
+
+  // Swept Delta Wings + Twin Canted Vertical Stabilizers + Missiles
+  [-1, 1].forEach((side) => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.12, 2.9), paintMat);
+    wing.position.set(side * 1.85, 1.2, -0.55);
+    wing.rotation.y = side * -0.38;
+    bodyTilt.add(wing);
+
+    const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.35, 1.25), trimMat);
+    vStab.position.set(side * 0.72, 1.95, -2.55);
+    vStab.rotation.z = side * -0.28;
+    bodyTilt.add(vStab);
+
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.65, 10), afterburnerMat);
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.position.set(side * 0.38, 1.22, -3.55);
+    bodyTilt.add(nozzle);
+
+    const missile = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.65, 8), whitewallMat);
+    missile.rotation.x = Math.PI / 2;
+    missile.position.set(side * 2.55, 1.04, -0.4);
+    bodyTilt.add(missile);
+  });
+
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [0, 0.36, 2.2],
+    [-1.15, 0.36, -0.8],
+    [1.15, 0.36, -0.8],
+  ].forEach(([wx, wy, wz]) => {
+    const wg = new THREE.Group();
+    wg.position.set(wx, wy, wz);
+    wg.add(new THREE.Mesh(bikeTireGeo, tireMat), new THREE.Mesh(bikeRimGeo, rimMat));
+    bodyTilt.add(wg);
+    wheelMeshes.push(wg);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 8.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes,
+  };
+}
+
+function createTankVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.tank.color,
+    roughness: 0.72,
+    metalness: 0.32,
+  });
+  const trackMat = new THREE.MeshStandardMaterial({ color: '#1c1917', roughness: 0.9, metalness: 0.2 });
+  const barrelMat = new THREE.MeshStandardMaterial({ color: '#36412d', roughness: 0.5, metalness: 0.65 });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#fff9e6', emissive: '#fde047', emissiveIntensity: 0.7 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.35 });
+
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.05, 5.4), paintMat);
+  hull.position.set(0, 1.02, 0);
+  bodyTilt.add(hull);
+
+  // Heavy Track Sponsons & 6 Road Wheels per Side
+  const wheelMeshes: THREE.Group[] = [];
+  [-1.28, 1.28].forEach((tx) => {
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.85, 5.65), trackMat);
+    skirt.position.set(tx, 0.68, 0);
+    bodyTilt.add(skirt);
+
+    for (let k = -2; k <= 2; k++) {
+      const wg = new THREE.Group();
+      wg.position.set(tx, 0.42, k * 1.05);
+      wg.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, darkTrimMat));
+      bodyTilt.add(wg);
+      wheelMeshes.push(wg);
+    }
+  });
+
+  // Turret & 120mm Main Cannon Barrel
+  const turret = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.88, 2.75), paintMat);
+  turret.position.set(0, 1.95, -0.2);
+  bodyTilt.add(turret);
+
+  const cupola = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.34, 10), barrelMat);
+  cupola.position.set(-0.45, 2.52, -0.5);
+  bodyTilt.add(cupola);
+
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 4.1, 10), barrelMat);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, 1.96, 2.95);
+  bodyTilt.add(barrel);
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 7.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.5, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes,
+  };
+}
+
+function createHumveeVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.humvee.color,
+    roughness: 0.65,
+    metalness: 0.25,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#fff9e6', emissive: '#ffebb3', emissiveIntensity: 0.75 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.35 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.85, 4.55), paintMat);
+  body.position.set(0, 0.92, 0);
+  bodyTilt.add(body);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.76, 2.35), paintMat);
+  cab.position.set(0, 1.72, -0.2);
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.54, 0.12), glassMat);
+  windshield.position.set(0, 1.7, 0.96);
+  windshield.rotation.x = -0.22;
+  bodyTilt.add(windshield);
+
+  const turretRing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.22, 10), darkTrimMat);
+  turretRing.position.set(0, 2.18, -0.2);
+  const mgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.35, 8), darkTrimMat);
+  mgBarrel.rotation.x = Math.PI / 2;
+  mgBarrel.position.set(0, 2.34, 0.45);
+  bodyTilt.add(turretRing, mgBarrel);
+
+  const bullbar = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.42, 0.22), darkTrimMat);
+  bullbar.position.set(0, 0.82, 2.32);
+  bodyTilt.add(bullbar);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.08, 0.45, 1.48, true],
+    [1.08, 0.45, 1.48, true],
+    [-1.08, 0.45, -1.45, false],
+    [1.08, 0.45, -1.45, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, darkTrimMat));
+    spin.scale.setScalar(1.12);
+    pivot.add(spin);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(spin);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 5.6),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
   };
 }
 

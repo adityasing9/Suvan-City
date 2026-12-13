@@ -7,10 +7,12 @@ import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
 import {
+  ARMY_BASE_POS,
   HOSPITAL_POS,
   METRO_STATIONS,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
+  POLICE_STATION_POS,
   ROAD_X,
   ROAD_Z,
   SHOP_SPOTS,
@@ -393,11 +395,23 @@ export function MissionDrawer({
                   DESERT
                 </text>
 
-                {/* Hospital (+) & Shop Markers */}
+                {/* Hospital (+), Police HQ (PD) & Army Base (★) Markers */}
                 <g transform={`translate(${mapX(HOSPITAL_POS.x)}, ${mapY(HOSPITAL_POS.z)})`}>
                   <circle r="5.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
                   <text y="2.6" fill="#ffffff" fontSize="8" fontWeight="800" textAnchor="middle">
                     +
+                  </text>
+                </g>
+                <g transform={`translate(${mapX(POLICE_STATION_POS.x)}, ${mapY(POLICE_STATION_POS.z)})`}>
+                  <circle r="5.5" fill="#2563eb" stroke="#ffffff" strokeWidth="1.2" />
+                  <text y="2.6" fill="#ffffff" fontSize="6.5" fontWeight="800" textAnchor="middle">
+                    PD
+                  </text>
+                </g>
+                <g transform={`translate(${mapX(ARMY_BASE_POS.x)}, ${mapY(ARMY_BASE_POS.z)})`}>
+                  <rect x="-5.5" y="-5.5" width="11" height="11" rx="2" fill="#4d7c0f" stroke="#ffffff" strokeWidth="1.1" />
+                  <text y="2.5" fill="#fef08a" fontSize="6.5" fontWeight="800" textAnchor="middle">
+                    ★
                   </text>
                 </g>
                 {SHOP_SPOTS.map((sh) => (

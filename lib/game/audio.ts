@@ -771,6 +771,29 @@ export class GameAudio {
           turbineBaseHz: 1100, turbineSpanHz: 1850, turbineGain: 0.12,
           gainBase: 0.32, gainSpan: 0.17, exFreqMin: 900, exFreqSpan: 2100, exGainBase: 0.28, exGainSpan: 0.24,
         },
+        // F-22 Suvan Fighter Jet: supersonic afterburner roar + high twin-spool whine!
+        fighterjet: {
+          baseHz: 145, revSpanHz: 390, gearStepHz: 0, gears: 1, harmRatio: 2.6, osc2Mix: 0.78, subMix: 0.55,
+          filterType: 'bandpass', filterMin: 980, filterSpan: 3100, filterQ: 1.9, drive: 2.8,
+          turbineBaseHz: 1650, turbineSpanHz: 3100, turbineGain: 0.16,
+          gainBase: 0.36, gainSpan: 0.2, exFreqMin: 1200, exFreqSpan: 2600, exGainBase: 0.32, exGainSpan: 0.28,
+        },
+        // Rhino Army Battle Tank: 1500 HP turbine + armored track clank
+        tank: {
+          baseHz: 52, revSpanHz: 95, gearStepHz: 0, gears: 1, harmRatio: 1.25, osc2Mix: 0.85, subMix: 1.0,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 360, filterSpan: 860, filterQ: 3.4, drive: 4.1,
+          lfoType: 'square', lfoHzBase: 13, lfoHzSpan: 26, lfoAmpDepth: 0.22,
+          turbineBaseHz: 780, turbineSpanHz: 1150, turbineGain: 0.085,
+          gainBase: 0.4, gainSpan: 0.18, exFreqMin: 240, exFreqSpan: 580, exGainBase: 0.24, exGainSpan: 0.18,
+        },
+        // Army Humvee 4x4: tactical 6.6L Duramax turbo-diesel knock
+        humvee: {
+          baseHz: 60, revSpanHz: 118, gearStepHz: 14, gears: 5, harmRatio: 1.33, osc2Mix: 0.72, subMix: 0.88,
+          osc1Type: 'sawtooth', osc2Type: 'square', filterType: 'lowpass', filterMin: 430, filterSpan: 1150, filterQ: 3.5, drive: 3.4,
+          lfoHzBase: 15, lfoHzSpan: 22, lfoAmpDepth: 0.1,
+          turbineBaseHz: 1150, turbineSpanHz: 1500, turbineGain: 0.065, turboBlowOff: true,
+          gainBase: 0.36, gainSpan: 0.16, exFreqMin: 230, exFreqSpan: 640, exGainBase: 0.2, exGainSpan: 0.15,
+        },
         // Freight Express Locomotive: heavy prime mover + clack-clack track pulse!
         train: {
           baseHz: 62, revSpanHz: 68, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.65, subMix: 0.95,

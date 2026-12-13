@@ -48,6 +48,9 @@ interface SmartphoneOverlayProps {
 }
 
 const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
+  { kind: 'fighterjet', name: 'F-22 Suvan Fighter Jet', tag: '240 MPH · Armed Jet' },
+  { kind: 'tank', name: 'Rhino Battle Tank', tag: '120mm Cannon · Armor' },
+  { kind: 'humvee', name: 'Army Humvee 4x4', tag: '100 MPH · Military' },
   { kind: 'tractor', name: 'Swaraj 855 Tractor', tag: '44 MPH · Diesel' },
   { kind: 'cuda', name: "1971 Hemi 'Cuda", tag: '149 MPH · Muscle' },
   { kind: 'ferrari', name: 'Ferrari Daytona SP3', tag: '187 MPH · Hypercar' },

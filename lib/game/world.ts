@@ -102,6 +102,8 @@ export const METRO_STATIONS = [
   { x: 456, z: -51, name: 'Airport Metro Station' },
 ] as const;
 export const HOSPITAL_POS = { x: -68, z: -56, name: 'Suvan Capital General Hospital' } as const;
+export const POLICE_STATION_POS = { x: 0, z: -76, name: 'Suvan Police HQ (LSPD)' } as const;
+export const ARMY_BASE_POS = { x: 80, z: -80, name: 'Fort Suvan Army Base' } as const;
 export interface ShopSpot {
   id: 'burger' | 'mart' | 'ammu' | 'cafe';
   name: string;
@@ -984,6 +986,77 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         addTowerBuilding(-66, -15, 14, 14, 36, 0, true);
         addTowerBuilding(-94, 15, 14, 14, 22, 2, false);
         addPayNSpray(-65, 16, 0, "Beachside Pay 'n' Spray");
+        continue;
+      }
+
+      // Block (0, -80): Suvan Police HQ (LSPD Precinct)
+      if (bx === 0 && bz === -80) {
+        const pdWallMat = track(new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.6 }));
+        const pdTrimMat = track(new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.45 }));
+        const pdGlowMat = track(
+          new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.9 })
+        );
+        const hqBody = new THREE.Mesh(track(new THREE.BoxGeometry(26, 13, 18)), pdWallMat);
+        hqBody.position.set(0, 6.5, -92);
+        hqBody.castShadow = true;
+        root.add(hqBody);
+        const hqTrim = new THREE.Mesh(track(new THREE.BoxGeometry(26.6, 1.4, 18.6)), pdTrimMat);
+        hqTrim.position.set(0, 12.8, -92);
+        root.add(hqTrim);
+        const lspdBand = new THREE.Mesh(track(new THREE.BoxGeometry(22, 1.2, 0.5)), pdGlowMat);
+        lspdBand.position.set(0, 10.6, -82.8);
+        root.add(lspdBand);
+        const sirenRedRoof = new THREE.Mesh(
+          track(new THREE.BoxGeometry(1.4, 0.7, 1.4)),
+          track(new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.5 }))
+        );
+        sirenRedRoof.position.set(-4.5, 13.8, -83.5);
+        const sirenBlueRoof = new THREE.Mesh(
+          track(new THREE.BoxGeometry(1.4, 0.7, 1.4)),
+          track(new THREE.MeshStandardMaterial({ color: '#3b82f6', emissive: '#2563eb', emissiveIntensity: 1.5 }))
+        );
+        sirenBlueRoof.position.set(4.5, 13.8, -83.5);
+        root.add(sirenRedRoof, sirenBlueRoof);
+        const dutyPad = new THREE.Mesh(
+          track(new THREE.RingGeometry(1.8, 2.7, 24)),
+          track(new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.82, side: THREE.DoubleSide }))
+        );
+        dutyPad.rotation.x = -Math.PI / 2;
+        dutyPad.position.set(POLICE_STATION_POS.x, 0.14, POLICE_STATION_POS.z);
+        root.add(dutyPad);
+        colliders.push({ minX: -13, maxX: 13, minZ: -101, maxZ: -83, maxY: 14 });
+        continue;
+      }
+
+      // Block (80, -80): Fort Suvan Army Base
+      if (bx === 80 && bz === -80) {
+        const armyMat = track(new THREE.MeshStandardMaterial({ color: '#4d5b3c', roughness: 0.78 }));
+        const bunkerMat = track(new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.85 }));
+        const padMat = track(new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.9 }));
+        const apron = new THREE.Mesh(track(new THREE.PlaneGeometry(50, 50)), padMat);
+        apron.rotation.x = -Math.PI / 2;
+        apron.position.set(80, 0.16, -80);
+        apron.receiveShadow = true;
+        root.add(apron);
+        const bunker = new THREE.Mesh(track(new THREE.BoxGeometry(22, 8.5, 14)), armyMat);
+        bunker.position.set(82, 4.25, -96);
+        bunker.castShadow = true;
+        root.add(bunker);
+        const radarBase = new THREE.Mesh(track(new THREE.CylinderGeometry(2.2, 2.6, 5, 10)), bunkerMat);
+        radarBase.position.set(88, 11, -96);
+        const radarDish = new THREE.Mesh(track(new THREE.SphereGeometry(3.0, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5)), pdTrimPlaceholderMat());
+        function pdTrimPlaceholderMat() {
+          return track(new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.4, metalness: 0.5 }));
+        }
+        radarDish.position.set(88, 13.5, -96);
+        radarDish.rotation.x = 0.5;
+        root.add(radarBase, radarDish);
+        const tower = new THREE.Mesh(track(new THREE.BoxGeometry(5, 14, 5)), armyMat);
+        tower.position.set(62, 7, -64);
+        tower.castShadow = true;
+        root.add(tower);
+        colliders.push({ minX: 71, maxX: 93, minZ: -103, maxZ: -89, maxY: 9 });
+        colliders.push({ minX: 59.5, maxX: 64.5, minZ: -66.5, maxZ: -61.5, maxY: 14 });
         continue;
       }
 
