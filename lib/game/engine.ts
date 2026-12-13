@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GameAudio, RADIO_STATIONS } from './audio';
 import {
@@ -414,6 +415,7 @@ export class SanPalmaEngine {
   private trainDir = 1;
   private metroPosX = 0;
   private metroDir = 1;
+  private luciaGlb: THREE.Group | null = null;
   private animals: {
     kind: AnimalKind;
     visual: AnimalVisual;
@@ -700,6 +702,7 @@ export class SanPalmaEngine {
     this.paragliderWing = createParagliderWingVisual();
     this.paragliderWing.visible = false;
     this.playerVisual.root.add(this.paragliderWing);
+    this.loadCustomGlbModels();
 
     // Inter-City Freight Train & Elevated Sky Metro Monorail (Drivable!)
     this.trainVehicle = this.spawnVehicle('train', 156, this.trainPosZ, 0, 'parked');
@@ -3815,15 +3818,133 @@ export class SanPalmaEngine {
     this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
     this.playerVisual.root.rotation.y = this.playerYaw;
     this.playerVisual.root.rotation.x = this.isSwimming ? (mag > 0.01 ? 0.68 : 0.16) : this.paragliding ? 0.22 : 0;
-    animateCharacterVisual(
-      this.playerVisual,
-      this.playerWalkPhase,
-      mag > 0.01 || this.isSwimming,
-      carryingGirl ? false : sprinting,
-      hideGunForRomance ? 'fists' : this.weapon,
-      this.playerPunchTimer,
-      this.elapsedSec,
-      activePlayerPose
+    if (!(this.characterId === 'lucia' && this.luciaGlb)) {
+      animateCharacterVisual(
+        this.playerVisual,
+        this.playerWalkPhase,
+        mag > 0.01 || this.isSwimming,
+        carryingGirl ? false : sprinting,
+        hideGunForRomance ? 'fists' : this.weapon,
+        this.playerPunchTimer,
+        this.elapsedSec,
+        activePlayerPose
+      );
+    }
+  }
+
+  private syncLuciaGlbVisibility(): void {
+    const useGlb = this.characterId === 'lucia' && this.luciaGlb !== null;
+    this.playerVisual.bodyGroup.visible = !useGlb;
+    if (this.luciaGlb) {
+      this.luciaGlb.visible = useGlb;
+    }
+  }
+
+  private loadCustomGlbModels(): void {
+    const loader = new GLTFLoader();
+
+    const normalizeModel = (scene: THREE.Group, targetHeight: number): THREE.Group => {
+      const wrapper = new THREE.Group();
+      scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      const box = new THREE.Box3().setFromObject(scene);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const scale = size.y > 0.001 ? targetHeight / size.y : 1;
+      scene.scale.setScalar(scale);
+      scene.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      wrapper.add(scene);
+      return wrapper;
+    };
+
+    // 1. Lucia 3D GLB protagonist model
+    loader.load(
+      '/models/lucia.glb',
+      (gltf) => {
+        if (this.disposed) return;
+        const model = normalizeModel(gltf.scene, 1.78);
+        model.visible = false;
+        this.luciaGlb = model;
+        this.playerVisual.root.add(model);
+        this.syncLuciaGlbVisibility();
+      },
+      undefined,
+      () => {
+        // Fallback to procedural Lucia if GLB unavailable
+      }
+    );
+
+    // 2. Tuxedo Cat GLB (Grove, Central Park & Downtown Plaza)
+    loader.load(
+      '/models/cat.glb',
+      (gltf) => {
+        if (this.disposed) return;
+        const catSpots = [
+          { x: 132, z: 118 },
+          { x: -76, z: 82 },
+          { x: 10, z: 18 },
+        ];
+        catSpots.forEach((sp, i) => {
+          const clone = gltf.scene.clone(true);
+          const model = normalizeModel(clone, 0.72);
+          const y = groundHeightAt(sp.x, sp.z);
+          model.position.set(sp.x, y, sp.z);
+          this.scene.add(model);
+          this.animals.push({
+            kind: 'dog',
+            visual: { root: model, legs: [] },
+            x: sp.x,
+            y,
+            z: sp.z,
+            homeX: sp.x,
+            homeZ: sp.z,
+            yaw: i * 1.4,
+            phase: i * 0.6,
+            speed: 1.5,
+          });
+        });
+      },
+      undefined,
+      () => {}
+    );
+
+    // 3. Companion GLB (Central Park & Paleto Creek Village)
+    loader.load(
+      '/models/companion.glb',
+      (gltf) => {
+        if (this.disposed) return;
+        const spots = [
+          { x: -84, z: 74 },
+          { x: -134, z: -356 },
+        ];
+        spots.forEach((sp, i) => {
+          const clone = gltf.scene.clone(true);
+          const model = normalizeModel(clone, 0.95);
+          const y = groundHeightAt(sp.x, sp.z);
+          model.position.set(sp.x, y, sp.z);
+          this.scene.add(model);
+          this.animals.push({
+            kind: 'deer',
+            visual: { root: model, legs: [] },
+            x: sp.x,
+            y,
+            z: sp.z,
+            homeX: sp.x,
+            homeZ: sp.z,
+            yaw: i * 2.1,
+            phase: i * 0.9,
+            speed: 1.4,
+          });
+        });
+      },
+      undefined,
+      () => {}
     );
   }
 
@@ -5328,6 +5449,7 @@ export class SanPalmaEngine {
 
       // Swap complete sculpted protagonist outfit, hair, eyewear & accessories!
       applyProtagonistLook(this.playerVisual, sw.targetId);
+      this.syncLuciaGlbVisibility();
       this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
       this.playerVisual.root.rotation.y = this.playerYaw;
       this.syncPlayerVisualVisibility();
