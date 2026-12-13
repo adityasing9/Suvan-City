@@ -872,7 +872,7 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('taxi', -32, 48, 0xeab308);
     this.spawnTrafficVehicle('cruiser', -48, -32);
 
-    // Ambient cruising AI traffic (strictly placed on right-hand road lanes!)
+    // Ambient cruising AI traffic (spaced cleanly via spawnTrafficVehicle so zero cars overlap)
     const trafficKinds: VehicleKind[] = [
       'taxi',
       'comet',
@@ -880,8 +880,6 @@ export class SanPalmaEngine {
       'tractor',
       'sabre',
       'dominator',
-      'cuda',
-      'ferrari',
       'nrg500',
       'infernus',
       'kuruma',
@@ -891,25 +889,13 @@ export class SanPalmaEngine {
       'sanchez',
     ];
     const trafficColors = [0x3b82f6, 0xeab308, 0xdc2626, 0x991b1b, 0x475569, 0x0f766e, 0xd97706, 0x16a34a];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 8; i++) {
       const axis: 'x' | 'z' = i % 2 === 0 ? 'x' : 'z';
-      const dir: 1 | -1 = i % 4 < 2 ? 1 : -1;
       const laneIdx = i % 4;
       const roadCoord = axis === 'x' ? ROAD_Z[laneIdx] : ROAD_X[laneIdx];
-      // Right-hand traffic lane offset:
-      // +X (East) -> +Z (+3.8), -X (West) -> -Z (-3.8)
-      // +Z (South) -> -X (-3.8), -Z (North) -> +X (+3.8)
-      const along = -95 + ((i * 53) % 190);
-      const vx = axis === 'x' ? along : roadCoord + (dir === 1 ? -5.6 : 5.6);
-      const vz = axis === 'x' ? roadCoord + (dir === 1 ? 5.6 : -5.6) : along;
-      const yaw =
-        axis === 'x'
-          ? dir === 1
-            ? Math.PI * 0.5
-            : -Math.PI * 0.5
-          : dir === 1
-            ? 0
-            : Math.PI;
+      const along = -96 + ((i * 59) % 192);
+      const vx = axis === 'x' ? along : roadCoord;
+      const vz = axis === 'x' ? roadCoord : along;
       const kind = trafficKinds[i % trafficKinds.length];
       const color =
         kind === 'taxi'
@@ -917,10 +903,7 @@ export class SanPalmaEngine {
           : kind === 'tractor'
             ? 0xdc2626
             : trafficColors[i % trafficColors.length];
-      const veh = this.spawnVehicle(kind, vx, vz, yaw, 'civilian', color);
-      veh.aiAxis = axis;
-      veh.aiDir = dir;
-      veh.aiLaneCoord = roadCoord;
+      this.spawnTrafficVehicle(kind, vx, vz, color);
     }
 
     // Stylish Suvan City, Venturas, Southport & Northwood pedestrians strolling sidewalks
@@ -1072,49 +1055,97 @@ export class SanPalmaEngine {
     customColor?: number
   ): VehicleEntity {
     const grid = this.getCityRoadGrid(x, z);
-    let bestRx = grid.roadX[0];
-    let bestRxDist = Math.abs(x - bestRx);
-    for (const rx of grid.roadX) {
-      const d = Math.abs(x - rx);
-      if (d < bestRxDist) {
-        bestRxDist = d;
-        bestRx = rx;
+    const minSpacing = kind === 'bus' || kind === 'truck' || kind === 'kamaz' ? 22 : 18;
+
+    const isSpotClear = (cx: number, cz: number): boolean => {
+      for (const other of this.vehicles) {
+        if (other.kind === 'maverick' && other.y > 4) continue;
+        const need =
+          other.kind === 'bus' || other.kind === 'truck' || other.kind === 'kamaz'
+            ? Math.max(minSpacing, 22)
+            : minSpacing;
+        if (Math.hypot(other.x - cx, other.z - cz) < need) return false;
       }
-    }
-    let bestRz = grid.roadZ[0];
-    let bestRzDist = Math.abs(z - bestRz);
-    for (const rz of grid.roadZ) {
-      const d = Math.abs(z - rz);
-      if (d < bestRzDist) {
-        bestRzDist = d;
-        bestRz = rz;
+      return true;
+    };
+
+    const sortedRx = [...grid.roadX].sort((a, b) => Math.abs(x - a) - Math.abs(x - b));
+    const sortedRz = [...grid.roadZ].sort((a, b) => Math.abs(z - a) - Math.abs(z - b));
+    const bestRxDist = Math.abs(x - sortedRx[0]);
+    const bestRzDist = Math.abs(z - sortedRz[0]);
+    const preferX = bestRzDist <= bestRxDist;
+
+    let chosenAxis: 'x' | 'z' = preferX ? 'x' : 'z';
+    let chosenLane = preferX ? sortedRz[0] : sortedRx[0];
+    let chosenDir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    let chosenVx =
+      chosenAxis === 'x'
+        ? THREE.MathUtils.clamp(x, grid.minX + 8, grid.maxX - 8)
+        : chosenLane + (chosenDir === 1 ? -5.6 : 5.6);
+    let chosenVz =
+      chosenAxis === 'x'
+        ? chosenLane + (chosenDir === 1 ? 5.6 : -5.6)
+        : THREE.MathUtils.clamp(z, grid.minZ + 8, grid.maxZ - 8);
+
+    // Search along city roads until finding a guaranteed non-overlapping spot!
+    let found = isSpotClear(chosenVx, chosenVz);
+    if (!found) {
+      const axes: ('x' | 'z')[] = preferX ? ['x', 'z'] : ['z', 'x'];
+      outer: for (let pass = 0; pass < 2; pass++) {
+        const reqDist = pass === 0 ? minSpacing : 11;
+        for (const ax of axes) {
+          const lanes = ax === 'x' ? sortedRz : sortedRx;
+          const minAlong = (ax === 'x' ? grid.minX : grid.minZ) + 10;
+          const maxAlong = (ax === 'x' ? grid.maxX : grid.maxZ) - 10;
+          const baseAlong = THREE.MathUtils.clamp(ax === 'x' ? x : z, minAlong, maxAlong);
+          for (const lane of lanes) {
+            for (let step = 0; step <= 8; step++) {
+              const offset = step === 0 ? 0 : (step % 2 === 1 ? 1 : -1) * Math.ceil(step / 2) * 24;
+              const along = THREE.MathUtils.clamp(
+                baseAlong + offset,
+                minAlong,
+                maxAlong
+              );
+              for (const d of [1, -1] as const) {
+                const cx = ax === 'x' ? along : lane + (d === 1 ? -5.6 : 5.6);
+                const cz = ax === 'x' ? lane + (d === 1 ? 5.6 : -5.6) : along;
+                let clear = true;
+                for (const other of this.vehicles) {
+                  if (other.kind === 'maverick' && other.y > 4) continue;
+                  if (Math.hypot(other.x - cx, other.z - cz) < reqDist) {
+                    clear = false;
+                    break;
+                  }
+                }
+                if (clear) {
+                  chosenAxis = ax;
+                  chosenLane = lane;
+                  chosenDir = d;
+                  chosenVx = cx;
+                  chosenVz = cz;
+                  found = true;
+                  break outer;
+                }
+              }
+            }
+          }
+        }
       }
     }
 
-    const axis: 'x' | 'z' = bestRzDist <= bestRxDist ? 'x' : 'z';
-    const laneCoord = axis === 'x' ? bestRz : bestRx;
-    const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
-    const vx =
-      axis === 'x'
-        ? THREE.MathUtils.clamp(x, grid.minX + 6, grid.maxX - 6)
-        : laneCoord + (dir === 1 ? -5.6 : 5.6);
-    const vz =
-      axis === 'x'
-        ? laneCoord + (dir === 1 ? 5.6 : -5.6)
-        : THREE.MathUtils.clamp(z, grid.minZ + 6, grid.maxZ - 6);
     const yaw =
-      axis === 'x'
-        ? dir === 1
+      chosenAxis === 'x'
+        ? chosenDir === 1
           ? Math.PI * 0.5
           : -Math.PI * 0.5
-        : dir === 1
+        : chosenDir === 1
           ? 0
           : Math.PI;
 
-    const veh = this.spawnVehicle(kind, vx, vz, yaw, 'civilian', customColor);
-    veh.aiAxis = axis;
-    veh.aiDir = dir;
-    veh.aiLaneCoord = laneCoord;
+    const veh = this.spawnVehicle(kind, chosenVx, chosenVz, yaw, 'civilian', customColor);
+    veh.aiAxis = chosenAxis;
+    veh.aiDir = chosenDir;
+    veh.aiLaneCoord = chosenLane;
     veh.speed = THREE.MathUtils.clamp(VEHICLE_SPECS[kind].maxSpeed * 0.34, 6.5, 18.0);
     return veh;
   }
@@ -2962,6 +2993,7 @@ export class SanPalmaEngine {
               : 0.26;
     }
 
+    this.audio.unlock();
     this.playerPunchTimer = 0.16;
     this.audio.playGunshot(activeGun);
     this.shakeIntensity = Math.max(
@@ -5057,9 +5089,27 @@ export class SanPalmaEngine {
             const ox = other.x - v.x;
             const oz = other.z - v.z;
             const od = Math.hypot(ox, oz);
-            if (od < 10.5 && (ox * laneFwdX + oz * laneFwdZ) / Math.max(0.1, od) > 0.78) {
+            const isLargePair =
+              v.kind === 'bus' ||
+              v.kind === 'truck' ||
+              v.kind === 'kamaz' ||
+              other.kind === 'bus' ||
+              other.kind === 'truck' ||
+              other.kind === 'kamaz';
+            const minGap = isLargePair ? 10.5 : 7.8;
+            const brakeDist = isLargePair ? 18.0 : 14.5;
+            if (od < brakeDist && (ox * laneFwdX + oz * laneFwdZ) / Math.max(0.1, od) > 0.65) {
               blocked = true;
-              break;
+            }
+            // Hard vehicle-to-vehicle separation so cars never overlap or merge
+            if (od < minGap && od > 0.01) {
+              const push = (minGap - od) * 0.5;
+              v.x -= (ox / od) * push;
+              v.z -= (oz / od) * push;
+              if ((ox * laneFwdX + oz * laneFwdZ) / od > 0.15) {
+                blocked = true;
+                v.speed = Math.min(v.speed, 1.0);
+              }
             }
           }
         }
