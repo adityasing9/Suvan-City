@@ -11,9 +11,9 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.1.11-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable%20App-f59e0b?style=for-the-badge&logo=googlechrome&logoColor=white)](https://suvancity.vercel.app)
 
-Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **34 unique vehicles** (from an **F-22 VTOL Fighter Jet**, **Rhino Battle Tank**, & **Elita-1 Superbike** to custom `.glb` supercars & an **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
+Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **34 unique vehicles** (from custom `.glb` supercars, the **Elita-1 Superbike**, and the **Red Bull Kamaz-Master Dakar Truck** to an **F-22 VTOL Fighter Jet**, **Rhino Battle Tank**, & **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
 
-[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Tech Stack](#-tech-stack) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Car Design](#-luxury-car-design--3d-showroom) · [Vehicles (34)](#-vehicles--traffic-ai-34-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (16)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
+[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Tech Stack](#-tech-stack) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Vehicles & Bike Showroom](#-luxury-vehicles-superbike-red-bull-truck--3d-showroom) · [Vehicles (34)](#-vehicles--traffic-ai-34-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (17)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
 
 </div>
 
@@ -52,7 +52,7 @@ npm run dev
 | 🌍 **Multi-City Open World** | **Suvan City (Capital)**, **Venturas City**, **Southport Harbor**, **Northwood Valley & Himalayas**, **Suvan Desert**, **Suvan International Airport**, plus **Paleto Creek** & **East Valley** villages connected by bridges, scenic hill roads, and dirt off-road village trails |
 | ✈️ **VTOL Fighter Jet & Military** | Pilot an armed **F-22 Suvan Fighter Jet** (`Space` VTOL vertical takeoff/climb even from standstill + missiles via `Left Click`/`J`), **Rhino Battle Tank** (`120mm` cannon), **Army Humvee 4x4**, **Suvan Police HQ**, and live LSPD police patrols |
 | 🚑 **EMS Ambulance & Medical** | Board parked or cruising **Suvan EMS Ambulances** (`+45 HP` paramedic heal on entry + pulsing red/blue sirens) or visit **Suvan Capital General Hospital** (`E`) |
-| 🚗 **34 Unique Vehicles** | Custom 3D `.glb` supercars, muscle cars, Dakar truck, articulated bus & **Elita-1 Superbike** alongside bikes, cycles, ships, jets, helicopters, freight train, and sky metro |
+| 🚗 **34 Unique Vehicles** | Custom 3D `.glb` luxury supercars, muscle icons, **Red Bull Kamaz-Master 43509 Dakar Truck**, **Elita-1 Cyber Superbike**, and articulated bus alongside procedural exotics, bikes, ships, VTOL fighter jet, helicopter, freight train, and sky metro |
 | 🔊 **Procedural Real-Life Engine Audio** | Zero-asset **Web Audio API** synthesizer with per-vehicle waveforms, cylinder chop LFOs, 1–7 gear shifts, supercharger/turbo whine, WaveShaper overdrive, and heavy tractor-chug gunshot audio |
 | ⛽ **Petrol Pumps, Fuel & Cruise** | Refuel at 3 interactive **Petrol Pumps**, monitor the **Fuel Gauge**, tune top speed live with the **Speed Limiter (`-`/`+`)**, and toggle **Cruise Control (`L`)** |
 | 💥 **Cinematic Crashes** | High-speed impacts trigger `0.28x` slow-motion dilation, hitstop punch, crimson edge vignette, `+7` camera FOV kick, chassis pitch/hydraulic jolt, multi-layer sparks/fire/smoke bursts, and `CRASH!` / `HEAVY CRASH!` banners |
@@ -114,7 +114,7 @@ Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable 
 | **Emergency & Law** | `cruiser` (**LSPD Police Interceptor** + live traffic patrols), `ambulance` (**Suvan EMS Ambulance** — `+45 HP` paramedic heal on entry) |
 | **Custom `.glb` Supercars & GT** | `ferrari` (**Ferrari Daytona SP3**), `diablo` (**2000 Lamborghini Diablo GT**), `aston` (**2020 Aston Martin Vantage GTE**), `c63` (**2017 LB-Works Mercedes-Benz C63**) |
 | **Custom `.glb` Muscle** | `cuda` (**1971 Plymouth Hemi 'Cuda**), `hellcat` (**2015 Dodge Challenger SRT Hellcat**), `muscle` (**Classic Muscle Coupe**) |
-| **Custom `.glb` Heavy & Transit** | `kamaz` (**Kamaz-Master 43509 Dakar Truck**), `bus` (**Brisbane Metro Hess Lightram 25**) |
+| **Custom `.glb` Heavy & Transit** | `kamaz` (**Red Bull Kamaz-Master 43509 Dakar Truck** · `REDBULL`), `bus` (**Brisbane Metro Hess Lightram 25**) |
 | **Street & Performance** | `infernus`, `banshee`, `comet`, `kuruma`, `dominator`, `sabre`, `voodoo` (hydraulics via `X`), `taxi`, `rancher` |
 | **Rural & Hauling** | `tractor` (**Swaraj 855 Indian Tractor**), `truck` (**Semi Hauler**) |
 | **Two-Wheelers** | `elita` (**Elita-1 Superbike** `.glb` · 176 MPH), `nrg500` (**NRG-500 Superbike**), `sanchez` (**Dirt Bike**), `cycle` (**BMX Bicycle**) |
@@ -124,13 +124,13 @@ Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable 
 
 ---
 
-## 🏎️ Luxury Car Design & 3D Showroom
+## 🏎️ Luxury Vehicles, Superbike, Red Bull Truck & 3D Showroom
 
-Suvan City combines **Draco-compressed `.glb` showroom exotics & muscle icons** with a **custom PBR procedural flagship hypercar (`Infernus GT Luxury`)** — rendered in Three.js with ACES filmic lighting, physical clearcoat, carbon aerodynamic trim, and real steering/spinning wheel rigs.
+Suvan City showcases **all 14 luxury, exotic, superbike, Dakar rally & flagship rides** — pairing **Draco-compressed `.glb` showroom supercars, muscle icons, the Elita-1 Superbike, and the Red Bull Kamaz-Master 43509 Dakar Truck** with **PBR procedural luxury flagships** (`Infernus GT Luxury`, `Comet SR Turbo`, `Banshee 900R`, `Dominator GTX`, `NRG-500 Superbike`, & `F-22 Suvan Fighter Jet`) rendered in Three.js with ACES filmic lighting, physical clearcoat, carbon aerodynamic trim, and real steering/spinning wheel rigs.
 
-![Suvan City Luxury Car Showroom](public/images/showcase/luxury-fleet-grid.jpg)
+![Suvan City Luxury Fleet, Superbike & Red Bull Truck 3D Showroom](public/images/showcase/luxury-fleet-grid.jpg)
 
-### 🎨 Showcase Gallery & Specs
+### 🎨 Showcase Gallery & Specs (All Luxury Vehicles, Bike & Red Bull Truck)
 
 <table>
   <tr>
@@ -146,7 +146,7 @@ Suvan City combines **Draco-compressed `.glb` showroom exotics & muscle icons** 
       <br />
       <strong>2000 Lamborghini Diablo GT</strong> (<code>diablo.glb</code>)
       <br />
-      <sub><b>184 MPH</b> (67 u/s) · 130 HP · Mechanic Delivery</sub>
+      <sub><b>184 MPH</b> (67 u/s) · 130 HP · V12 Exotic · Mechanic</sub>
     </td>
   </tr>
   <tr>
@@ -155,14 +155,14 @@ Suvan City combines **Draco-compressed `.glb` showroom exotics & muscle icons** 
       <br />
       <strong>2020 Aston Martin Vantage GTE</strong> (<code>aston.glb</code>)
       <br />
-      <sub><b>176 MPH</b> (64 u/s) · 135 HP · Turbo GT Spec</sub>
+      <sub><b>176 MPH</b> (64 u/s) · 135 HP · Turbo GT Spec · Mechanic</sub>
     </td>
     <td width="50%" align="center">
       <img src="public/images/showcase/c63.jpg" alt="2017 LB-Works Mercedes C63 3D Model" width="100%" />
       <br />
       <strong>2017 LB-Works Mercedes-Benz C63</strong> (<code>c63.glb</code>)
       <br />
-      <sub><b>160 MPH</b> (58 u/s) · 135 HP · Widebody Aero</sub>
+      <sub><b>160 MPH</b> (58 u/s) · 135 HP · Widebody Aero · Mechanic</sub>
     </td>
   </tr>
   <tr>
@@ -182,12 +182,67 @@ Suvan City combines **Draco-compressed `.glb` showroom exotics & muscle icons** 
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center">
-      <img src="public/images/showcase/infernus.jpg" alt="Infernus GT Luxury Procedural 3D Design" width="66%" />
+    <td width="50%" align="center">
+      <img src="public/images/showcase/elita.jpg" alt="Elita-1 Superbike 3D Model" width="100%" />
       <br />
-      <strong>Infernus GT Luxury</strong> (Procedural PBR Hypercar · <code>createLuxurySupercarVisual</code>)
+      <strong>Elita-1 Superbike</strong> (<code>elita_bike.glb</code>)
       <br />
-      <sub><b>187 MPH</b> (68 u/s) · 135 HP · Pearl Ivory Clearcoat (<code>1.0</code>), Carbon Splitter, Side Gold Blades, Mid-Rear V10 Louvers &amp; Quad Gold Exhausts · <code>LUXURY</code></sub>
+      <sub><b>176 MPH</b> (64 u/s) · 115 HP · 17k RPM Italian V4 · <code>ELITA</code> / Mechanic</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/nrg500.jpg" alt="NRG-500 Superbike 3D Model" width="100%" />
+      <br />
+      <strong>NRG-500 Superbike</strong> (Procedural Racing Bike)
+      <br />
+      <sub><b>171 MPH</b> (62 u/s) · 75 HP · 15k RPM Inline-4 + Gold Alloys · <code>BIKE</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/kamaz.jpg" alt="Red Bull Kamaz-Master 43509 Dakar Truck 3D Model" width="100%" />
+      <br />
+      <strong>Red Bull Kamaz-Master 43509 Dakar Truck</strong> (<code>kamaz.glb</code>)
+      <br />
+      <sub><b>121 MPH</b> (44 u/s) · 260 HP · Heavy Rally Diesel · <code>REDBULL</code> / Mechanic</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/infernus.jpg" alt="Infernus GT Luxury Procedural 3D Design" width="100%" />
+      <br />
+      <strong>Infernus GT Luxury</strong> (Procedural PBR Hypercar)
+      <br />
+      <sub><b>187 MPH</b> (68 u/s) · 135 HP · Ivory Clearcoat + Gold Trim · <code>LUXURY</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/comet.jpg" alt="Comet SR Turbo 3D Model" width="100%" />
+      <br />
+      <strong>Comet SR Turbo</strong> (Procedural GT Coupe)
+      <br />
+      <sub><b>160 MPH</b> (58 u/s) · 115 HP · Flat-6 Zing + Carbon Wing &amp; Diffuser</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/banshee.jpg" alt="Banshee 900R Roadster 3D Model" width="100%" />
+      <br />
+      <strong>Banshee 900R Roadster</strong> (Procedural Supercar)
+      <br />
+      <sub><b>138 MPH</b> (50 u/s) · 90 HP · Twin-Exhaust Sports Roadster</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/dominator.jpg" alt="Dominator GTX Widebody 3D Model" width="100%" />
+      <br />
+      <strong>Dominator GTX</strong> (Procedural Widebody Muscle)
+      <br />
+      <sub><b>146 MPH</b> (53 u/s) · 145 HP · V8 Supercharger Blower + Dual Racing Stripes</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/fighterjet.jpg" alt="F-22 Suvan Fighter Jet 3D Model" width="100%" />
+      <br />
+      <strong>F-22 Suvan Fighter Jet</strong> (VTOL Armed Jet)
+      <br />
+      <sub><b>297 MPH</b> (108 u/s) · 260 HP · Vertical Takeoff + Missiles · <code>FIGHTERJET</code></sub>
     </td>
   </tr>
 </table>
@@ -252,7 +307,7 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 
 ## 📱 SuvanPhone, Map, Website Tools & Cheats
 
-- **SuvanPhone (`/`):** Call Mechanic delivery (including **F-22 Fighter Jet**, **Rhino Tank**, **Army Humvee**, **Suvan EMS Ambulance**, **Swaraj 855 Tractor**, and custom `.glb` rides), buy weapons/ammo from Ammu-Nation, launch missions, switch Weather/Time, tune Radio, or book Inter-City Transit.
+- **SuvanPhone (`/`):** Call Mechanic delivery (including **F-22 Fighter Jet**, **Rhino Tank**, **Army Humvee**, **Suvan EMS Ambulance**, **Elita-1 Superbike**, **Red Bull Kamaz Dakar Truck**, **Swaraj 855 Tractor**, and all custom `.glb` rides), buy weapons/ammo from Ammu-Nation, launch missions, switch Weather/Time, tune Radio, or book Inter-City Transit.
 - **Tactical Map (`M`):** Live interactive SVG map showing cities, rivers, bridges, petrol pumps, Police HQ, Army Base, Hospital, shops, helipads, rail/metro lines, mission beacons, and Fast Travel.
 - **6 Camera Angles (`C` to cycle, `[` Free-Look, `Alt` Rearview, `Right-Click` Aim):** `Medium`, `Far`, `First-Person`, `Close`, `Cinematic`, `Top-Down`.
 - **Installable PWA (`PwaInstallControl`):** Custom Suvan City app icons (`/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`), web manifest (`app/manifest.ts`), and offline-friendly service worker (`public/sw.js`) let you install Suvan City as a native desktop/mobile app directly from Chrome/Edge.
@@ -261,7 +316,7 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 - **Save System:** Progress persists automatically to `localStorage` (`san_palma_save_v1`) for cash, respect, completed missions, stashes, best stunt distance, settings, and city friend affinity.
 
 <details>
-<summary><strong>🎮 All 16 Cheat Codes (Press <code>`</code> to open Cheat Pad or type in-game)</strong></summary>
+<summary><strong>🎮 All 17 Cheat Codes (Press <code>`</code> to open Cheat Pad or type in-game)</strong></summary>
 
 | Code | Aliases | Effect |
 |---|---|---|
@@ -281,6 +336,7 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 | `HUMVEE` | `ARMY`, `PATRIOT` | Spawn Army Humvee 4x4 |
 | `AMBULANCE` | `EMS`, `MEDIC` | Spawn Suvan EMS Ambulance (`+45 HP` on entry) |
 | `ELITA` | `ARCEE`, `CYBERBIKE`, `ROTF` | Spawn Elita-1 Custom GLB Superbike |
+| `REDBULL` | `KAMAZ`, `DAKAR` | Spawn Red Bull Kamaz-Master 43509 Dakar Truck |
 
 </details>
 
@@ -329,7 +385,7 @@ suvan-city/
 ├── lib/game/
 │   ├── engine.ts               # Core Three.js loop, physics, VTOL jets, traffic AI, crashes, culling, radar
 │   ├── world.ts                # Multi-city terrain, roads, bridges, rivers, petrol pumps, police/army bases
-│   ├── models.ts               # Procedural vehicle/animal/prop meshes, GLB helpers & 16 cheats
+│   ├── models.ts               # Procedural vehicle/animal/prop meshes, GLB helpers & 17 cheats
 │   ├── characters.ts           # Stylized 3D characters, animations, pedestrian & crew presets
 │   ├── audio.ts                # Procedural Web Audio engine (33 PROFILES + Maverick rotor, SFX, 6 stations)
 │   ├── missions.ts             # 8 mission definitions
@@ -339,7 +395,7 @@ suvan-city/
 └── public/
     ├── models/                 # Custom .glb 3D vehicles, Lucia & Elena characters, cat companion
     ├── images/
-    │   ├── showcase/           # 3D luxury car showroom renders embedded in README.md
+    │   ├── showcase/           # 3D luxury fleet, bikes & Red Bull truck renders in README.md
     │   └── ...                 # Protagonist & character portraits
     ├── sw.js                   # Service worker for PWA installability
     ├── icon-192.png            # PWA & favicon icon (192x192)

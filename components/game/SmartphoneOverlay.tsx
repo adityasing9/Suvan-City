@@ -60,7 +60,7 @@ const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
   { kind: 'aston', name: 'Aston Martin Vantage GTE', tag: '176 MPH · GT Race' },
   { kind: 'hellcat', name: 'Dodge Challenger Hellcat', tag: '165 MPH · LBWorks' },
   { kind: 'c63', name: 'Mercedes C63 LBWorks', tag: '160 MPH · Coupe' },
-  { kind: 'kamaz', name: 'Kamaz-Master 43509', tag: '121 MPH · Rally Truck' },
+  { kind: 'kamaz', name: 'Red Bull Kamaz Dakar', tag: '121 MPH · Red Bull 4x4' },
   { kind: 'bus', name: 'Brisbane LightTram Bus', tag: '88 MPH · Transit' },
   { kind: 'muscle', name: 'Classic Source Coupe', tag: '138 MPH · Classic' },
   { kind: 'infernus', name: 'Infernus GT', tag: '187 MPH · Hypercar' },

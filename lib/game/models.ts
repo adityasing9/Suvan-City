@@ -268,6 +268,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn Elita-1 Superbike',
     description: 'Drops the custom magenta Elita-1 racing superbike right ahead.',
   },
+  {
+    code: 'REDBULL',
+    aliases: ['REDBULL', 'KAMAZ', 'DAKAR'],
+    label: 'Spawn Red Bull Kamaz Dakar Truck',
+    description: 'Drops the Red Bull #500 Kamaz-Master 43509 Dakar rally truck right ahead.',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -304,6 +310,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.35,
     width: 2.08,
     maxHealth: 90,
+    isLuxury: true,
   },
   infernus: {
     name: 'Infernus GT Luxury',
@@ -350,6 +357,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.72,
     width: 2.18,
     maxHealth: 145,
+    isLuxury: true,
   },
   tractor: {
     name: 'Swaraj 855 Indian Tractor',
@@ -373,6 +381,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 0.88,
     maxHealth: 75,
     isBike: true,
+    isLuxury: true,
   },
   sanchez: {
     name: 'Sanchez Street Bike',
@@ -563,7 +572,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     isLuxury: true,
   },
   kamaz: {
-    name: 'Kamaz-Master 43509 Rally',
+    name: 'Red Bull Kamaz Dakar Truck',
     kind: 'kamaz',
     color: 0x2563eb,
     maxSpeed: 44,
@@ -572,6 +581,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 6.8,
     width: 2.5,
     maxHealth: 260,
+    isLuxury: true,
   },
   hellcat: {
     name: 'Dodge Challenger Hellcat',
@@ -583,6 +593,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.9,
     width: 2.05,
     maxHealth: 140,
+    isLuxury: true,
     hasHydraulics: true,
   },
   muscle: {

@@ -1983,6 +1983,8 @@ export class SanPalmaEngine {
       spawnAhead('ambulance', 7.5);
     } else if (match.code === 'ELITA') {
       spawnAhead('elita', 5.8);
+    } else if (match.code === 'REDBULL') {
+      spawnAhead('kamaz', 8.5);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
