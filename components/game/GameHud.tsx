@@ -772,31 +772,69 @@ export function GameHud({
               className="block h-[150px] sm:h-[180px] w-full"
             />
 
-            {/* Iconic GTA V Segmented Tri-Bar (Green Health | Blue Armor | Gold Special Ability) */}
-            <div className="grid grid-cols-12 gap-[2px] bg-stone-950 p-[2px]">
-              <div className="col-span-6 h-2 overflow-hidden bg-stone-800" title={`Health ${hud.health}%`}>
-                <div
-                  className="h-full bg-emerald-500 transition-[width] duration-150"
-                  style={{ width: `${Math.max(0, Math.min(100, hud.health))}%` }}
-                />
+            {/* Character Health, Armor & Special Ability Readout + Bars */}
+            <div className="bg-stone-950/95 px-2 py-1.5 space-y-1 border-t border-stone-800">
+              <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase">
+                <span className="text-emerald-400">
+                  {hud.characterName} HP{' '}
+                  <span className="font-mono tabular-nums text-stone-100">
+                    {Math.round(hud.health)}%
+                  </span>
+                </span>
+                <span className="text-sky-400">
+                  Armor{' '}
+                  <span className="font-mono tabular-nums text-stone-100">
+                    {Math.round(hud.armor)}%
+                  </span>
+                </span>
               </div>
-              <div className="col-span-3 h-2 overflow-hidden bg-stone-800" title={`Armor ${hud.armor}%`}>
+              <div className="grid grid-cols-12 gap-[2px]">
+                <div className="col-span-6 h-2.5 overflow-hidden rounded-xs bg-stone-800" title={`Health ${hud.health}%`}>
+                  <div
+                    className={`h-full transition-[width] duration-150 ${
+                      hud.health > 50 ? 'bg-emerald-500' : hud.health > 25 ? 'bg-amber-400' : 'bg-rose-500'
+                    }`}
+                    style={{ width: `${Math.max(0, Math.min(100, hud.health))}%` }}
+                  />
+                </div>
+                <div className="col-span-3 h-2.5 overflow-hidden rounded-xs bg-stone-800" title={`Armor ${hud.armor}%`}>
+                  <div
+                    className="h-full bg-sky-400 transition-[width] duration-150"
+                    style={{ width: `${Math.max(0, Math.min(100, hud.armor))}%` }}
+                  />
+                </div>
                 <div
-                  className="h-full bg-sky-400 transition-[width] duration-150"
-                  style={{ width: `${Math.max(0, Math.min(100, hud.armor))}%` }}
-                />
+                  className="col-span-3 h-2.5 overflow-hidden rounded-xs bg-stone-800"
+                  title={`${hud.abilityName} ${hud.specialPct}% (Press Q)`}
+                >
+                  <div
+                    className={`h-full transition-[width] duration-150 ${
+                      hud.specialActive ? 'bg-amber-300' : 'bg-amber-500'
+                    }`}
+                    style={{ width: `${Math.max(0, Math.min(100, hud.specialPct))}%` }}
+                  />
+                </div>
               </div>
-              <div
-                className="col-span-3 h-2 overflow-hidden bg-stone-800"
-                title={`${hud.abilityName} ${hud.specialPct}% (Press Q)`}
-              >
-                <div
-                  className={`h-full transition-[width] duration-150 ${
-                    hud.specialActive ? 'bg-amber-300' : 'bg-amber-500'
-                  }`}
-                  style={{ width: `${Math.max(0, Math.min(100, hud.specialPct))}%` }}
-                />
-              </div>
+              {hud.inVehicle && (
+                <div className="pt-0.5 space-y-0.5">
+                  <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase">
+                    <span className="text-amber-300 truncate max-w-[190px]">{hud.vehicleName} HP</span>
+                    <span className="font-mono tabular-nums text-stone-100">{hud.vehicleHealth}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-xs bg-stone-800" title={`Vehicle Health ${hud.vehicleHealth}%`}>
+                    <div
+                      className={`h-full transition-[width] duration-150 ${
+                        hud.vehicleHealth > 60
+                          ? 'bg-emerald-400'
+                          : hud.vehicleHealth > 30
+                            ? 'bg-amber-400'
+                            : 'bg-rose-500'
+                      }`}
+                      style={{ width: `${Math.max(0, Math.min(100, hud.vehicleHealth))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1081,9 +1119,38 @@ export function GameHud({
             </div>
 
             {hud.inVehicle ? (
-              <div className="rounded bg-[#14100d]/88 border border-stone-800 px-4 py-2.5 min-w-[196px]">
+              <div className="rounded bg-[#14100d]/88 border border-stone-800 px-4 py-2.5 min-w-[210px]">
                 <div className="font-display text-sm font-bold tracking-wider text-amber-400 uppercase">
                   {hud.vehicleName}
+                </div>
+
+                <div className="mt-1 space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-stone-300 uppercase">
+                    <span>Vehicle Health</span>
+                    <span
+                      className={`font-mono tabular-nums font-bold ${
+                        hud.vehicleHealth > 60
+                          ? 'text-emerald-400'
+                          : hud.vehicleHealth > 30
+                            ? 'text-amber-300'
+                            : 'text-rose-400'
+                      }`}
+                    >
+                      {hud.vehicleHealth}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-stone-800">
+                    <div
+                      className={`h-full transition-[width] duration-150 ${
+                        hud.vehicleHealth > 60
+                          ? 'bg-emerald-400'
+                          : hud.vehicleHealth > 30
+                            ? 'bg-amber-400'
+                            : 'bg-rose-500'
+                      }`}
+                      style={{ width: `${Math.max(0, Math.min(100, hud.vehicleHealth))}%` }}
+                    />
+                  </div>
                 </div>
 
                 <div className="mt-0.5 flex items-baseline justify-end gap-3">
