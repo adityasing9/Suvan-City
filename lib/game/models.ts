@@ -105,6 +105,20 @@ export const PROTAGONISTS: Record<CharacterId, CharacterProfile> = {
     personalVehicle: 'rancher',
     personalColor: 0xb91c1c,
   },
+  lucia: {
+    id: 'lucia',
+    name: 'Lucia',
+    role: 'Vice & Desert Runner',
+    abilityName: 'Eagle Eye',
+    abilityDesc: 'Sharp-shooter slow-mo focus & 1.6x weapon damage.',
+    accentHex: '#f43f5e',
+    shirtHex: 0xf4f4f5,
+    pantsHex: 0x2563eb,
+    skinHex: 0xc68b67,
+    startPos: { x: 40, z: -24 },
+    personalVehicle: 'banshee',
+    personalColor: 0xe11d48,
+  },
 };
 
 export interface VehicleVisual {

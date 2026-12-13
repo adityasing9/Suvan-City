@@ -28,7 +28,7 @@ export type DistrictId =
 
 export type AnimalKind = 'deer' | 'cow' | 'camel' | 'dog' | 'bird';
 
-export type CharacterId = 'marcus' | 'dante' | 'vince';
+export type CharacterId = 'marcus' | 'dante' | 'vince' | 'lucia';
 
 export interface CharacterProfile {
   id: CharacterId;

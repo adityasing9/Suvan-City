@@ -326,6 +326,7 @@ export class SanPalmaEngine {
     marcus: { x: 136, z: 116, yaw: Math.PI },
     dante: { x: 26, z: 32, yaw: Math.PI },
     vince: { x: -130, z: -18, yaw: Math.PI * 0.5 },
+    lucia: { x: 40, z: -24, yaw: Math.PI },
   };
   private switchAnim: {
     t: number;
@@ -1402,7 +1403,7 @@ export class SanPalmaEngine {
   }
 
   public cycleCharacter(): void {
-    const order: CharacterId[] = ['marcus', 'dante', 'vince'];
+    const order: CharacterId[] = ['marcus', 'dante', 'vince', 'lucia'];
     const next = order[(order.indexOf(this.characterId) + 1) % order.length];
     this.switchCharacter(next);
   }
@@ -2731,7 +2732,12 @@ export class SanPalmaEngine {
           ? 'pistol'
           : this.weapon;
 
-    const dmgMult = this.specialActive && this.characterId === 'vince' ? 2.0 : 1.0;
+    const dmgMult =
+      this.specialActive && this.characterId === 'vince'
+        ? 2.0
+        : this.specialActive && this.characterId === 'lucia'
+          ? 1.6
+          : 1.0;
 
     if (activeGun === 'rpg') {
       if (this.rpgAmmo <= 0) {

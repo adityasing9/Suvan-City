@@ -335,6 +335,35 @@ function buildVinceHairAndBeard(): THREE.Group {
   return g;
 }
 
+function buildLuciaHairAndBandana(hairMat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.152, 14, 12), hairMat);
+  crown.scale.set(1.02, 0.92, 1.06);
+  crown.position.set(0, 0.062, -0.02);
+  crown.castShadow = true;
+  g.add(crown);
+
+  const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.34, 8), hairMat);
+  ponytail.rotation.x = Math.PI * 0.85;
+  ponytail.position.set(0, -0.04, -0.18);
+  g.add(ponytail);
+
+  const bandanaMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.72 });
+  const bandana = new THREE.Mesh(new THREE.TorusGeometry(0.146, 0.024, 6, 18), bandanaMat);
+  bandana.rotation.x = Math.PI * 0.45;
+  bandana.position.set(0, 0.075, -0.01);
+  g.add(bandana);
+
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.2, metalness: 0.9 });
+  [-0.145, 0.145].forEach((ex) => {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 6, 12), goldMat);
+    hoop.rotation.y = Math.PI / 2;
+    hoop.position.set(ex, -0.025, 0);
+    g.add(hoop);
+  });
+  return g;
+}
+
 function buildFemaleBobHair(hairMat: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   const crown = new THREE.Mesh(new THREE.SphereGeometry(0.154, 14, 12), hairMat);
@@ -795,15 +824,22 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
     headGroup.add(vinceHair);
     bodyGroup.add(dogTagChain);
 
+    // 4) Lucia Look: Dark ponytail + red bandana + gold hoops + sleek sunglasses
+    const luciaHair = buildLuciaHairAndBandana(hairMat);
+    const luciaShades = buildSunglasses(false);
+    headGroup.add(luciaHair, luciaShades);
+
     protagonistLooks = {
       marcus: [marcusHair, marcusShades, marcusChainGroup],
       dante: [danteHair, danteShades, pocketSquare],
       vince: [vinceHair, dogTagChain],
+      lucia: [luciaHair, luciaShades],
     };
 
     // Start visible as Marcus
     for (const obj of protagonistLooks.dante) obj.visible = false;
     for (const obj of protagonistLooks.vince) obj.visible = false;
+    for (const obj of protagonistLooks.lucia) obj.visible = false;
   } else if (isPolice) {
     // LSPD Patrol Officer: peaked police cap with gold emblem, tactical aviators & blue LSPD marker
     const cap = buildPoliceCap();
@@ -1195,6 +1231,14 @@ export function applyProtagonistLook(vis: CharacterVisual, id: CharacterId): voi
     vis.shoeMat.color.setHex(0x1c1917); // Polished leather oxfords
     vis.skinMat.color.setHex(0xd9a074);
     vis.hairMat.color.setHex(0x171717);
+  } else if (id === 'lucia') {
+    vis.shirtMat.color.setHex(0xf4f4f5); // White fitted cropped top
+    vis.sleeveMat.color.setHex(0xc68b67); // Sleeveless arms (skin tone)
+    vis.innerShirtMat.color.setHex(0xf4f4f5);
+    vis.pantsMat.color.setHex(0x2563eb); // Classic denim blue jeans
+    vis.shoeMat.color.setHex(0xdc2626); // Red & black high-top sneakers
+    vis.skinMat.color.setHex(0xc68b67);
+    vis.hairMat.color.setHex(0x1c1412);
   } else {
     // Vince
     vis.shirtMat.color.setHex(0x292524); // Dark leather biker vest
@@ -1207,7 +1251,7 @@ export function applyProtagonistLook(vis: CharacterVisual, id: CharacterId): voi
   }
 
   if (vis.protagonistLooks) {
-    for (const key of ['marcus', 'dante', 'vince'] as CharacterId[]) {
+    for (const key of ['marcus', 'dante', 'vince', 'lucia'] as CharacterId[]) {
       const active = key === id;
       for (const obj of vis.protagonistLooks[key]) {
         obj.visible = active;

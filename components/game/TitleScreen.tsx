@@ -27,6 +27,13 @@ const CAST_CARDS = [
     border: 'border-orange-400/80',
     accent: 'text-orange-300',
   },
+  {
+    name: 'Lucia',
+    role: 'Vice & Desert Runner',
+    src: '/images/char-lucia.jpg',
+    border: 'border-rose-400/80',
+    accent: 'text-rose-300',
+  },
 ];
 
 interface TitleScreenProps {
@@ -53,7 +60,7 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
         <span aria-hidden="true">·</span>
         <span>SuvanPhone &amp; Heists</span>
         <span aria-hidden="true">·</span>
-        <span>3 Protagonists</span>
+        <span>4 Protagonists</span>
       </div>
 
       {/* Left-aligned bespoke SVG Title Lockup & Start CTA */}
