@@ -6085,8 +6085,8 @@ export class SanPalmaEngine {
     }
 
     // Free roam (Missions Mode only): step into a mission beacon to start
-    if (this.missionsMode && !this.activeMissionDef) {
-      if (ay < 4) {
+    if (!this.activeMissionDef) {
+      if (this.missionsMode && ay < 4) {
         for (const m of MISSIONS) {
           if (Math.hypot(ax - m.startPos.x, az - m.startPos.z) < 4.0) {
             this.beginMission(m);
@@ -6099,7 +6099,7 @@ export class SanPalmaEngine {
 
     const def = this.activeMissionDef;
     const state = this.activeMissionState;
-    if (!state) return;
+    if (!def || !state) return;
 
     if (state.timeRemaining !== null) {
       state.timeRemaining -= dt;
