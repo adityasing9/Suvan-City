@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { ReactNode, useEffect } from 'react';
+import Image from 'next/image';
 import { motion } from 'motion/react';
 import {
-  BookOpen,
   Car,
   Compass,
   Flame,
@@ -12,9 +12,12 @@ import {
   Map,
   Plane,
   Play,
+  Radio,
+  ShieldAlert,
   Smartphone,
-  Target,
+  Sparkles,
   Terminal,
+  TrainFront,
   X,
 } from 'lucide-react';
 import { HudSnapshot } from '@/lib/game/types';
@@ -24,6 +27,31 @@ interface QuickstartModalProps {
   onClose: () => void;
   onStartFromTitle?: () => void;
 }
+
+function KeyCap({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex items-center justify-center rounded border border-stone-600/90 border-b-2 border-b-black bg-[#0d0a08] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-amber-300 shadow-[0_1px_0_rgba(255,255,255,0.08)_inset]">
+      {children}
+    </kbd>
+  );
+}
+
+function GuideRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5 text-[12px] leading-snug text-stone-300">
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <span>{children}</span>
+    </li>
+  );
+}
+
+const QUICK_CHEATS = [
+  { code: 'FIGHTERJET', desc: 'F-22 Jet' },
+  { code: 'TANK', desc: 'Rhino Tank' },
+  { code: 'AMBULANCE', desc: '+45 HP EMS' },
+  { code: 'HESOYAM', desc: '+$250k & HP' },
+  { code: 'AEZAKMI', desc: 'No Police' },
+];
 
 export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartModalProps) {
   useEffect(() => {
@@ -46,200 +74,263 @@ export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartMo
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/82 p-4 select-text"
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/82 backdrop-blur-md p-3 sm:p-5 select-text"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 10 }}
-        transition={{ duration: 0.16 }}
-        className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-[#15110e] border border-stone-700/90 p-5 sm:p-7 text-stone-100 shadow-2xl space-y-5"
+        exit={{ opacity: 0, scale: 0.96, y: 12 }}
+        transition={{ duration: 0.18 }}
+        className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-amber-500/30 bg-gradient-to-b from-[#1b140f] via-[#15100c] to-[#100c09] text-stone-100 shadow-[0_24px_80px_rgba(0,0,0,0.88),0_0_45px_rgba(245,158,11,0.1)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="quickstart-modal-title"
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-stone-800 pb-3.5">
-          <div>
-            <h2
-              id="quickstart-modal-title"
-              className="flex items-center gap-2 font-display text-2xl sm:text-3xl font-extrabold tracking-wide text-amber-400 uppercase"
+        {/* Top Accent Light Bar */}
+        <div
+          className="h-[3px] w-full bg-gradient-to-r from-emerald-400 via-amber-400 to-sky-400"
+          aria-hidden="true"
+        />
+
+        <div className="p-5 sm:p-6 space-y-5">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 border-b border-stone-800/90 pb-4">
+            <div className="flex items-center gap-3.5">
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-amber-400/60 bg-stone-900 shadow-lg">
+                <Image
+                  src="/icon-192.png"
+                  alt="Suvan City"
+                  fill
+                  sizes="44px"
+                  className="object-cover"
+                />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2
+                    id="quickstart-modal-title"
+                    className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide uppercase bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400 bg-clip-text text-transparent"
+                  >
+                    Suvan City Quickstart
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold tracking-widest text-amber-300 uppercase">
+                    <Sparkles className="h-3 w-3" />
+                    30s Briefing
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs sm:text-sm text-stone-400">
+                  Master street cruising, VTOL fighter jets, Free Roam vs. Missions, and cheats at a glance.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-stone-800 bg-stone-900/80 p-1.5 text-stone-400 hover:border-stone-600 hover:bg-stone-800 hover:text-stone-100 transition-colors cursor-pointer"
+              aria-label="Close quickstart guide"
             >
-              <BookOpen className="h-6 w-6 text-amber-400 shrink-0" />
-              <span>Suvan City Quickstart Guide</span>
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-stone-400">
-              Everything you need in 30 seconds — driving, VTOL fighter jets, Free Roam vs. Missions, and cheats.
-            </p>
+              <X className="h-5 w-5" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1.5 text-stone-400 hover:bg-stone-800 hover:text-stone-100 cursor-pointer"
-            aria-label="Close quickstart guide"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
-        {/* 4-Card Visual Guide Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
-          {/* Card 1 */}
-          <div className="rounded-lg border border-stone-800 bg-[#1c1612] p-4 space-y-2.5">
-            <div className="flex items-center gap-2 font-display text-base font-bold tracking-wide text-emerald-300 uppercase">
-              <Compass className="h-4 w-4 text-emerald-400" />
-              <span>1. Hit the Streets (First 30s)</span>
+          {/* 4-Card Visual Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {/* Card 01: Streets & Crew */}
+            <div className="relative overflow-hidden rounded-xl border border-emerald-500/25 bg-gradient-to-br from-emerald-950/35 via-[#181411] to-[#120e0b] p-4 shadow-lg space-y-3">
+              <div className="flex items-center justify-between border-b border-emerald-500/15 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+                    <Compass className="h-3.5 w-3.5" />
+                  </span>
+                  <h3 className="font-display text-base font-bold tracking-wide text-emerald-300 uppercase">
+                    Hit the Streets
+                  </h3>
+                </div>
+                <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-400/75">
+                  01
+                </span>
+              </div>
+
+              <ul className="space-y-2">
+                <GuideRow icon={<Car className="h-3.5 w-3.5 text-emerald-400" />}>
+                  Move &amp; drive with <KeyCap>W</KeyCap> <KeyCap>A</KeyCap> <KeyCap>S</KeyCap>{' '}
+                  <KeyCap>D</KeyCap> · toggle free camera look with <KeyCap>[</KeyCap>.
+                </GuideRow>
+                <GuideRow icon={<Sparkles className="h-3.5 w-3.5 text-amber-300" />}>
+                  <strong className="text-stone-100">Hijack Traffic:</strong> Step in front of any moving car so it honks &amp; halts, then press <KeyCap>F</KeyCap> to board.
+                </GuideRow>
+                <GuideRow icon={<Compass className="h-3.5 w-3.5 text-emerald-400" />}>
+                  Press <KeyCap>V</KeyCap> anytime to swap between <strong className="text-stone-100">5 protagonists</strong> across the map.
+                </GuideRow>
+                <GuideRow icon={<Smartphone className="h-3.5 w-3.5 text-sky-400" />}>
+                  Press <KeyCap>/</KeyCap> for <strong className="text-stone-100">SuvanPhone</strong> to spawn any ride via Mechanic.
+                </GuideRow>
+              </ul>
             </div>
-            <ul className="space-y-1.5 text-stone-300 leading-relaxed">
-              <li>
-                <span className="font-mono text-amber-300">WASD / Arrows</span> to walk or drive; move mouse (or{' '}
-                <span className="font-mono text-amber-300">[</span> Free-Look) to pan camera.
-              </li>
-              <li>
-                <span className="font-semibold text-white">Stop &amp; Steal Cars:</span> Step in front of any moving car — it honks and brakes to a halt, then press{' '}
-                <span className="font-mono text-amber-300">F</span> to board.
-              </li>
-              <li>
-                <span className="font-mono text-amber-300">V</span> switches between 5 protagonists (Marcus, Dante, Vince, Lucia, Elena).
-              </li>
-              <li className="flex items-start gap-1.5">
-                <Smartphone className="h-3.5 w-3.5 text-sky-400 shrink-0 mt-0.5" />
-                <span>
-                  Press <span className="font-mono text-amber-300">/</span> for <strong>SuvanPhone</strong> to summon any ride (Ferrari, Tractor, Tank, Jet, Ambulance) right to you.
-                </span>
-              </li>
-            </ul>
-          </div>
 
-          {/* Card 2 */}
-          <div className="rounded-lg border border-stone-800 bg-[#1c1612] p-4 space-y-2.5">
-            <div className="flex items-center gap-2 font-display text-base font-bold tracking-wide text-sky-300 uppercase">
-              <Plane className="h-4 w-4 text-sky-400" />
-              <span>2. Fly the F-22 Fighter Jet &amp; Air</span>
+            {/* Card 02: Air & Sea */}
+            <div className="relative overflow-hidden rounded-xl border border-sky-500/25 bg-gradient-to-br from-sky-950/35 via-[#181411] to-[#120e0b] p-4 shadow-lg space-y-3">
+              <div className="flex items-center justify-between border-b border-sky-500/15 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-300">
+                    <Plane className="h-3.5 w-3.5" />
+                  </span>
+                  <h3 className="font-display text-base font-bold tracking-wide text-sky-300 uppercase">
+                    Rule the Skies &amp; Sea
+                  </h3>
+                </div>
+                <span className="font-mono text-[10px] font-bold tracking-widest text-sky-400/75">
+                  02
+                </span>
+              </div>
+
+              <ul className="space-y-2">
+                <GuideRow icon={<Plane className="h-3.5 w-3.5 text-sky-400" />}>
+                  <strong className="text-stone-100">VTOL Fighter Jet:</strong> Hold <KeyCap>Space</KeyCap> to lift vertically right from standstill — no long runway needed!
+                </GuideRow>
+                <GuideRow icon={<Flame className="h-3.5 w-3.5 text-orange-400" />}>
+                  <KeyCap>W</KeyCap> supersonic thrust · <KeyCap>A</KeyCap>/<KeyCap>D</KeyCap> bank ·{' '}
+                  <KeyCap>Shift</KeyCap> dive · <KeyCap>Click</KeyCap> / <KeyCap>J</KeyCap> missiles.
+                </GuideRow>
+                <GuideRow icon={<Sparkles className="h-3.5 w-3.5 text-sky-300" />}>
+                  <strong className="text-stone-100">Maverick Chopper:</strong> <KeyCap>Space</KeyCap> ascend ·{' '}
+                  <KeyCap>Shift</KeyCap> descend · <KeyCap>WASD</KeyCap> steer.
+                </GuideRow>
+                <GuideRow icon={<Compass className="h-3.5 w-3.5 text-cyan-300" />}>
+                  Press <KeyCap>G</KeyCap> on foot to <strong className="text-stone-100">Paraglide</strong>, or board Harbor Ships with <KeyCap>F</KeyCap>.
+                </GuideRow>
+              </ul>
             </div>
-            <ul className="space-y-1.5 text-stone-300 leading-relaxed">
-              <li>
-                <span className="font-semibold text-white">VTOL Takeoff Anywhere:</span> Board an{' '}
-                <strong>F-22 Fighter Jet</strong> (<span className="font-mono text-amber-300">FIGHTERJET</span> cheat or Airport runway) and hold{' '}
-                <span className="font-mono text-amber-300">Space</span> to lift vertically right from standstill.
-              </li>
-              <li>
-                Hold <span className="font-mono text-amber-300">W</span> for supersonic thrust,{' '}
-                <span className="font-mono text-amber-300">A/D</span> to bank,{' '}
-                <span className="font-mono text-amber-300">Shift</span> to dive, and{' '}
-                <span className="font-mono text-amber-300">Left Click / J</span> to fire missiles!
-              </li>
-              <li>
-                <span className="font-semibold text-white">Paraglide &amp; Sea:</span> Press{' '}
-                <span className="font-mono text-amber-300">G</span> on foot to deploy/stow your Paraglider, or swim/sail across ocean &amp; rivers.
-              </li>
-            </ul>
-          </div>
 
-          {/* Card 3 */}
-          <div className="rounded-lg border border-stone-800 bg-[#1c1612] p-4 space-y-2.5">
-            <div className="flex items-center gap-2 font-display text-base font-bold tracking-wide text-amber-300 uppercase">
-              <Car className="h-4 w-4 text-amber-400" />
-              <span>3. Speed Control, Fuel &amp; Healing</span>
+            {/* Card 03: Driving, Petrol & EMS */}
+            <div className="relative overflow-hidden rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-950/30 via-[#181411] to-[#120e0b] p-4 shadow-lg space-y-3">
+              <div className="flex items-center justify-between border-b border-amber-500/15 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300">
+                    <Fuel className="h-3.5 w-3.5" />
+                  </span>
+                  <h3 className="font-display text-base font-bold tracking-wide text-amber-300 uppercase">
+                    Driving Tools, Fuel &amp; EMS
+                  </h3>
+                </div>
+                <span className="font-mono text-[10px] font-bold tracking-widest text-amber-400/75">
+                  03
+                </span>
+              </div>
+
+              <ul className="space-y-2">
+                <GuideRow icon={<Car className="h-3.5 w-3.5 text-amber-400" />}>
+                  Tune top car speed with <KeyCap>-</KeyCap> / <KeyCap>+</KeyCap> · lock steady <strong className="text-stone-100">Cruise Control</strong> with <KeyCap>L</KeyCap>.
+                </GuideRow>
+                <GuideRow icon={<Flame className="h-3.5 w-3.5 text-orange-400" />}>
+                  Hold <KeyCap>Shift</KeyCap> for Nitro Boost · <KeyCap>Space</KeyCap> drift · <KeyCap>X</KeyCap> hydraulics bounce.
+                </GuideRow>
+                <GuideRow icon={<Fuel className="h-3.5 w-3.5 text-amber-300" />}>
+                  Pull into any <strong className="text-stone-100">Petrol Pump</strong> bay to auto-refuel Fuel &amp; Nitro to 100% (+20 HP repair).
+                </GuideRow>
+                <GuideRow icon={<HeartPulse className="h-3.5 w-3.5 text-rose-400" />}>
+                  Enter any <strong className="text-stone-100">Suvan EMS Ambulance</strong> for instant <strong className="text-rose-300">+45 HP</strong> heal (or Hospital <KeyCap>E</KeyCap>).
+                </GuideRow>
+              </ul>
             </div>
-            <ul className="space-y-1.5 text-stone-300 leading-relaxed">
-              <li>
-                Press <span className="font-mono text-amber-300">- / +</span> to limit max car speed %, or{' '}
-                <span className="font-mono text-amber-300">L</span> to lock steady <strong>Cruise Control</strong>. Press{' '}
-                <span className="font-mono text-amber-300">X</span> for lowrider hydraulics bounce.
-              </li>
-              <li className="flex items-start gap-1.5">
-                <Fuel className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Pull into any <strong>Petrol Pump</strong> to auto-refuel Tank &amp; Nitro to 100% (+20 vehicle HP).
-                </span>
-              </li>
-              <li className="flex items-start gap-1.5">
-                <HeartPulse className="h-3.5 w-3.5 text-rose-400 shrink-0 mt-0.5" />
-                <span>
-                  Board any <strong>Suvan EMS Ambulance</strong> (<span className="font-mono text-amber-300">AMBULANCE</span>) for instant{' '}
-                  <strong>+45 HP</strong> paramedic heal, or visit Suvan Hospital (<span className="font-mono text-amber-300">E</span>).
-                </span>
-              </li>
-            </ul>
-          </div>
 
-          {/* Card 4 */}
-          <div className="rounded-lg border border-stone-800 bg-[#1c1612] p-4 space-y-2.5">
-            <div className="flex items-center gap-2 font-display text-base font-bold tracking-wide text-rose-300 uppercase">
-              <Target className="h-4 w-4 text-rose-400" />
-              <span>4. Missions Mode, Map &amp; Cheats</span>
+            {/* Card 04: Missions, Transit & Cheats */}
+            <div className="relative overflow-hidden rounded-xl border border-rose-500/25 bg-gradient-to-br from-rose-950/30 via-[#181411] to-[#120e0b] p-4 shadow-lg space-y-3">
+              <div className="flex items-center justify-between border-b border-rose-500/15 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-500/20 border border-rose-400/40 text-rose-300">
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                  </span>
+                  <h3 className="font-display text-base font-bold tracking-wide text-rose-300 uppercase">
+                    Missions, Transit &amp; Cheats
+                  </h3>
+                </div>
+                <span className="font-mono text-[10px] font-bold tracking-widest text-rose-400/75">
+                  04
+                </span>
+              </div>
+
+              <ul className="space-y-2">
+                <GuideRow icon={<Map className="h-3.5 w-3.5 text-amber-400" />}>
+                  Starts cleanly in <strong className="text-stone-100">Free Roam</strong>. Toggle <strong className="text-amber-300">Missions: ON</strong> in HUD or press <KeyCap>Tab</KeyCap> for Map &amp; Fast Travel.
+                </GuideRow>
+                <GuideRow icon={<TrainFront className="h-3.5 w-3.5 text-cyan-300" />}>
+                  Weapons <KeyCap>1</KeyCap>–<KeyCap>6</KeyCap> · Tank Cannon <KeyCap>Click</KeyCap> · board Train &amp; Sky Metro with <KeyCap>F</KeyCap>.
+                </GuideRow>
+                <GuideRow icon={<Radio className="h-3.5 w-3.5 text-purple-300" />}>
+                  Camera <KeyCap>C</KeyCap> · Rearview <KeyCap>Alt</KeyCap>/<KeyCap>R-Click</KeyCap> · 6 Radio stations <KeyCap>R</KeyCap>.
+                </GuideRow>
+              </ul>
+
+              {/* Cheat Pills Strip */}
+              <div className="rounded-lg border border-emerald-500/20 bg-black/35 px-2.5 py-2 space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <Terminal className="h-3 w-3" />
+                    <span>Type Anytime or Press</span>
+                    <KeyCap>`</KeyCap>
+                  </span>
+                  <span>15 Total Cheats</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_CHEATS.map((c) => (
+                    <span
+                      key={c.code}
+                      className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px]"
+                    >
+                      <span className="font-mono font-bold text-emerald-300">{c.code}</span>
+                      <span className="text-stone-400">· {c.desc}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
-            <ul className="space-y-1.5 text-stone-300 leading-relaxed">
-              <li className="flex items-start gap-1.5">
-                <Map className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Starts in clean <strong>Free Roam</strong>. Toggle <strong>Missions: ON</strong> in the top HUD or press{' '}
-                  <span className="font-mono text-amber-300">Tab</span> for Map, Missions &amp; Fast Travel.
-                </span>
-              </li>
-              <li className="flex items-start gap-1.5">
-                <Terminal className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  Press <span className="font-mono text-amber-300">`</span> (or type directly) for 15 cheats:{' '}
-                  <span className="font-mono text-emerald-300">FIGHTERJET</span>,{' '}
-                  <span className="font-mono text-emerald-300">TANK</span>,{' '}
-                  <span className="font-mono text-emerald-300">AMBULANCE</span>,{' '}
-                  <span className="font-mono text-emerald-300">HESOYAM</span> (+$250k),{' '}
-                  <span className="font-mono text-emerald-300">AEZAKMI</span> (no cops).
-                </span>
-              </li>
-              <li className="flex items-start gap-1.5">
-                <Flame className="h-3.5 w-3.5 text-orange-400 shrink-0 mt-0.5" />
-                <span>
-                  Weapons <span className="font-mono text-amber-300">1–6</span> · Shoot <span className="font-mono text-amber-300">Click / J</span> · Camera{' '}
-                  <span className="font-mono text-amber-300">C</span> · Radio <span className="font-mono text-amber-300">R</span> · Trains &amp; Sky Metro at stations (<span className="font-mono text-amber-300">F</span>).
-                </span>
-              </li>
-            </ul>
           </div>
-        </div>
 
-        {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-800 pt-4">
-          <div className="text-xs text-stone-400">
-            Pro tip: Press <span className="font-mono text-stone-200">Esc</span> anytime to pause, tweak audio levels, or reopen this guide.
-          </div>
-          <div className="flex items-center gap-2.5">
-            {isTitle && onStartFromTitle ? (
-              <>
+          {/* Footer Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-800/90 pt-4">
+            <div className="flex items-center gap-2 text-xs text-stone-400">
+              <KeyCap>Esc</KeyCap>
+              <span>Pause anytime to adjust music/vehicle audio, view controls, or send feedback.</span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {isTitle && onStartFromTitle ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="rounded-lg border border-stone-700 bg-stone-900 px-4 py-2 text-xs font-semibold text-stone-300 hover:bg-stone-800 transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onStartFromTitle();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2 font-display text-sm font-bold tracking-wider text-stone-950 uppercase shadow-lg hover:from-amber-400 hover:to-orange-400 transition-all cursor-pointer"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Play Now</span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-md border border-stone-700 bg-stone-900 px-4 py-2 text-xs font-semibold text-stone-300 hover:bg-stone-800 cursor-pointer"
+                  className="rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2 font-display text-sm font-bold tracking-wider text-stone-950 uppercase shadow-lg hover:from-amber-400 hover:to-orange-400 transition-all cursor-pointer"
                 >
-                  Close
+                  Back to Suvan City
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onStartFromTitle();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-5 py-2 font-display text-sm font-bold tracking-wider text-stone-950 uppercase hover:bg-amber-400 cursor-pointer"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  <span>Play Now</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-md bg-amber-500 px-5 py-2 font-display text-sm font-bold tracking-wider text-stone-950 uppercase hover:bg-amber-400 cursor-pointer"
-              >
-                Back to Game
-              </button>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </motion.div>
