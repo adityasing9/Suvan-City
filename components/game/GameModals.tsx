@@ -67,7 +67,7 @@ export function MissionDrawer({
       transition={{ duration: 0.18 }}
       className="fixed inset-0 z-30 flex items-center justify-center bg-black/78 p-4 sm:p-6"
     >
-      <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-lg bg-[#15110e] border border-stone-700/80 p-5 sm:p-7 text-stone-100 shadow-2xl">
+      <div className="w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-lg bg-[#15110e] border border-stone-700/80 p-5 sm:p-7 text-stone-100 shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-stone-800 pb-4">
           <div>
             <h2 className="font-display text-3xl font-extrabold tracking-wide text-amber-400 uppercase">
@@ -91,7 +91,7 @@ export function MissionDrawer({
         {/* 2-Column Split: Tactical City Map (Left) + Mission List (Right) */}
         <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Live Interactive Suvan City Map + Fast Travel */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-7 space-y-4">
             <div className="rounded-md border border-stone-800 bg-[#1a2219] p-3">
               <div className="flex items-center justify-between text-xs text-stone-400 mb-2">
                 <span className="font-semibold text-stone-200">City Map (Click a Mission Beacon)</span>
@@ -542,7 +542,7 @@ export function MissionDrawer({
           </div>
 
           {/* Right Column: All 7 Missions */}
-          <div className="lg:col-span-7 space-y-3">
+          <div className="lg:col-span-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
                 Street &amp; Aerial Missions ({hud.completedMissions.length}/{MISSIONS.length} Completed)

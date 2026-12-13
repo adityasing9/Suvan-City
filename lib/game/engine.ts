@@ -404,6 +404,7 @@ export class SanPalmaEngine {
   private currentDistrictName = 'Grove Cul-de-Sac';
   private banner: BannerNotification | null = null;
   private bannerTimer = 0;
+  private lastCrashBannerAt = -10;
   private nextBannerId = 1;
   private sprayCooldown = 0;
   private hitstopTimer = 0;
@@ -922,13 +923,27 @@ export class SanPalmaEngine {
       veh.aiLaneCoord = roadCoord;
     }
 
-    // Stylish Suvan City pedestrians & glamorous ladies strolling sidewalks
-    for (let i = 0; i < 22; i++) {
+    // Stylish Suvan City, Venturas, Southport & Northwood pedestrians strolling sidewalks
+    const pedCityGrids = [
+      { rx: ROAD_X, rz: ROAD_Z, min: -110, span: 220 },
+      { rx: ROAD_X, rz: ROAD_Z, min: -110, span: 220 },
+      { rx: VENTURAS_ROAD_X, rz: VENTURAS_ROAD_Z, min: -110, span: 220 },
+      { rx: SOUTHPORT_ROAD_X, rz: SOUTHPORT_ROAD_Z, min: 265, span: 150 },
+      { rx: NORTHWOOD_ROAD_X, rz: NORTHWOOD_ROAD_Z, min: -435, span: 150 },
+    ];
+    for (let i = 0; i < 48; i++) {
+      const cg = pedCityGrids[i % pedCityGrids.length];
       const axis: 'x' | 'z' = i % 2 === 0 ? 'x' : 'z';
       const dir: 1 | -1 = i % 3 === 0 ? -1 : 1;
-      const roadCoord = (axis === 'x' ? ROAD_Z : ROAD_X)[i % 4];
+      const coords = axis === 'x' ? cg.rz : cg.rx;
+      const roadCoord = coords[i % coords.length];
       const sidewalkOffset = (i % 2 === 0 ? 1 : -1) * 10.2;
-      const along = -110 + ((i * 39) % 220);
+      let along = cg.min + ((i * 39) % cg.span);
+      if (axis === 'x') {
+        if (cg.rx === VENTURAS_ROAD_X) along = 285 + ((i * 37) % 150);
+        else if (cg.rx === SOUTHPORT_ROAD_X) along = -115 + ((i * 37) % 150);
+        else if (cg.rx === NORTHWOOD_ROAD_X) along = -35 + ((i * 37) % 150);
+      }
       const px = axis === 'x' ? along : roadCoord + sidewalkOffset;
       const pz = axis === 'x' ? roadCoord + sidewalkOffset : along;
       const py = groundHeightAt(px, pz);
@@ -4918,12 +4933,25 @@ export class SanPalmaEngine {
     if (impactSpd > 16) {
       this.hitstopTimer = 0.04;
     }
-    this.spawnBurst(v.x, v.y + 0.9, v.z, 0xfbbf24, 10);
+    this.spawnBurst(v.x, v.y + 0.9, v.z, 0xfbbf24, 16);
+    this.spawnBurst(v.x, v.y + 1.1, v.z, 0xef4444, 10);
 
     const dmgScale = v.kind === 'tractor' || v.kind === 'kuruma' ? 0.25 : 0.7;
     v.health = Math.max(0, v.health - impactSpd * dmgScale);
     if (v === this.currentVehicle && v.health <= 0) {
       this.triggerWasted('Vehicle Wrecked');
+    } else if (
+      v === this.currentVehicle &&
+      impactSpd > 8.5 &&
+      this.elapsedSec - this.lastCrashBannerAt > 1.1
+    ) {
+      this.lastCrashBannerAt = this.elapsedSec;
+      this.showBanner({
+        kind: 'mission_failed',
+        title: impactSpd > 20 ? 'HEAVY CRASH!' : 'CRASH!',
+        subtitle: `${v.name} · ${Math.round(impactSpd * 2.2)} MPH impact · Health ${Math.round(v.health)}%`,
+      });
+      this.bannerTimer = 1.6;
     }
   }
 
@@ -6268,7 +6296,7 @@ export class SanPalmaEngine {
     const h = canvas.height;
     const cx = w * 0.5;
     const cy = h * 0.58;
-    const scale = 0.58;
+    const scale = 0.72;
 
     const px = this.getActorX();
     const pz = this.getActorZ();
