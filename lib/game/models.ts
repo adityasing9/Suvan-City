@@ -226,6 +226,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Instant 5-Star Police Chaos',
     description: 'Triggers maximum 5-star LSPD pursuit.',
   },
+  {
+    code: 'CUDA',
+    aliases: ['CUDA', 'HEMI', 'PLYMOUTH'],
+    label: "Spawn 1971 Plymouth Hemi 'Cuda",
+    description: "Drops a full-detail 1971 Plymouth Hemi 'Cuda muscle car right ahead.",
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -459,6 +465,19 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 3.0,
     maxHealth: 999,
     isRail: true,
+  },
+  cuda: {
+    name: "1971 Hemi 'Cuda",
+    kind: 'cuda',
+    color: 0xea580c,
+    maxSpeed: 54,
+    accel: 31,
+    turnRate: 2.55,
+    length: 4.8,
+    width: 2.05,
+    maxHealth: 135,
+    isLuxury: true,
+    hasHydraulics: true,
   },
 };
 

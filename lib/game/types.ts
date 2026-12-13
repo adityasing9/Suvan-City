@@ -65,7 +65,8 @@ export type VehicleKind =
   | 'truck'
   | 'cycle'
   | 'train'
-  | 'metro';
+  | 'metro'
+  | 'cuda';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 

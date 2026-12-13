@@ -417,6 +417,7 @@ export class SanPalmaEngine {
   private metroPosX = 0;
   private metroDir = 1;
   private luciaGlb: THREE.Group | null = null;
+  private hemiCudaTemplate: THREE.Group | null = null;
   private elenaRig: {
     root: THREE.Group;
     bodyGroup: THREE.Group;
@@ -774,6 +775,17 @@ export class SanPalmaEngine {
     this.spawnVehicle('sanchez', 318, 276, Math.PI * 0.5, 'parked', 0xf59e0b);
     this.spawnVehicle('cycle', 296, 274, Math.PI, 'parked', 0x22c55e);
 
+    // 1971 Plymouth Hemi 'Cuda Muscle Cars across all Cities, Airport & Villages!
+    this.spawnVehicle('cuda', 138, 118, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('cuda', 20, 26, Math.PI, 'parked');
+    this.spawnVehicle('cuda', -118, 28, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('cuda', 356, 46, 0, 'parked');
+    this.spawnVehicle('cuda', -34, 336, Math.PI, 'parked');
+    this.spawnVehicle('cuda', 34, -364, 0, 'parked');
+    this.spawnVehicle('cuda', 480, -30, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('cuda', -124, -364, 0, 'parked');
+    this.spawnVehicle('cuda', 300, 262, Math.PI * 0.5, 'parked');
+
     // Live 3D Animals (Deer in forests, Cows in villages, Camels in desert, Dogs in parks, Birds over coast/falls)
     const animalSpawns: { kind: AnimalKind; x: number; z: number }[] = [
       { kind: 'deer', x: -24, z: -320 },
@@ -835,9 +847,11 @@ export class SanPalmaEngine {
     const trafficKinds: VehicleKind[] = [
       'taxi',
       'comet',
+      'cuda',
       'tractor',
       'sabre',
       'dominator',
+      'cuda',
       'nrg500',
       'infernus',
       'kuruma',
@@ -1011,6 +1025,9 @@ export class SanPalmaEngine {
       officersDeployed: 0,
     };
     this.vehicles.push(entity);
+    if (kind === 'cuda' && this.hemiCudaTemplate) {
+      this.attachHemiCudaModel(entity);
+    }
     return entity;
   }
 
@@ -1647,6 +1664,8 @@ export class SanPalmaEngine {
       spawnAhead('voodoo', 7.5, 0x15803d);
     } else if (match.code === 'TRACTOR') {
       spawnAhead('tractor', 7.2, 0xdc2626);
+    } else if (match.code === 'CUDA') {
+      spawnAhead('cuda', 7.5);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -4053,6 +4072,88 @@ export class SanPalmaEngine {
       undefined,
       () => {}
     );
+
+    // 5. 1971 Plymouth Hemi 'Cuda GLB (shared template cloned to all parked & traffic 'Cudas)
+    loader.load(
+      '/models/hemi_cuda.glb',
+      (gltf) => {
+        if (this.disposed) return;
+        const scene = gltf.scene;
+        scene.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(scene);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const maxHorizontal = Math.max(size.x, size.z, 0.001);
+        const scale = 4.8 / maxHorizontal;
+        const wrapper = new THREE.Group();
+        scene.scale.setScalar(scale);
+        // Orient longest horizontal axis along +Z
+        if (size.x > size.z) {
+          scene.rotation.y = Math.PI * 0.5;
+        }
+        wrapper.add(scene);
+        wrapper.updateMatrixWorld(true);
+        const normBox = new THREE.Box3().setFromObject(wrapper);
+        const normCenter = new THREE.Vector3();
+        normBox.getCenter(normCenter);
+        scene.position.x -= normCenter.x;
+        scene.position.z -= normCenter.z;
+        scene.position.y -= normBox.min.y;
+
+        this.hemiCudaTemplate = wrapper;
+        for (const v of this.vehicles) {
+          if (v.kind === 'cuda') {
+            this.attachHemiCudaModel(v);
+          }
+        }
+      },
+      undefined,
+      () => {}
+    );
+  }
+
+  private attachHemiCudaModel(v: VehicleEntity): void {
+    if (!this.hemiCudaTemplate) return;
+    for (const child of v.visual.bodyTilt.children) {
+      child.visible = false;
+    }
+    const clone = this.hemiCudaTemplate.clone(true);
+    v.visual.bodyTilt.add(clone);
+    v.visual.wheelMeshes.length = 0;
+    v.visual.frontWheelPivots.length = 0;
+
+    clone.updateMatrixWorld(true);
+    const wheelNodes: THREE.Object3D[] = [];
+    clone.traverse((obj) => {
+      if (/Wheel2A_(LF|LR|RF|RR)_Wheel2A_\d+_\d+$/.test(obj.name)) {
+        wheelNodes.push(obj);
+      }
+    });
+
+    const box = new THREE.Box3();
+    const wCenter = new THREE.Vector3();
+    for (const wn of wheelNodes) {
+      box.setFromObject(wn);
+      box.getCenter(wCenter);
+      const localCenter = v.visual.bodyTilt.worldToLocal(wCenter.clone());
+      const pivot = new THREE.Group();
+      pivot.position.copy(localCenter);
+      const spinGroup = new THREE.Group();
+      pivot.add(spinGroup);
+      v.visual.bodyTilt.add(pivot);
+      spinGroup.attach(wn);
+      v.visual.wheelMeshes.push(spinGroup);
+      if (wn.name.includes('_LF_') || wn.name.includes('_RF_')) {
+        v.visual.frontWheelPivots.push(pivot);
+      }
+    }
   }
 
   private updatePlayerAirplane(v: VehicleEntity, dt: number): void {
