@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { motion } from 'motion/react';
 import { Play } from 'lucide-react';
 import { HudSnapshot } from '@/lib/game/types';
+import { PwaInstallControl } from './PwaInstallControl';
 
 const CAST_CARDS = [
   {
@@ -59,8 +60,17 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
       transition={{ duration: 0.25 }}
       className="fixed inset-0 z-20 flex flex-col justify-between bg-gradient-to-r from-[#110b07]/88 via-[#110b07]/38 to-transparent p-8 sm:p-14"
     >
-      {/* Top quiet unboxed metadata */}
+      {/* Top quiet unboxed metadata + App Logo */}
       <div className="flex items-center gap-3 text-xs font-medium tracking-wider text-amber-200/80 uppercase">
+        <div className="relative h-9 w-9 overflow-hidden rounded-lg border border-amber-400/70 shadow-md shrink-0">
+          <Image
+            src="/icon-192.png"
+            alt="Suvan City App Logo"
+            fill
+            sizes="36px"
+            className="object-cover"
+          />
+        </div>
         <span>Indian Swaraj Tractor</span>
         <span aria-hidden="true">·</span>
         <span>Girlfriends</span>
@@ -174,7 +184,7 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 pt-1">
+        <div className="flex flex-wrap items-center gap-4 pt-1">
           <button
             type="button"
             onClick={onStart}
@@ -183,6 +193,8 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
             <Play className="h-5 w-5 fill-current" />
             <span>{hasProgress ? 'Continue Roam' : 'Play'}</span>
           </button>
+
+          <PwaInstallControl />
 
           {hasProgress && (
             <div className="flex items-center gap-2.5 text-sm text-stone-300 tabular-nums">
