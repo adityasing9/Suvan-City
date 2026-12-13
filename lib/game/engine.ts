@@ -20,7 +20,6 @@ import {
   CharacterVisual,
   createCharacterVisual,
   createParagliderWingVisual,
-  createTrainVisual,
   createVehicleVisual,
   createWaypointArrowVisual,
   GIRLFRIENDS,
@@ -58,6 +57,7 @@ import {
   getRampHeightAt,
   groundHeightAt,
   isOnPavedRoad,
+  METRO_STATIONS,
   PLAYABLE_MAX_X,
   PLAYABLE_MAX_Z,
   PLAYABLE_MIN_X,
@@ -70,6 +70,7 @@ import {
   SOUTHPORT_ROAD_Z,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
+  TRAIN_STATIONS,
   WorldData,
 } from './world';
 
@@ -401,11 +402,11 @@ export class SanPalmaEngine {
   private isSwimming = false;
   private paragliding = false;
   private paragliderWing!: THREE.Group;
-  private trainGroup!: THREE.Group;
-  private metroGroup!: THREE.Group;
-  private trainPosZ = -350;
+  private trainVehicle!: VehicleEntity;
+  private metroVehicle!: VehicleEntity;
+  private trainPosZ = -320;
   private trainDir = 1;
-  private metroPosX = -100;
+  private metroPosX = 0;
   private metroDir = 1;
 
   // Camera state
@@ -682,15 +683,9 @@ export class SanPalmaEngine {
     this.paragliderWing.visible = false;
     this.playerVisual.root.add(this.paragliderWing);
 
-    // Inter-City Freight Train & Elevated Sky Metro Monorail
-    this.trainGroup = createTrainVisual(false);
-    this.trainGroup.position.set(156, 0.24, this.trainPosZ);
-    this.scene.add(this.trainGroup);
-
-    this.metroGroup = createTrainVisual(true);
-    this.metroGroup.rotation.y = Math.PI / 2;
-    this.metroGroup.position.set(this.metroPosX, 14.35, -40);
-    this.scene.add(this.metroGroup);
+    // Inter-City Freight Train & Elevated Sky Metro Monorail (Drivable!)
+    this.trainVehicle = this.spawnVehicle('train', 156, this.trainPosZ, 0, 'parked');
+    this.metroVehicle = this.spawnVehicle('metro', this.metroPosX, -40, Math.PI * 0.5, 'parked');
     this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
     this.scene.add(this.playerVisual.root);
     this.syncHeldWeaponVisual();
@@ -739,6 +734,14 @@ export class SanPalmaEngine {
     this.spawnVehicle('cycle', 134, 112, -Math.PI * 0.5, 'parked', 0x22c55e);
     this.spawnVehicle('cycle', -136, 48, 0, 'parked', 0xf59e0b);
     this.spawnVehicle('cycle', 48, -320, Math.PI, 'parked', 0x38bdf8);
+
+    // Village Vehicles (Paleto Creek Village & East Valley Village)
+    this.spawnVehicle('tractor', -126, -352, Math.PI * 0.5, 'parked', 0x16a34a);
+    this.spawnVehicle('rancher', -144, -366, 0, 'parked', 0x92400e);
+    this.spawnVehicle('cycle', -138, -356, -Math.PI * 0.5, 'parked', 0xef4444);
+    this.spawnVehicle('tractor', 308, 264, 0, 'parked', 0xdc2626);
+    this.spawnVehicle('sanchez', 318, 276, Math.PI * 0.5, 'parked', 0xf59e0b);
+    this.spawnVehicle('cycle', 296, 274, Math.PI, 'parked', 0x22c55e);
 
     // Luxury Supercars, Indian Tractor, Street Bikes & Specialty Rides across Suvan City
     this.spawnVehicle('tractor', -124, -18, 0, 'parked', 0x1d4ed8); // Santa Playa Royal Blue Swaraj Tractor
@@ -893,7 +896,11 @@ export class SanPalmaEngine {
     const y =
       kind === 'ship'
         ? -0.55
-        : groundHeightAt(x, z) + (kind === 'maverick' ? 0.25 : 0);
+        : kind === 'metro'
+          ? 14.35
+          : kind === 'train'
+            ? 0.24
+            : groundHeightAt(x, z) + (kind === 'maverick' ? 0.25 : 0);
     visual.root.position.set(x, y, z);
     visual.root.rotation.y = yaw;
     this.scene.add(visual.root);
@@ -2241,6 +2248,8 @@ export class SanPalmaEngine {
       southport: { x: -40, z: 340, label: 'Southport Harbor' },
       northwood: { x: 40, z: -360, label: 'Northwood Valley' },
       airport: { x: 486, z: -20, label: 'Suvan Intl Airport' },
+      paleto_village: { x: -136, z: -360, label: 'Paleto Creek Village' },
+      east_village: { x: 308, z: 270, label: 'East Valley Village' },
     };
     const dest = coords[district];
 
@@ -3363,8 +3372,18 @@ export class SanPalmaEngine {
         return;
       }
 
-      const exitX = v.x - Math.cos(v.yaw) * 2.6;
-      const exitZ = v.z + Math.sin(v.yaw) * 2.6;
+      const exitX =
+        v.kind === 'metro'
+          ? v.x
+          : v.kind === 'train'
+            ? v.x - 5.2
+            : v.x - Math.cos(v.yaw) * 2.6;
+      const exitZ =
+        v.kind === 'metro'
+          ? -51
+          : v.kind === 'train'
+            ? v.z
+            : v.z + Math.sin(v.yaw) * 2.6;
       const resolved = this.resolveCircleVsColliders(exitX, exitZ, 0.7, this.world.colliders);
       this.playerX = resolved.x;
       this.playerZ = resolved.z;
@@ -3376,6 +3395,40 @@ export class SanPalmaEngine {
       this.audio.playDoorSlam();
       this.emitHud();
       return;
+    }
+
+    // Check Train & Sky Metro Station boarding pads first!
+    for (const ts of TRAIN_STATIONS) {
+      if (Math.hypot(ts.x - this.playerX, ts.z - this.playerZ) < 6.5) {
+        this.trainVehicle.x = 156;
+        this.trainVehicle.z = ts.z;
+        this.trainVehicle.y = 0.24;
+        this.trainVehicle.speed = 0;
+        this.syncVehicleMesh(this.trainVehicle, 0.016);
+        this.currentVehicle = this.trainVehicle;
+        this.trainVehicle.aiRole = 'player';
+        this.camOrbitYaw = this.trainVehicle.yaw + Math.PI;
+        this.playerVisual.root.visible = false;
+        this.audio.playDoorSlam();
+        this.emitHud();
+        return;
+      }
+    }
+    for (const ms of METRO_STATIONS) {
+      if (Math.hypot(ms.x - this.playerX, ms.z - this.playerZ) < 6.5) {
+        this.metroVehicle.x = ms.x;
+        this.metroVehicle.z = -40;
+        this.metroVehicle.y = 14.35;
+        this.metroVehicle.speed = 0;
+        this.syncVehicleMesh(this.metroVehicle, 0.016);
+        this.currentVehicle = this.metroVehicle;
+        this.metroVehicle.aiRole = 'player';
+        this.camOrbitYaw = this.metroVehicle.yaw + Math.PI;
+        this.playerVisual.root.visible = false;
+        this.audio.playDoorSlam();
+        this.emitHud();
+        return;
+      }
     }
 
     let best: VehicleEntity | null = null;
@@ -3766,6 +3819,56 @@ export class SanPalmaEngine {
     );
   }
 
+  private updatePlayerRail(v: VehicleEntity, dt: number): void {
+    const spec = VEHICLE_SPECS[v.kind];
+    const throttle =
+      (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp') ? 1 : 0) -
+      (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown') ? 1 : 0);
+    const brake = this.heldKeys.has('Space');
+    if (this.justPressed.has('KeyH')) {
+      this.audio.playHorn();
+    }
+
+    if (brake) {
+      v.speed = THREE.MathUtils.damp(v.speed, 0, 5.5, dt);
+    } else if (throttle !== 0) {
+      v.speed = THREE.MathUtils.damp(v.speed, throttle * spec.maxSpeed, 2.2, dt);
+    } else {
+      v.speed = THREE.MathUtils.damp(v.speed, 0, 0.9, dt);
+    }
+
+    if (v.kind === 'train') {
+      v.x = 156;
+      v.y = 0.24;
+      v.z = THREE.MathUtils.clamp(v.z + v.speed * dt, -420, 400);
+      v.yaw = v.speed >= -0.1 ? 0 : Math.PI;
+      this.trainPosZ = v.z;
+    } else {
+      v.z = -40;
+      v.y = 14.35;
+      v.x = THREE.MathUtils.clamp(v.x + v.speed * dt, -120, 458);
+      v.yaw = v.speed >= -0.1 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      this.metroPosX = v.x;
+    }
+
+    this.playerX = v.x;
+    this.playerY = v.y;
+    this.playerZ = v.z;
+    this.playerYaw = v.yaw;
+    this.syncVehicleMesh(v, dt);
+
+    this.audio.updateContinuous(
+      dt,
+      true,
+      false,
+      Math.min(1, Math.abs(v.speed) / spec.maxSpeed),
+      false,
+      this.computePoliceProximity(),
+      false,
+      this.weather === 'rain'
+    );
+  }
+
   private updatePlayerShip(v: VehicleEntity, dt: number): void {
     const spec = VEHICLE_SPECS[v.kind];
     const throttle =
@@ -3902,6 +4005,10 @@ export class SanPalmaEngine {
     }
     if (v.kind === 'ship') {
       this.updatePlayerShip(v, dt);
+      return;
+    }
+    if (v.kind === 'train' || v.kind === 'metro') {
+      this.updatePlayerRail(v, dt);
       return;
     }
 
@@ -5815,10 +5922,26 @@ export class SanPalmaEngine {
   private emitHud(): void {
     let nearVehiclePrompt: string | null = null;
     if (!this.currentVehicle && this.mode === 'playing') {
-      for (const v of this.vehicles) {
-        if (Math.hypot(v.x - this.playerX, v.z - this.playerZ) < 6.2) {
-          nearVehiclePrompt = `Press F to enter ${v.name}`;
+      for (const ts of TRAIN_STATIONS) {
+        if (Math.hypot(ts.x - this.playerX, ts.z - this.playerZ) < 6.5) {
+          nearVehiclePrompt = `Press F to Board Train (${ts.name})`;
           break;
+        }
+      }
+      if (!nearVehiclePrompt) {
+        for (const ms of METRO_STATIONS) {
+          if (Math.hypot(ms.x - this.playerX, ms.z - this.playerZ) < 6.5) {
+            nearVehiclePrompt = `Press F to Board Sky Metro (${ms.name})`;
+            break;
+          }
+        }
+      }
+      if (!nearVehiclePrompt) {
+        for (const v of this.vehicles) {
+          if (Math.hypot(v.x - this.playerX, v.z - this.playerZ) < 6.2) {
+            nearVehiclePrompt = `Press F to enter ${v.name}`;
+            break;
+          }
         }
       }
     }
@@ -5872,6 +5995,8 @@ export class SanPalmaEngine {
     const isHeli = this.currentVehicle?.kind === 'maverick';
     const isPlane = this.currentVehicle?.kind === 'aeroplane';
     const isShip = this.currentVehicle?.kind === 'ship';
+    const isTrain = this.currentVehicle?.kind === 'train';
+    const isMetro = this.currentVehicle?.kind === 'metro';
     const isBike = Boolean(this.currentVehicle && VEHICLE_SPECS[this.currentVehicle.kind].isBike);
     const altFt =
       isHeli || isPlane || this.paragliding
@@ -5905,6 +6030,8 @@ export class SanPalmaEngine {
       isHelicopter: isHeli,
       isAirplane: isPlane,
       isShip,
+      isTrain,
+      isMetro,
       isBike,
       isSwimming: this.isSwimming,
       isParagliding: this.paragliding,
@@ -6293,28 +6420,32 @@ export class SanPalmaEngine {
 
     this.updateCamera(realDt);
     this.updateRain(dt);
-    // Animate Inter-City Freight Train & Elevated Sky Metro
-    if (this.trainGroup) {
+    // Animate Inter-City Freight Train & Elevated Sky Metro when not driven by player
+    if (this.trainVehicle && this.currentVehicle !== this.trainVehicle) {
       this.trainPosZ += this.trainDir * 24 * dt;
       if (this.trainPosZ > 400) {
         this.trainDir = -1;
-        this.trainGroup.rotation.y = Math.PI;
       } else if (this.trainPosZ < -420) {
         this.trainDir = 1;
-        this.trainGroup.rotation.y = 0;
       }
-      this.trainGroup.position.z = this.trainPosZ;
+      this.trainVehicle.x = 156;
+      this.trainVehicle.y = 0.24;
+      this.trainVehicle.z = this.trainPosZ;
+      this.trainVehicle.yaw = this.trainDir === 1 ? 0 : Math.PI;
+      this.syncVehicleMesh(this.trainVehicle, dt);
     }
-    if (this.metroGroup) {
+    if (this.metroVehicle && this.currentVehicle !== this.metroVehicle) {
       this.metroPosX += this.metroDir * 28 * dt;
       if (this.metroPosX > 458) {
         this.metroDir = -1;
-        this.metroGroup.rotation.y = -Math.PI / 2;
       } else if (this.metroPosX < -120) {
         this.metroDir = 1;
-        this.metroGroup.rotation.y = Math.PI / 2;
       }
-      this.metroGroup.position.x = this.metroPosX;
+      this.metroVehicle.x = this.metroPosX;
+      this.metroVehicle.y = 14.35;
+      this.metroVehicle.z = -40;
+      this.metroVehicle.yaw = this.metroDir === 1 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      this.syncVehicleMesh(this.metroVehicle, dt);
     }
     this.justPressed.clear();
 

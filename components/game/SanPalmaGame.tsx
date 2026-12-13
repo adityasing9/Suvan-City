@@ -47,6 +47,8 @@ const INITIAL_HUD: HudSnapshot = {
   isHelicopter: false,
   isAirplane: false,
   isShip: false,
+  isTrain: false,
+  isMetro: false,
   isBike: false,
   isSwimming: false,
   isParagliding: false,

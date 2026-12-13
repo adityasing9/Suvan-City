@@ -21,7 +21,9 @@ export type DistrictId =
   | 'venturas'
   | 'southport'
   | 'northwood'
-  | 'airport';
+  | 'airport'
+  | 'paleto_village'
+  | 'east_village';
 
 export type CharacterId = 'marcus' | 'dante' | 'vince';
 
@@ -58,7 +60,9 @@ export type VehicleKind =
   | 'aeroplane'
   | 'ship'
   | 'truck'
-  | 'cycle';
+  | 'cycle'
+  | 'train'
+  | 'metro';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 
@@ -220,6 +224,8 @@ export interface HudSnapshot {
   isHelicopter: boolean;
   isAirplane: boolean;
   isShip: boolean;
+  isTrain: boolean;
+  isMetro: boolean;
   isBike: boolean;
   isSwimming: boolean;
   isParagliding: boolean;

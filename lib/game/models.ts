@@ -136,6 +136,7 @@ export interface VehicleSpec {
   isHelicopter?: boolean;
   isAirplane?: boolean;
   isBoat?: boolean;
+  isRail?: boolean;
   isBike?: boolean;
   isLuxury?: boolean;
   hasHydraulics?: boolean;
@@ -405,6 +406,30 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 0.72,
     maxHealth: 65,
     isBike: true,
+  },
+  train: {
+    name: 'Suvan Freight Express',
+    kind: 'train',
+    color: 0xb45309,
+    maxSpeed: 42,
+    accel: 16,
+    turnRate: 0,
+    length: 36,
+    width: 3.2,
+    maxHealth: 999,
+    isRail: true,
+  },
+  metro: {
+    name: 'Sky Metro Monorail',
+    kind: 'metro',
+    color: 0x0ea5e9,
+    maxSpeed: 48,
+    accel: 22,
+    turnRate: 0,
+    length: 36,
+    width: 3.0,
+    maxHealth: 999,
+    isRail: true,
   },
 };
 
@@ -1262,6 +1287,9 @@ export function createVehicleVisual(
   if (kind === 'cycle') {
     return createCycleVisual(customColor, contactShadowTex);
   }
+  if (kind === 'train' || kind === 'metro') {
+    return createRailVehicleVisual(kind === 'metro');
+  }
   if (kind === 'nrg500' || kind === 'sanchez') {
     return createMotorcycleVisual(kind, customColor, contactShadowTex);
   }
@@ -1679,6 +1707,35 @@ export function createWaypointArrowVisual(): THREE.Group {
   return group;
 }
 
+function createRailVehicleVisual(isMetro: boolean): VehicleVisual {
+  const root = createTrainVisual(isMetro);
+  const bodyTilt = new THREE.Group();
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: isMetro ? '#0ea5e9' : '#b45309',
+    roughness: 0.28,
+    metalness: 0.65,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fef08a',
+    emissive: '#fbbf24',
+    emissiveIntensity: 1.4,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.4,
+  });
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes: [],
+  };
+}
+
 function createAirplaneVisual(
   customColor: number | undefined,
   contactShadowTex: THREE.Texture
@@ -2035,6 +2092,35 @@ export function createParagliderWingVisual(): THREE.Group {
   return group;
 }
 
+function createRailVehicleVisual(isMetro: boolean): VehicleVisual {
+  const root = createTrainVisual(isMetro);
+  const bodyTilt = new THREE.Group();
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: isMetro ? '#0ea5e9' : '#b45309',
+    roughness: 0.28,
+    metalness: 0.65,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fef08a',
+    emissive: '#fbbf24',
+    emissiveIntensity: 1.4,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.4,
+  });
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes: [],
+  };
+}
+
 export function createTrainVisual(isMetro: boolean): THREE.Group {
   const group = new THREE.Group();
   const bodyMat = new THREE.MeshPhysicalMaterial({
@@ -2077,4 +2163,33 @@ export function createTrainVisual(isMetro: boolean): THREE.Group {
   });
 
   return group;
+}
+
+function createRailVehicleVisual(isMetro: boolean): VehicleVisual {
+  const root = createTrainVisual(isMetro);
+  const bodyTilt = new THREE.Group();
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: isMetro ? '#0ea5e9' : '#b45309',
+    roughness: 0.28,
+    metalness: 0.65,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fef08a',
+    emissive: '#fbbf24',
+    emissiveIntensity: 1.4,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.4,
+  });
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes: [],
+  };
 }

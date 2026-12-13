@@ -557,6 +557,8 @@ export function SmartphoneOverlay({
                     { id: 'venturas', name: 'Venturas City', sub: 'East City · Casino Towers & Helipad' },
                     { id: 'southport', name: 'Southport Harbor', sub: 'South City · Port Docks & Helipad' },
                     { id: 'northwood', name: 'Northwood Valley', sub: 'North City · Alpine Pass & Helipad' },
+                    { id: 'paleto_village', name: 'Paleto Creek Village', sub: 'NW Rural Cottages & River Bridge' },
+                    { id: 'east_village', name: 'East Valley Village', sub: 'SE Countryside Farms & Trails' },
                     { id: 'highway', name: 'Inter-City Bridge', sub: 'Suspension Span & Bridge Stunt Ramp' },
                     { id: 'downtown', name: 'Downtown Suvan', sub: 'Los Palma Plaza & Pacific Bank' },
                     { id: 'grove', name: 'Grove Cul-de-Sac', sub: 'Home Base & Safe House' },

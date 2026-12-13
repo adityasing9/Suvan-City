@@ -7,12 +7,14 @@ import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
 import {
+  METRO_STATIONS,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
   ROAD_X,
   ROAD_Z,
   SOUTHPORT_ROAD_X,
   SOUTHPORT_ROAD_Z,
+  TRAIN_STATIONS,
   VENTURAS_ROAD_X,
   VENTURAS_ROAD_Z,
 } from '@/lib/game/world';
@@ -35,6 +37,8 @@ const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
   { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
   { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Pass & Helipad' },
   { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Runway, ATC Tower, Jets & Metro' },
+  { id: 'paleto_village', name: 'Paleto Creek Village', vibe: 'NW Alpine River Cottages & Bridge' },
+  { id: 'east_village', name: 'East Valley Village', vibe: 'SE Countryside Farms & Trails' },
 ];
 
 // Map world coordinates (-235..555, -470..450) into SVG viewBox (0..400, 0..380)
@@ -284,6 +288,32 @@ export function MissionDrawer({
                   strokeDasharray="6 4"
                 />
 
+                {/* Paleto Creek & East Valley Village Roads */}
+                <line
+                  x1={mapX(-155)}
+                  y1={mapY(-360)}
+                  x2={mapX(-40)}
+                  y2={mapY(-360)}
+                  stroke="#9c734b"
+                  strokeWidth="3"
+                />
+                <line
+                  x1={mapX(280)}
+                  y1={mapY(120)}
+                  x2={mapX(280)}
+                  y2={mapY(270)}
+                  stroke="#9c734b"
+                  strokeWidth="3"
+                />
+                <line
+                  x1={mapX(280)}
+                  y1={mapY(270)}
+                  x2={mapX(345)}
+                  y2={mapY(270)}
+                  stroke="#9c734b"
+                  strokeWidth="3"
+                />
+
                 {/* Inter-City Railway (x = 156) & Elevated Metro (z = -40) */}
                 <line
                   x1={mapX(156)}
@@ -303,7 +333,38 @@ export function MissionDrawer({
                   strokeWidth="2.2"
                 />
 
+                {/* Train & Metro Station Markers */}
+                {TRAIN_STATIONS.map((ts, i) => (
+                  <rect
+                    key={`ts-${i}`}
+                    x={mapX(ts.x) - 3.5}
+                    y={mapY(ts.z) - 3.5}
+                    width="7"
+                    height="7"
+                    fill="#f59e0b"
+                    stroke="#0f172a"
+                    strokeWidth="1"
+                  />
+                ))}
+                {METRO_STATIONS.map((ms, i) => (
+                  <circle
+                    key={`ms-${i}`}
+                    cx={mapX(ms.x)}
+                    cy={mapY(-40)}
+                    r="3.8"
+                    fill="#38bdf8"
+                    stroke="#0f172a"
+                    strokeWidth="1"
+                  />
+                ))}
+
                 {/* District Labels */}
+                <text x={mapX(-136)} y={mapY(-395)} fill="#bbf7d0" fontSize="7" fontWeight="700" textAnchor="middle">
+                  PALETO
+                </text>
+                <text x={mapX(312)} y={mapY(310)} fill="#bbf7d0" fontSize="7" fontWeight="700" textAnchor="middle">
+                  EAST VILLAGE
+                </text>
                 <text x={mapX(40)} y={mapY(-360)} fill="#e9d5ff" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   NORTHWOOD
                 </text>

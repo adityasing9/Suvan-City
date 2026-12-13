@@ -1101,7 +1101,7 @@ export function GameHud({
                   </div>
                 </div>
 
-                {!hud.isHelicopter && !hud.isAirplane && !hud.isShip ? (
+                {!hud.isHelicopter && !hud.isAirplane && !hud.isShip && !hud.isTrain && !hud.isMetro ? (
                   <div className="mt-1.5 space-y-1">
                     <div className="flex items-center justify-between text-[10px] font-semibold text-stone-400 uppercase">
                       <span>Nitro</span>
@@ -1118,6 +1118,10 @@ export function GameHud({
                         ? 'Lean A/D · Shift Boost · Q Focus · Click/J Shoot · F Exit'
                         : 'Space Drift · Shift Nitro · Q Focus · X Hydr · F Exit'}
                     </div>
+                  </div>
+                ) : hud.isTrain || hud.isMetro ? (
+                  <div className="mt-1.5 text-[11px] text-cyan-300">
+                    W/S Drive Along Track · Space Brake · H Horn · F Exit at Station
                   </div>
                 ) : hud.isShip ? (
                   <div className="mt-1.5 text-[11px] text-sky-300">

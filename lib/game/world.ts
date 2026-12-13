@@ -91,6 +91,16 @@ export const SOUTHPORT_ROAD_X = [-120, -40, 40];
 export const SOUTHPORT_ROAD_Z = [260, 340, 420];
 export const NORTHWOOD_ROAD_X = [-40, 40, 120];
 export const NORTHWOOD_ROAD_Z = [-440, -360, -280];
+export const TRAIN_STATIONS = [
+  { x: 149, z: -320, name: 'Northwood Rail Station' },
+  { x: 149, z: 40, name: 'Suvan Central Rail' },
+  { x: 149, z: 340, name: 'Southport Rail Terminal' },
+] as const;
+export const METRO_STATIONS = [
+  { x: 0, z: -51, name: 'Downtown Metro Station' },
+  { x: 360, z: -51, name: 'Venturas Metro Station' },
+  { x: 456, z: -51, name: 'Airport Metro Station' },
+] as const;
 export const ROAD_WIDTH = 16;
 export const PLAYABLE_MIN_X = -195;
 export const PLAYABLE_MAX_X = 548;
@@ -187,15 +197,22 @@ export function isOnPavedRoad(x: number, z: number): boolean {
     if (NORTHWOOD_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
     if (NORTHWOOD_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
   }
+  // Paleto Creek Village bridge & lane (z = -360, x = -155..-40)
+  if (x >= -155 && x <= -40 && Math.abs(z + 360) <= halfW) return true;
+  // East Valley Village road (x = 280, z = 120..290 & z = 270, x = 275..345)
+  if (z >= 120 && z <= 290 && Math.abs(x - 280) <= halfW) return true;
+  if (x >= 275 && x <= 345 && Math.abs(z - 270) <= halfW) return true;
   return false;
 }
 
 export function getDistrictAt(x: number, z: number): { id: DistrictId; name: string } {
   if (x >= 448) return { id: 'airport', name: 'Suvan Intl Airport' };
+  if (x >= 268 && z >= 180) return { id: 'east_village', name: 'East Valley Village' };
   if (x >= 268) return { id: 'venturas', name: 'Venturas City' };
   if (x >= 175) return { id: 'highway', name: 'Inter-City Bridge' };
   if (z >= 250) return { id: 'southport', name: 'Southport Harbor' };
   if (z >= 168 && x > -140 && x < 160) return { id: 'highway', name: 'Southport Causeway' };
+  if (z <= -268 && x <= -98) return { id: 'paleto_village', name: 'Paleto Creek Village' };
   if (z <= -268) return { id: 'northwood', name: 'Northwood Valley' };
   if (x < -105) return { id: 'beach', name: 'Santa Playa Beach' };
   if (z < -95) return { id: 'hills', name: 'Vinewood Hills' };
@@ -1200,21 +1217,83 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     root.add(cross);
   });
 
-  // Elevated Metro Stations (Downtown x = 0 & Airport x = 456)
-  [0, 360, 456].forEach((sx) => {
-    const canopy = new THREE.Mesh(
-      track(new THREE.BoxGeometry(24, 0.45, 7.2)),
-      termGlassMat
-    );
-    canopy.position.set(sx, 17.6, -40);
+  // Elevated Metro Stations (Downtown x = 0, Venturas x = 360, Airport x = 456) + Ground Boarding Kiosks
+  const stationPadMat = track(
+    new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  const railPadMat = track(
+    new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  METRO_STATIONS.forEach((ms) => {
+    const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(24, 0.45, 7.2)), termGlassMat);
+    canopy.position.set(ms.x, 17.6, -40);
     root.add(canopy);
-    const plat = new THREE.Mesh(
-      track(new THREE.BoxGeometry(24, 0.4, 5.4)),
-      termMat
-    );
-    plat.position.set(sx, 13.9, -43.5);
+    const plat = new THREE.Mesh(track(new THREE.BoxGeometry(24, 0.4, 5.4)), termMat);
+    plat.position.set(ms.x, 13.9, -43.5);
     root.add(plat);
+    // Ground-level elevator shaft & boarding pad at z = -51
+    const shaft = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 14.2, 3.2)), termGlassMat);
+    shaft.position.set(ms.x, 7.1, -48.5);
+    root.add(shaft);
+    const pad = new THREE.Mesh(track(new THREE.RingGeometry(1.6, 2.5, 24)), stationPadMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(ms.x, 0.12, ms.z);
+    root.add(pad);
   });
+
+  // 3 Train Stations along x = 156 Railway
+  TRAIN_STATIONS.forEach((ts) => {
+    const plat = new THREE.Mesh(track(new THREE.BoxGeometry(6.5, 0.75, 28)), termMat);
+    plat.position.set(ts.x, 0.38, ts.z);
+    plat.receiveShadow = true;
+    root.add(plat);
+    const roof = new THREE.Mesh(track(new THREE.BoxGeometry(6.8, 0.35, 24)), hangarMat);
+    roof.position.set(ts.x, 4.4, ts.z);
+    roof.castShadow = true;
+    root.add(roof);
+    [-9, 9].forEach((pz) => {
+      const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.22, 4.0, 6)), metalTrimMat);
+      post.position.set(ts.x - 1.5, 2.2, ts.z + pz);
+      root.add(post);
+    });
+    const pad = new THREE.Mesh(track(new THREE.RingGeometry(1.6, 2.5, 24)), railPadMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(ts.x - 1.2, 0.78, ts.z);
+    root.add(pad);
+  });
+
+  // 3H. RURAL VILLAGES: PALETO CREEK VILLAGE (NW x = -132, z = -360) & EAST VALLEY VILLAGE (SE x = 305, z = 270)
+  // Paleto Creek wooden river bridge across Northwood River (z = -360, x = -105..-40)
+  const paletoRoadGeo = track(new THREE.PlaneGeometry(118, 12));
+  paletoRoadGeo.rotateX(-Math.PI / 2);
+  const paletoRoad = new THREE.Mesh(paletoRoadGeo, roadMatEW);
+  paletoRoad.position.set(-99, 0.08, -360);
+  paletoRoad.receiveShadow = true;
+  root.add(paletoRoad);
+
+  addBungalow(-132, -338, 0, true);
+  addBungalow(-152, -338, 0, true);
+  addBungalow(-132, -382, Math.PI, true);
+  addBungalow(-152, -382, Math.PI, true);
+
+  // East Valley Village road south from Venturas (x = 280, z = 120..280) & lane (z = 270)
+  const evRoadNSGeo = track(new THREE.PlaneGeometry(12, 168));
+  evRoadNSGeo.rotateX(-Math.PI / 2);
+  const evRoadNS = new THREE.Mesh(evRoadNSGeo, roadMatNS);
+  evRoadNS.position.set(280, 0.045, 204);
+  evRoadNS.receiveShadow = true;
+  root.add(evRoadNS);
+  const evRoadEWGeo = track(new THREE.PlaneGeometry(72, 12));
+  evRoadEWGeo.rotateX(-Math.PI / 2);
+  const evRoadEW = new THREE.Mesh(evRoadEWGeo, roadMatEW);
+  evRoadEW.position.set(312, 0.05, 270);
+  evRoadEW.receiveShadow = true;
+  root.add(evRoadEW);
+
+  addBungalow(304, 248, 0, true);
+  addBungalow(326, 248, 0, true);
+  addBungalow(304, 292, Math.PI, true);
+  addBungalow(326, 292, Math.PI, true);
 
   const causewayDeck = new THREE.Mesh(track(new THREE.BoxGeometry(ROAD_WIDTH, 0.36, 142)), roadMatNS);
   causewayDeck.position.set(-40, -0.1, 190);
