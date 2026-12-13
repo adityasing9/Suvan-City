@@ -52,6 +52,7 @@ const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
   { kind: 'tank', name: 'Rhino Battle Tank', tag: '120mm Cannon · Armor' },
   { kind: 'humvee', name: 'Army Humvee 4x4', tag: '100 MPH · Military' },
   { kind: 'ambulance', name: 'Suvan EMS Ambulance', tag: '+45 HP Heal · Siren' },
+  { kind: 'elita', name: 'Elita-1 Superbike', tag: '176 MPH · Cyber Bike' },
   { kind: 'tractor', name: 'Swaraj 855 Tractor', tag: '44 MPH · Diesel' },
   { kind: 'cuda', name: "1971 Hemi 'Cuda", tag: '149 MPH · Muscle' },
   { kind: 'ferrari', name: 'Ferrari Daytona SP3', tag: '187 MPH · Hypercar' },

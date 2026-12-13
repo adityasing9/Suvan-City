@@ -743,6 +743,13 @@ export class GameAudio {
           filterType: 'bandpass', filterMin: 1100, filterSpan: 3400, filterQ: 2.2, drive: 2.5,
           gainBase: 0.36, gainSpan: 0.18, exFreqMin: 740, exFreqSpan: 1700, exGainBase: 0.14, exGainSpan: 0.16,
         },
+        // Elita-1 Cyber Superbike: screaming 17,000 RPM Italian V4 + cyber turbine whine!
+        elita: {
+          baseHz: 270, revSpanHz: 610, gearStepHz: 68, gears: 6, harmRatio: 1.498, osc2Mix: 0.8, subMix: 0.2,
+          osc1Type: 'sawtooth', osc2Type: 'triangle', filterType: 'bandpass', filterMin: 1300, filterSpan: 3800, filterQ: 2.5, drive: 2.2,
+          turbineBaseHz: 2100, turbineSpanHz: 2200, turbineGain: 0.065,
+          gainBase: 0.37, gainSpan: 0.18, exFreqMin: 820, exFreqSpan: 1850, exGainBase: 0.15, exGainSpan: 0.16,
+        },
         // 2-Stroke Dirt Bike Braap!
         sanchez: {
           baseHz: 128, revSpanHz: 235, gearStepHz: 26, gears: 5, harmRatio: 1.25, osc2Mix: 0.85, subMix: 0.22,

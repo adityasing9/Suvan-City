@@ -886,6 +886,9 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('infernus', -112, -14, 0xd97706); // Beachfront Gold Hypercar
     this.spawnTrafficVehicle('nrg500', 29, 24, 0x2563eb); // Downtown Superbike
     this.spawnTrafficVehicle('sanchez', -132, -8, 0x16a34a); // Beach Dirt/Street Bike
+    // Elita-1 Cyber Superbikes (1 parked in Downtown Plaza, 1 cruising Venturas)
+    this.spawnVehicle('elita', 18, 18, Math.PI, 'parked');
+    this.spawnTrafficVehicle('elita', 360, 40);
     this.spawnTrafficVehicle('banshee', -18, 34, 0xdc2626);
     this.spawnTrafficVehicle('rancher', -132, -28, 0xc97b2b);
     this.spawnTrafficVehicle('taxi', -32, 48, 0xeab308);
@@ -1978,6 +1981,8 @@ export class SanPalmaEngine {
       spawnAhead('humvee', 7.5);
     } else if (match.code === 'AMBULANCE') {
       spawnAhead('ambulance', 7.5);
+    } else if (match.code === 'ELITA') {
+      spawnAhead('elita', 5.8);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -4660,7 +4665,7 @@ export class SanPalmaEngine {
     );
 
     // 7. Additional Custom Vehicle GLBs (2 of each in world + Mechanic delivery)
-    const customGlbs: { kind: VehicleKind; path: string }[] = [
+    const customGlbs: { kind: VehicleKind; path: string; rotY?: number }[] = [
       { kind: 'bus', path: '/models/bus.glb' },
       { kind: 'aston', path: '/models/aston.glb' },
       { kind: 'c63', path: '/models/c63.glb' },
@@ -4668,6 +4673,7 @@ export class SanPalmaEngine {
       { kind: 'hellcat', path: '/models/hellcat.glb' },
       { kind: 'muscle', path: '/models/muscle.glb' },
       { kind: 'diablo', path: '/models/diablo.glb' },
+      { kind: 'elita', path: '/models/elita_bike.glb', rotY: -Math.PI * 0.5 },
     ];
     for (const entry of customGlbs) {
       loader.load(
@@ -4688,7 +4694,9 @@ export class SanPalmaEngine {
           const scale = VEHICLE_SPECS[entry.kind].length / maxHorizontal;
           const wrapper = new THREE.Group();
           scene.scale.setScalar(scale);
-          if (size.x > size.z) {
+          if (entry.rotY !== undefined) {
+            scene.rotation.y = entry.rotY;
+          } else if (size.x > size.z) {
             scene.rotation.y = Math.PI * 0.5;
           }
           wrapper.add(scene);
@@ -4715,7 +4723,12 @@ export class SanPalmaEngine {
 
   private attachHemiCudaModel(v: VehicleEntity, template: THREE.Group): void {
     for (const child of v.visual.bodyTilt.children) {
-      child.visible = false;
+      if (child !== v.visual.riderSlot && child !== v.visual.headlightBeam) {
+        child.visible = false;
+      }
+    }
+    if (v.kind === 'elita' && v.visual.riderSlot) {
+      v.visual.riderSlot.position.set(0, 0.52, -0.18);
     }
     const clone = template.clone(true);
     v.visual.bodyTilt.add(clone);

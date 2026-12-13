@@ -262,6 +262,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn Suvan EMS Ambulance',
     description: 'Drops an emergency paramedic Ambulance right ahead (+45 HP on entry).',
   },
+  {
+    code: 'ELITA',
+    aliases: ['ELITA', 'ARCEE', 'CYBERBIKE', 'ROTF'],
+    label: 'Spawn Elita-1 Superbike',
+    description: 'Drops the custom magenta Elita-1 racing superbike right ahead.',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -648,6 +654,19 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.25,
     maxHealth: 220,
   },
+  elita: {
+    name: 'Elita-1 Superbike',
+    kind: 'elita',
+    color: 0xe83e8c,
+    maxSpeed: 64,
+    accel: 42,
+    turnRate: 3.35,
+    length: 2.35,
+    width: 0.9,
+    maxHealth: 115,
+    isBike: true,
+    isLuxury: true,
+  },
 };
 
 const tireGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.34, 16);
@@ -702,7 +721,7 @@ function createHeadlightBeamMesh(zFront: number, width = 3.4, length = 12): THRE
 }
 
 function createMotorcycleVisual(
-  kind: 'nrg500' | 'sanchez',
+  kind: 'nrg500' | 'sanchez' | 'elita',
   customColor: number | undefined,
   contactShadowTex: THREE.Texture
 ): VehicleVisual {
@@ -731,7 +750,7 @@ function createMotorcycleVisual(
     roughness: 0.2,
   });
 
-  const isSport = kind === 'nrg500';
+  const isSport = kind === 'nrg500' || kind === 'elita';
 
   // 1. Engine block & tubular steel frame
   const engine = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.72), darkTrimMat);
@@ -1519,7 +1538,7 @@ export function createVehicleVisual(
   if (kind === 'train' || kind === 'metro') {
     return createRailVehicleVisual(kind === 'metro');
   }
-  if (kind === 'nrg500' || kind === 'sanchez') {
+  if (kind === 'nrg500' || kind === 'sanchez' || kind === 'elita') {
     return createMotorcycleVisual(kind, customColor, contactShadowTex);
   }
   if (kind === 'infernus') {
