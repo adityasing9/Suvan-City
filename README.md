@@ -207,7 +207,7 @@ suvan-city/
 │   ├── world.ts                # Multi-city terrain, roads, bridges, rivers, petrol pumps, police/army bases
 │   ├── models.ts               # Procedural vehicle/animal/prop meshes, GLB helpers & 15 cheats
 │   ├── characters.ts           # Stylized 3D characters, animations, pedestrian & crew presets
-│   ├── audio.ts                # Procedural Web Audio engine (33 vehicle profiles, SFX, 6 radio stations)
+│   ├── audio.ts                # Procedural Web Audio engine (32 PROFILES + Maverick rotor, SFX, 6 stations)
 │   ├── missions.ts             # 8 mission definitions
 │   ├── textures.ts             # Procedural canvas textures (asphalt, grass, water, shadows)
 │   ├── storage.ts              # LocalStorage persistence
