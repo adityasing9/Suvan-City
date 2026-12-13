@@ -420,6 +420,7 @@ export class SanPalmaEngine {
   private luciaGlb: THREE.Group | null = null;
   private hemiCudaTemplate: THREE.Group | null = null;
   private ferrariTemplate: THREE.Group | null = null;
+  private customCarTemplates = new Map<VehicleKind, THREE.Group>();
   private elenaRig: {
     root: THREE.Group;
     bodyGroup: THREE.Group;
@@ -796,6 +797,22 @@ export class SanPalmaEngine {
     this.spawnVehicle('ferrari', 482, -14, Math.PI * 0.5, 'parked');
     this.spawnVehicle('ferrari', 44, -354, 0, 'parked');
 
+    // 2 of each custom GLB vehicle across Suvan Capital, Venturas, Southport, Northwood, Desert & Airport
+    this.spawnVehicle('bus', 36, -32, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('bus', 454, -46, 0, 'parked');
+    this.spawnVehicle('aston', -22, 32, Math.PI, 'parked');
+    this.spawnVehicle('aston', 346, -32, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('c63', 48, -32, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('c63', 124, 114, 0, 'parked');
+    this.spawnVehicle('kamaz', 385, 220, Math.PI * 0.25, 'parked');
+    this.spawnVehicle('kamaz', 48, -342, Math.PI, 'parked');
+    this.spawnVehicle('hellcat', 136, 108, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('hellcat', -32, 330, 0, 'parked');
+    this.spawnVehicle('muscle', -124, 32, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('muscle', -130, -352, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('diablo', 26, 48, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('diablo', 372, 32, Math.PI, 'parked');
+
     // Live 3D Animals (Deer in forests, Cows in villages, Camels in desert, Dogs in parks, Birds over coast/falls)
     const animalSpawns: { kind: AnimalKind; x: number; z: number }[] = [
       { kind: 'deer', x: -24, z: -320 },
@@ -1040,6 +1057,9 @@ export class SanPalmaEngine {
       this.attachHemiCudaModel(entity, this.hemiCudaTemplate);
     } else if (kind === 'ferrari' && this.ferrariTemplate) {
       this.attachHemiCudaModel(entity, this.ferrariTemplate);
+    } else {
+      const tpl = this.customCarTemplates.get(kind);
+      if (tpl) this.attachHemiCudaModel(entity, tpl);
     }
     return entity;
   }
@@ -4177,6 +4197,59 @@ export class SanPalmaEngine {
       undefined,
       () => {}
     );
+
+    // 7. Additional Custom Vehicle GLBs (2 of each in world + Mechanic delivery)
+    const customGlbs: { kind: VehicleKind; path: string }[] = [
+      { kind: 'bus', path: '/models/bus.glb' },
+      { kind: 'aston', path: '/models/aston.glb' },
+      { kind: 'c63', path: '/models/c63.glb' },
+      { kind: 'kamaz', path: '/models/kamaz.glb' },
+      { kind: 'hellcat', path: '/models/hellcat.glb' },
+      { kind: 'muscle', path: '/models/muscle.glb' },
+      { kind: 'diablo', path: '/models/diablo.glb' },
+    ];
+    for (const entry of customGlbs) {
+      loader.load(
+        entry.path,
+        (gltf) => {
+          if (this.disposed) return;
+          const scene = gltf.scene;
+          scene.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+          const box = new THREE.Box3().setFromObject(scene);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxHorizontal = Math.max(size.x, size.z, 0.001);
+          const scale = VEHICLE_SPECS[entry.kind].length / maxHorizontal;
+          const wrapper = new THREE.Group();
+          scene.scale.setScalar(scale);
+          if (size.x > size.z) {
+            scene.rotation.y = Math.PI * 0.5;
+          }
+          wrapper.add(scene);
+          wrapper.updateMatrixWorld(true);
+          const normBox = new THREE.Box3().setFromObject(wrapper);
+          const normCenter = new THREE.Vector3();
+          normBox.getCenter(normCenter);
+          scene.position.x -= normCenter.x;
+          scene.position.z -= normCenter.z;
+          scene.position.y -= normBox.min.y;
+
+          this.customCarTemplates.set(entry.kind, wrapper);
+          for (const v of this.vehicles) {
+            if (v.kind === entry.kind) {
+              this.attachHemiCudaModel(v, wrapper);
+            }
+          }
+        },
+        undefined,
+        () => {}
+      );
+    }
   }
 
   private attachHemiCudaModel(v: VehicleEntity, template: THREE.Group): void {
@@ -4528,8 +4601,8 @@ export class SanPalmaEngine {
     const onRoad = isOnPavedRoad(v.x, v.z);
     const offRoadMult = onRoad
       ? 1.0
-      : v.kind === 'tractor' || v.kind === 'rancher' || v.kind === 'sanchez'
-        ? 0.78
+      : v.kind === 'tractor' || v.kind === 'rancher' || v.kind === 'sanchez' || v.kind === 'kamaz'
+        ? 0.8
         : v.kind === 'cycle'
           ? 0.68
           : 0.42;

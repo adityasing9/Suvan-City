@@ -67,7 +67,14 @@ export type VehicleKind =
   | 'train'
   | 'metro'
   | 'cuda'
-  | 'ferrari';
+  | 'ferrari'
+  | 'bus'
+  | 'aston'
+  | 'c63'
+  | 'kamaz'
+  | 'hellcat'
+  | 'muscle'
+  | 'diablo';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 
