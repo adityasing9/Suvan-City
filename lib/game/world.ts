@@ -112,10 +112,10 @@ export interface ShopSpot {
   color: number;
 }
 export const SHOP_SPOTS: ShopSpot[] = [
-  { id: 'burger', name: 'Burger Shot', x: 56, z: 28, cost: 45, desc: '+45 Health Meal', color: 0xf97316 },
-  { id: 'mart', name: '24/7 SuperMart', x: 128, z: 98, cost: 65, desc: '+50 Health & +30 Armor', color: 0x22c55e },
-  { id: 'ammu', name: 'Ammu-Nation Store', x: -24, z: 54, cost: 250, desc: '+150 Ammo & +3 Rockets', color: 0xf59e0b },
-  { id: 'cafe', name: 'Suvan Roast Cafe', x: 344, z: 54, cost: 35, desc: '+35 Health & Stamina', color: 0x38bdf8 },
+  { id: 'burger', name: 'Burger Shot', x: 58, z: 22, cost: 45, desc: '+45 Health Meal', color: 0xf97316 },
+  { id: 'mart', name: '24/7 SuperMart', x: 136, z: 98, cost: 65, desc: '+50 Health & +30 Armor', color: 0x22c55e },
+  { id: 'ammu', name: 'Ammu-Nation Store', x: -22, z: 58, cost: 250, desc: '+150 Ammo & +3 Rockets', color: 0xf59e0b },
+  { id: 'cafe', name: 'Suvan Roast Cafe', x: 342, z: 58, cost: 35, desc: '+35 Health & Stamina', color: 0x38bdf8 },
 ];
 export const ROAD_WIDTH = 24;
 export const PLAYABLE_MIN_X = -195;
