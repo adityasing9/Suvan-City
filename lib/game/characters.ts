@@ -916,15 +916,7 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
       bodyGroup.add(chain);
     } else if (archetype === 'man_skater') {
       headGroup.add(buildKnitBeanie(accentMat));
-    } else if (id === 'elena') {
-    vis.shirtMat.color.setHex(0xec4899);
-    vis.sleeveMat.color.setHex(0xd9a074);
-    vis.innerShirtMat.color.setHex(0xf8fafc);
-    vis.pantsMat.color.setHex(0x1e293b);
-    vis.shoeMat.color.setHex(0xf43f5e);
-    vis.skinMat.color.setHex(0xd9a074);
-    vis.hairMat.color.setHex(0x1c1412);
-  } else {
+    } else {
       // man_coastal
       headGroup.add(buildMarcusHairAndBeard(hairMat));
       if (opts.hasSunglasses) headGroup.add(buildSunglasses(true));
@@ -1456,14 +1448,6 @@ export function animateCharacterVisual(
     vis.bodyGroup.position.y = Math.abs(Math.cos(walkPhase)) * (isSprinting ? 0.075 : 0.04);
     vis.bodyGroup.rotation.y = -sinW * (isSprinting ? 0.11 : 0.06);
     vis.headGroup.rotation.y = sinW * 0.04;
-  } else if (id === 'elena') {
-    vis.shirtMat.color.setHex(0xec4899);
-    vis.sleeveMat.color.setHex(0xd9a074);
-    vis.innerShirtMat.color.setHex(0xf8fafc);
-    vis.pantsMat.color.setHex(0x1e293b);
-    vis.shoeMat.color.setHex(0xf43f5e);
-    vis.skinMat.color.setHex(0xd9a074);
-    vis.hairMat.color.setHex(0x1c1412);
   } else {
     vis.bodyGroup.position.y = Math.sin(elapsedSec * 2.2) * 0.012;
     vis.bodyGroup.rotation.y = 0;
@@ -1590,27 +1574,11 @@ export function animateCharacterVisual(
       vis.leftArm.rotation.x = -1.05;
       vis.leftArm.rotation.z = 0.28;
       vis.leftForearm.rotation.x = -0.55;
-    } else if (id === 'elena') {
-    vis.shirtMat.color.setHex(0xec4899);
-    vis.sleeveMat.color.setHex(0xd9a074);
-    vis.innerShirtMat.color.setHex(0xf8fafc);
-    vis.pantsMat.color.setHex(0x1e293b);
-    vis.shoeMat.color.setHex(0xf43f5e);
-    vis.skinMat.color.setHex(0xd9a074);
-    vis.hairMat.color.setHex(0x1c1412);
-  } else {
+    } else {
       vis.leftArm.rotation.x = -swing * 0.65 - 0.15;
       vis.leftArm.rotation.z = 0;
       vis.leftForearm.rotation.x = -0.35;
     }
-  } else if (id === 'elena') {
-    vis.shirtMat.color.setHex(0xec4899);
-    vis.sleeveMat.color.setHex(0xd9a074);
-    vis.innerShirtMat.color.setHex(0xf8fafc);
-    vis.pantsMat.color.setHex(0x1e293b);
-    vis.shoeMat.color.setHex(0xf43f5e);
-    vis.skinMat.color.setHex(0xd9a074);
-    vis.hairMat.color.setHex(0x1c1412);
   } else {
     vis.leftArm.rotation.z = romancePose === 'tipsy' ? 0.18 : 0;
     vis.rightArm.rotation.z = romancePose === 'tipsy' ? -0.18 : 0;
