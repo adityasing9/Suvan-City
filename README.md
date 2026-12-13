@@ -13,7 +13,7 @@
 
 Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **33 unique vehicles** (from an **F-22 VTOL Fighter Jet** & **Rhino Battle Tank** to custom `.glb` supercars & an **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
 
-[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Crashes & Fuel](#-crash-physics-fuel--hud) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Run Locally](#-run-locally)
+[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Crashes & Fuel](#-crash-physics-fuel--hud) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
 
 </div>
 
@@ -28,14 +28,20 @@ Explore **4 interconnected cities**, **2 rural villages**, an **international ai
 4. **Drive Smarter:** Adjust top car speed with **`-` / `+`**, lock **Cruise Control (`L`)**, refuel Fuel & Nitro + repair at any **Petrol Pump**, and restore **`+45 HP`** anytime by boarding a **Suvan EMS Ambulance** (`AMBULANCE`).
 5. **Explore or Run Missions:** You start cleanly in **Free Roam** (`Missions: OFF`). Toggle **Missions: ON** in the top HUD bar or press **`M`** (**Map & Missions**) for story missions & one-click Fast Travel. Hold **`Right Click`** to aim, **`Left Click`** to shoot, and press **`Tab`** to switch between your equipped weapon and bare hands.
 
-### 2. Quickstart for Developers
+### 2. Contribute & Build (For Developers)
+Want to add new vehicles, landmarks, missions, sound profiles, or performance upgrades? **Fork the repo, improve it, and open a Pull Request!**
+
+1. **Fork** [`adityasing9/Suvan-City`](https://github.com/adityasing9/Suvan-City/fork) to your own GitHub account.
+2. **Clone your fork & create a feature branch:**
 ```bash
-git clone https://github.com/adityasing9/Suvan-City.git
+git clone https://github.com/<your-username>/Suvan-City.git
 cd Suvan-City
+git checkout -b feat/your-feature
 npm install
 npm run dev
 ```
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
+3. **Test locally** at **[http://localhost:3000](http://localhost:3000)** and verify clean builds with `npm run build` & `npm run lint`.
+4. **Push to your fork & open a Pull Request** against `main` on `adityasing9/Suvan-City` with a short summary (and screenshots/clips if visual).
 
 ---
 
@@ -279,13 +285,15 @@ suvan-city/
 
 ---
 
-## 🛠️ Run Locally
+## 🤝 Contributing & Local Development
 
-```bash
-npm install
-npm run dev
-```
+Contributions are always welcome — whether it's a new `.glb` ride, Web Audio sound synthesis tweak, city district, mission, or bug fix:
 
-For local persistence testing of `POST /api/feedback`, add `BLOB_READ_WRITE_TOKEN` (from your Vercel project storage settings) to `.env.local`; otherwise feedback submissions log directly to the server console without requiring cloud credentials.
+1. **Fork** [`adityasing9/Suvan-City`](https://github.com/adityasing9/Suvan-City) and clone your fork.
+2. Create a branch (`git checkout -b feat/my-update`), run `npm install && npm run dev`, and test at **[http://localhost:3000](http://localhost:3000)**.
+3. Verify your changes compile cleanly (`npm run build && npm run lint`).
+4. Push to your fork and submit a **Pull Request**!
 
-Open **[http://localhost:3000](http://localhost:3000)** in your browser, or play the live production build at **[https://suvancity.vercel.app](https://suvancity.vercel.app)**.
+> **Optional Local Feedback Storage:** For local persistence testing of `POST /api/feedback`, add `BLOB_READ_WRITE_TOKEN` (from your Vercel project storage settings) to `.env.local`; otherwise feedback submissions log directly to the server console without requiring cloud credentials.
+
+Play the live production build anytime at **[https://suvancity.vercel.app](https://suvancity.vercel.app)**.
