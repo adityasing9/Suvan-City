@@ -876,14 +876,6 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
     );
     marker.position.set(0, 2.28, 0);
     bodyGroup.add(marker);
-  } else if (id === 'elena') {
-    vis.shirtMat.color.setHex(0xec4899);
-    vis.sleeveMat.color.setHex(0xd9a074);
-    vis.innerShirtMat.color.setHex(0xf8fafc);
-    vis.pantsMat.color.setHex(0x1e293b);
-    vis.shoeMat.color.setHex(0xf43f5e);
-    vis.skinMat.color.setHex(0xd9a074);
-    vis.hairMat.color.setHex(0x1c1412);
   } else {
     // Stylized Suvan City Pedestrians & Glamorous Girlfriends
     if (archetype === 'woman_glam' || archetype === 'woman_beach_chic') {
