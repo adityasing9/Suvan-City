@@ -101,6 +101,22 @@ export const METRO_STATIONS = [
   { x: 360, z: -51, name: 'Venturas Metro Station' },
   { x: 456, z: -51, name: 'Airport Metro Station' },
 ] as const;
+export const HOSPITAL_POS = { x: -68, z: -56, name: 'Suvan Capital General Hospital' } as const;
+export interface ShopSpot {
+  id: 'burger' | 'mart' | 'ammu' | 'cafe';
+  name: string;
+  x: number;
+  z: number;
+  cost: number;
+  desc: string;
+  color: number;
+}
+export const SHOP_SPOTS: ShopSpot[] = [
+  { id: 'burger', name: 'Burger Shot', x: 56, z: 28, cost: 45, desc: '+45 Health Meal', color: 0xf97316 },
+  { id: 'mart', name: '24/7 SuperMart', x: 128, z: 98, cost: 65, desc: '+50 Health & +30 Armor', color: 0x22c55e },
+  { id: 'ammu', name: 'Ammu-Nation Store', x: -24, z: 54, cost: 250, desc: '+150 Ammo & +3 Rockets', color: 0xf59e0b },
+  { id: 'cafe', name: 'Suvan Roast Cafe', x: 344, z: 54, cost: 35, desc: '+35 Health & Stamina', color: 0x38bdf8 },
+];
 export const ROAD_WIDTH = 16;
 export const PLAYABLE_MIN_X = -195;
 export const PLAYABLE_MAX_X = 548;
@@ -133,6 +149,13 @@ export function groundHeightAt(x: number, z: number): number {
   if (z < -140 && z > -460 && x > -96 && x < -56) {
     const edge = Math.min((x + 96) / 8, (-56 - x) / 8, (-140 - z) / 14, (z + 460) / 14, 1);
     h -= Math.max(0, edge) * 2.1;
+  }
+
+  // Suvan Desert gentle rolling dunes (SE x = 350..535, z = 155..410, outside East Valley Village)
+  if (x > 350 && x < 535 && z > 155 && z < 410) {
+    const dune = Math.sin(x * 0.045) * Math.cos(z * 0.04) * 2.2 + Math.sin((x + z) * 0.025) * 1.4;
+    const edge = Math.min((x - 350) / 18, (535 - x) / 18, (z - 155) / 18, (410 - z) / 18, 1);
+    h += Math.max(0, edge) * (1.2 + dune);
   }
 
   // Vinewood Hills ridge between z = -148 and z = -268 (carved flat for x = 40 Highway Pass AND x = 156 Railway Pass)
@@ -206,7 +229,8 @@ export function isOnPavedRoad(x: number, z: number): boolean {
 }
 
 export function getDistrictAt(x: number, z: number): { id: DistrictId; name: string } {
-  if (x >= 448) return { id: 'airport', name: 'Suvan Intl Airport' };
+  if (x >= 448 && z <= 140) return { id: 'airport', name: 'Suvan Intl Airport' };
+  if (x >= 345 && z >= 155) return { id: 'desert', name: 'Suvan Desert' };
   if (x >= 268 && z >= 180) return { id: 'east_village', name: 'East Valley Village' };
   if (x >= 268) return { id: 'venturas', name: 'Venturas City' };
   if (x >= 175) return { id: 'highway', name: 'Inter-City Bridge' };
@@ -217,7 +241,7 @@ export function getDistrictAt(x: number, z: number): { id: DistrictId; name: str
   if (x < -105) return { id: 'beach', name: 'Santa Playa Beach' };
   if (z < -95) return { id: 'hills', name: 'Vinewood Hills' };
   if (x > 65 && z > 55) return { id: 'grove', name: 'Grove Cul-de-Sac' };
-  return { id: 'downtown', name: 'Downtown Los Palma' };
+  return { id: 'downtown', name: 'Downtown Suvan (Capital)' };
 }
 
 export function getRampHeightAt(
@@ -303,6 +327,11 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       const edge = Math.min((wx + 96) / 8, (-56 - wx) / 8, (-140 - vz) / 14, (vz + 460) / 14, 1);
       vy -= Math.max(0, edge) * 2.1;
     }
+    if (wx > 350 && wx < 535 && vz > 155 && vz < 410) {
+      const dune = Math.sin(wx * 0.045) * Math.cos(vz * 0.04) * 2.2 + Math.sin((wx + vz) * 0.025) * 1.4;
+      const edge = Math.min((wx - 350) / 18, (535 - wx) / 18, (vz - 155) / 18, (410 - vz) / 18, 1);
+      vy += Math.max(0, edge) * (1.2 + dune);
+    }
     if (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36 && Math.abs(wx - 156) > 18) {
       const mid = 1 - Math.abs(vz + 208) / 60;
       const tz = Math.max(0, Math.min(1, mid * 1.4));
@@ -326,7 +355,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     }
     posAttr.setY(i, vy);
 
-    if (wx < -130) {
+    if (wx < -130 || (wx >= 345 && vz >= 155)) {
       tmpColor.copy(cSand);
     } else if (
       (wx > 175 && wx < 268 && Math.abs(vz - 40) > 10.5) ||
@@ -867,10 +896,17 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         continue;
       }
 
-      // Block (0, 0): Downtown Los Palma Plaza + Iconic Tallest Twin Towers + Central Fountain
+      // Block (0, 0): Downtown Suvan (Capital City) + Capitol Dome + Central Fountain
       if (bx === 0 && bz === 0) {
         addTowerBuilding(-16, -15, 16, 16, 56, 1, true);
         addTowerBuilding(16, -15, 15, 15, 44, 0, false);
+        // Golden Capitol Dome atop Capital City Hall
+        const capDome = new THREE.Mesh(
+          track(new THREE.SphereGeometry(7.2, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5)),
+          track(new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.25, metalness: 0.82 }))
+        );
+        capDome.position.set(16, 44, -15);
+        root.add(capDome);
         addTowerBuilding(-16, 17, 14, 14, 34, 2, false);
         // Plaza fountain centerpiece at (15, 16)
         const basin = new THREE.Mesh(
@@ -893,6 +929,52 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         pillar.position.set(15, 2.0, 16);
         root.add(pillar);
         colliders.push({ minX: 8, maxX: 22, minZ: 9, maxZ: 23, maxY: 4 });
+        continue;
+      }
+
+      // Block (-80, -80): Suvan Capital General Hospital
+      if (bx === -80 && bz === -80) {
+        addTowerBuilding(-94, -94, 14, 14, 26, 2, false);
+        const hospMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 }));
+        const crossMat = track(
+          new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 0.85 })
+        );
+        const hospBody = new THREE.Mesh(track(new THREE.BoxGeometry(24, 14, 18)), hospMat);
+        hospBody.position.set(-68, 7, -72);
+        hospBody.castShadow = true;
+        root.add(hospBody);
+        const crossV = new THREE.Mesh(track(new THREE.BoxGeometry(2.2, 6.2, 0.4)), crossMat);
+        crossV.position.set(-68, 10, -62.8);
+        const crossH = new THREE.Mesh(track(new THREE.BoxGeometry(6.2, 2.2, 0.4)), crossMat);
+        crossH.position.set(-68, 10, -62.8);
+        root.add(crossV, crossH);
+        const healPad = new THREE.Mesh(
+          track(new THREE.RingGeometry(1.8, 2.7, 24)),
+          track(new THREE.MeshBasicMaterial({ color: '#22c55e', transparent: true, opacity: 0.78, side: THREE.DoubleSide }))
+        );
+        healPad.rotation.x = -Math.PI / 2;
+        healPad.position.set(HOSPITAL_POS.x, 0.14, HOSPITAL_POS.z);
+        root.add(healPad);
+        colliders.push({ minX: -80, maxX: -56, minZ: -81, maxZ: -63, maxY: 14 });
+        continue;
+      }
+
+      // Block (-80, 80): Suvan Central Park
+      if (bx === -80 && bz === 80) {
+        const lawn = new THREE.Mesh(
+          track(new THREE.PlaneGeometry(54, 54)),
+          track(new THREE.MeshStandardMaterial({ color: '#4d7c3f', roughness: 0.92 }))
+        );
+        lawn.rotation.x = -Math.PI / 2;
+        lawn.position.set(-80, 0.15, 80);
+        lawn.receiveShadow = true;
+        root.add(lawn);
+        const gazebo = new THREE.Mesh(track(new THREE.ConeGeometry(5.5, 3.2, 8)), roofMat);
+        gazebo.position.set(-80, 5.2, 80);
+        root.add(gazebo);
+        const gBase = new THREE.Mesh(track(new THREE.CylinderGeometry(4.4, 4.6, 0.5, 8)), warmStuccoMat);
+        gBase.position.set(-80, 0.4, 80);
+        root.add(gBase);
         continue;
       }
 
@@ -1932,6 +2014,66 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     splash.position.set(wf.x, -0.4, wf.z + 10);
     root.add(splash);
   });
+
+  // 7E. WALK-UP SHOPS & SUVAN DESERT (Cacti, Boulders & Desert Oasis)
+  SHOP_SPOTS.forEach((sh) => {
+    const sy = groundHeightAt(sh.x, sh.z);
+    const kiosk = new THREE.Mesh(
+      track(new THREE.BoxGeometry(6.2, 4.2, 5.2)),
+      track(new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.7 }))
+    );
+    kiosk.position.set(sh.x, sy + 2.1, sh.z);
+    kiosk.castShadow = true;
+    root.add(kiosk);
+    const awning = new THREE.Mesh(
+      track(new THREE.BoxGeometry(6.6, 0.6, 2.4)),
+      track(new THREE.MeshStandardMaterial({ color: sh.color, emissive: sh.color, emissiveIntensity: 0.65 }))
+    );
+    awning.position.set(sh.x, sy + 3.4, sh.z + 2.2);
+    root.add(awning);
+    const pad = new THREE.Mesh(
+      track(new THREE.RingGeometry(1.3, 2.0, 20)),
+      track(new THREE.MeshBasicMaterial({ color: sh.color, transparent: true, opacity: 0.78, side: THREE.DoubleSide }))
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(sh.x, sy + 0.14, sh.z + 3.8);
+    root.add(pad);
+    colliders.push({ minX: sh.x - 3.1, maxX: sh.x + 3.1, minZ: sh.z - 2.6, maxZ: sh.z + 2.6, maxY: 4.5 });
+  });
+
+  // Suvan Desert Saguaro Cacti & Oasis Pond (SE x = 355..525, z = 165..400)
+  const cactusMat = track(new THREE.MeshStandardMaterial({ color: '#3f6e33', roughness: 0.85 }));
+  const cactusTrunkGeo = track(new THREE.CylinderGeometry(0.28, 0.34, 4.2, 7));
+  cactusTrunkGeo.translate(0, 2.1, 0);
+  const cactusArmGeo = track(new THREE.CylinderGeometry(0.18, 0.2, 1.8, 6));
+  cactusArmGeo.translate(0.55, 2.7, 0);
+  const cactusSpots: Vec2[] = [];
+  for (let x = 360; x <= 520; x += 28) {
+    for (let z = 170; z <= 395; z += 32) {
+      if (Math.hypot(x - 430, z - 275) > 24) {
+        cactusSpots.push({ x: x + ((z * 5) % 11) - 5, z: z + ((x * 3) % 11) - 5 });
+      }
+    }
+  }
+  const cInst = new THREE.InstancedMesh(cactusTrunkGeo, cactusMat, cactusSpots.length);
+  const cArmInst = new THREE.InstancedMesh(cactusArmGeo, cactusMat, cactusSpots.length);
+  cactusSpots.forEach((cp, i) => {
+    dummy.position.set(cp.x, groundHeightAt(cp.x, cp.z) - 0.1, cp.z);
+    dummy.rotation.set(0, (i * 1.9) % (Math.PI * 2), 0);
+    dummy.scale.setScalar(0.85 + (i % 4) * 0.15);
+    dummy.updateMatrix();
+    cInst.setMatrixAt(i, dummy.matrix);
+    cArmInst.setMatrixAt(i, dummy.matrix);
+  });
+  cInst.instanceMatrix.needsUpdate = true;
+  cArmInst.instanceMatrix.needsUpdate = true;
+  root.add(cInst, cArmInst);
+
+  // Desert Oasis Pond at (430, 275)
+  const oasis = new THREE.Mesh(track(new THREE.CircleGeometry(14, 24)), riverMat);
+  oasis.rotation.x = -Math.PI / 2;
+  oasis.position.set(430, groundHeightAt(430, 275) + 0.12, 275);
+  root.add(oasis);
 
   // 8. INSTANCED STREETLAMPS ALONG AVENUES
   const lampPositions: Vec2[] = [];

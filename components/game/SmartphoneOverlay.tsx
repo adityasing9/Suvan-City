@@ -554,13 +554,14 @@ export function SmartphoneOverlay({
                 {(
                   [
                     { id: 'airport', name: 'Suvan Intl Airport', sub: 'Runway, ATC Tower, Jets & Metro' },
+                    { id: 'downtown', name: 'Suvan City (Capital)', sub: 'Capital Hall, Central Park, Hospital & Shops' },
+                    { id: 'desert', name: 'Suvan Desert', sub: 'Golden Dunes, Cacti, Camels & Oasis' },
                     { id: 'venturas', name: 'Venturas City', sub: 'East City · Casino Towers & Helipad' },
                     { id: 'southport', name: 'Southport Harbor', sub: 'South City · Port Docks & Helipad' },
-                    { id: 'northwood', name: 'Northwood Valley', sub: 'North City · Alpine Pass & Helipad' },
+                    { id: 'northwood', name: 'Northwood Valley', sub: 'North City · Alpine Forest & Waterfalls' },
                     { id: 'paleto_village', name: 'Paleto Creek Village', sub: 'NW Rural Cottages & River Bridge' },
                     { id: 'east_village', name: 'East Valley Village', sub: 'SE Countryside Farms & Trails' },
-                    { id: 'highway', name: 'Inter-City Bridge', sub: 'Suspension Span & Bridge Stunt Ramp' },
-                    { id: 'downtown', name: 'Downtown Suvan', sub: 'Los Palma Plaza & Pacific Bank' },
+                    { id: 'highway', name: 'Inter-City Bridge', sub: 'Suspension Span' },
                     { id: 'grove', name: 'Grove Cul-de-Sac', sub: 'Home Base & Safe House' },
                     { id: 'beach', name: 'Santa Playa Beach', sub: 'Pier & West Helipad' },
                   ] as { id: DistrictId; name: string; sub: string }[]

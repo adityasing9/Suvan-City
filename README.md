@@ -6,15 +6,16 @@ An open-world 3D action-sandbox game built with **Next.js 15**, **React 19**, **
 
 ---
 
-## World Map: 4 Cities, 2 Villages & Airport
+## World Map: Capital City, 3 Cities, 2 Villages, Desert & Himalayas
 
-1. **Suvan City** (Center) — Downtown Plaza, Pacific Bank, Grove Cul-de-Sac, Santa Playa Beach & Wooden Pier, Vinewood Hills.
-2. **Venturas City** (East) — Connected via the **Inter-City Suspension Bridge** (`z = 40`) over the **Eastport River**, featuring casino towers, Pay 'n' Spray, and a helipad.
-3. **Southport Harbor** (South) — Connected via the **Southport Causeway** (`x = -40`) over the **South Bay River** (which connects the Pacific Ocean to Eastport River), featuring industrial docks, Pay 'n' Spray, and a helipad.
-4. **Northwood Valley** (North) — Connected via the **Mountain Pass Highway** (`x = 40`) through Vinewood Hills, featuring alpine pines, the **Northwood Alpine River**, Pay 'n' Spray, and a helipad.
-5. **Suvan International Airport** (Far East) — Paved apron, `230m` lit runway, glass terminal, `30m` ATC Control Tower, 2 hangars, parked Pacific Prop Jets, and a Maverick helipad.
-6. **Paleto Creek Village** (Northwest) — Rural cottages across the Northwood River bridge (`z = -360`).
-7. **East Valley Village** (Southeast) — Countryside cottages and dirt/farm trails south of Venturas (`x = 308, z = 270`).
+1. **Suvan City (Capital City)** (Center) — Capital City Hall & Golden Dome, **Suvan Capital General Hospital** (`x = -68, z = -56`, press `E` for free full heal), **Suvan Central Park** (`x = -80, z = 80`), walk-up **Shops** (**Burger Shot**, **24/7 SuperMart**, **Ammu-Nation**, **Suvan Roast Cafe**), Pacific Bank, Grove Cul-de-Sac, Santa Playa Beach & Marina.
+2. **Venturas City** (East) — Connected via the **Inter-City Suspension Bridge** (`z = 40`) over the **Eastport River**.
+3. **Southport Harbor** (South) — Connected via the **Southport Causeway** (`x = -40`) over the **South Bay River** (connected to the Pacific Ocean).
+4. **Northwood Valley & Himalayas** (North) — Connected via the **Mountain Pass Highway** (`x = 40`), featuring dense pine forests, snow-capped **Himalayan Peaks**, and **Cascading Waterfalls** feeding the rivers.
+5. **Suvan Desert** (Southeast) — Golden sand dunes, saguaro cacti, desert oasis pond, and roaming camels.
+6. **Suvan International Airport** (Far East) — Lit `230m` runway, terminal, `30m` ATC tower, hangars, and parked Pacific Prop Jets.
+7. **Paleto Creek Village** (NW) & **East Valley Village** (SE) — Rural cottages, pastures, and roaming cows.
+8. **Live Animals** — Deer in forests, cows in villages, camels in the desert, dogs in parks, and seagulls over the coast and waterfalls.
 
 ---
 

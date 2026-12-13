@@ -7,11 +7,13 @@ import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
 import {
+  HOSPITAL_POS,
   METRO_STATIONS,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
   ROAD_X,
   ROAD_Z,
+  SHOP_SPOTS,
   SOUTHPORT_ROAD_X,
   SOUTHPORT_ROAD_Z,
   TRAIN_STATIONS,
@@ -28,17 +30,18 @@ interface MissionDrawerProps {
 }
 
 const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
+  { id: 'downtown', name: 'Suvan City (Capital)', vibe: 'Capital City Hall, Central Park, Hospital & Shops' },
   { id: 'grove', name: 'Grove Cul-de-Sac', vibe: 'Safe House, Indian Tractor & Riya' },
-  { id: 'downtown', name: 'Downtown Suvan', vibe: 'Skyscrapers, Plaza & Camila' },
-  { id: 'beach', name: 'Santa Playa Beach', vibe: 'Sunset Pier & Maverick Helipad' },
-  { id: 'hills', name: 'Suvan Hills', vibe: 'Suvan City Sign & Ananya' },
+  { id: 'beach', name: 'Santa Playa Beach', vibe: 'Sunset Pier, Marina & Maverick Helipad' },
+  { id: 'hills', name: 'Vinewood Hills', vibe: 'Suvan City Sign & Ananya' },
   { id: 'highway', name: 'Inter-City Bridge', vibe: 'Eastport Channel Suspension Span' },
   { id: 'venturas', name: 'Venturas City', vibe: 'East City · Casino Towers & Helipad' },
   { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
-  { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Pass & Helipad' },
+  { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Forest & Waterfalls' },
   { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Runway, ATC Tower, Jets & Metro' },
   { id: 'paleto_village', name: 'Paleto Creek Village', vibe: 'NW Alpine River Cottages & Bridge' },
   { id: 'east_village', name: 'East Valley Village', vibe: 'SE Countryside Farms & Trails' },
+  { id: 'desert', name: 'Suvan Desert', vibe: 'Golden Dunes, Cacti, Camels & Oasis' },
 ];
 
 // Map world coordinates (-235..555, -470..450) into SVG viewBox (0..400, 0..380)
@@ -118,6 +121,21 @@ export function MissionDrawer({
                   width={mapX(160) - mapX(-150)}
                   height={mapY(252) - mapY(168)}
                   fill="#174c66"
+                />
+                {/* Suvan Desert (SE) & Suvan Central Park */}
+                <rect
+                  x={mapX(345)}
+                  y={mapY(155)}
+                  width={mapX(535) - mapX(345)}
+                  height={mapY(410) - mapY(155)}
+                  fill="#c29f61"
+                />
+                <rect
+                  x={mapX(-105)}
+                  y={mapY(55)}
+                  width={mapX(-55) - mapX(-105)}
+                  height={mapY(105) - mapY(55)}
+                  fill="#3f7d34"
                 />
                 {/* Santa Playa Sandy Coast */}
                 <rect
@@ -368,9 +386,32 @@ export function MissionDrawer({
                 <text x={mapX(40)} y={mapY(-360)} fill="#e9d5ff" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   NORTHWOOD
                 </text>
-                <text x={mapX(0)} y={mapY(-4)} fill="#e7e5e4" fontSize="8.5" fontWeight="700" textAnchor="middle">
-                  SUVAN CITY
+                <text x={mapX(0)} y={mapY(-4)} fill="#fde047" fontSize="8.5" fontWeight="700" textAnchor="middle">
+                  SUVAN CAPITAL
                 </text>
+                <text x={mapX(440)} y={mapY(275)} fill="#fef3c7" fontSize="8" fontWeight="700" textAnchor="middle">
+                  DESERT
+                </text>
+
+                {/* Hospital (+) & Shop Markers */}
+                <g transform={`translate(${mapX(HOSPITAL_POS.x)}, ${mapY(HOSPITAL_POS.z)})`}>
+                  <circle r="5.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
+                  <text y="2.6" fill="#ffffff" fontSize="8" fontWeight="800" textAnchor="middle">
+                    +
+                  </text>
+                </g>
+                {SHOP_SPOTS.map((sh) => (
+                  <rect
+                    key={sh.id}
+                    x={mapX(sh.x) - 3}
+                    y={mapY(sh.z) - 3}
+                    width="6"
+                    height="6"
+                    fill={`#${sh.color.toString(16).padStart(6, '0')}`}
+                    stroke="#0f172a"
+                    strokeWidth="1"
+                  />
+                ))}
                 <text x={mapX(360)} y={mapY(-4)} fill="#fde68a" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   VENTURAS
                 </text>

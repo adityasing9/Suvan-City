@@ -23,7 +23,10 @@ export type DistrictId =
   | 'northwood'
   | 'airport'
   | 'paleto_village'
-  | 'east_village';
+  | 'east_village'
+  | 'desert';
+
+export type AnimalKind = 'deer' | 'cow' | 'camel' | 'dog' | 'bird';
 
 export type CharacterId = 'marcus' | 'dante' | 'vince';
 

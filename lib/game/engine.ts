@@ -16,8 +16,10 @@ import {
   RomancePose,
 } from './characters';
 import {
+  AnimalVisual,
   CHEAT_CODES,
   CharacterVisual,
+  createAnimalVisual,
   createCharacterVisual,
   createParagliderWingVisual,
   createVehicleVisual,
@@ -32,6 +34,7 @@ import { createWorldTextures, WorldTextures } from './textures';
 import {
   ActiveDateState,
   ActiveMissionState,
+  AnimalKind,
   BannerNotification,
   CameraMode,
   CharacterId,
@@ -56,6 +59,7 @@ import {
   getDistrictAt,
   getRampHeightAt,
   groundHeightAt,
+  HOSPITAL_POS,
   isOnPavedRoad,
   METRO_STATIONS,
   PLAYABLE_MAX_X,
@@ -70,6 +74,7 @@ import {
   SOUTHPORT_ROAD_Z,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
+  SHOP_SPOTS,
   TRAIN_STATIONS,
   WorldData,
 } from './world';
@@ -408,6 +413,18 @@ export class SanPalmaEngine {
   private trainDir = 1;
   private metroPosX = 0;
   private metroDir = 1;
+  private animals: {
+    kind: AnimalKind;
+    visual: AnimalVisual;
+    x: number;
+    y: number;
+    z: number;
+    homeX: number;
+    homeZ: number;
+    yaw: number;
+    phase: number;
+    speed: number;
+  }[] = [];
 
   // Camera state
   private camPos = new THREE.Vector3(145, 16, 138);
@@ -742,6 +759,49 @@ export class SanPalmaEngine {
     this.spawnVehicle('tractor', 308, 264, 0, 'parked', 0xdc2626);
     this.spawnVehicle('sanchez', 318, 276, Math.PI * 0.5, 'parked', 0xf59e0b);
     this.spawnVehicle('cycle', 296, 274, Math.PI, 'parked', 0x22c55e);
+
+    // Live 3D Animals (Deer in forests, Cows in villages, Camels in desert, Dogs in parks, Birds over coast/falls)
+    const animalSpawns: { kind: AnimalKind; x: number; z: number }[] = [
+      { kind: 'deer', x: -24, z: -320 },
+      { kind: 'deer', x: 86, z: -380 },
+      { kind: 'deer', x: -120, z: -290 },
+      { kind: 'deer', x: 105, z: -210 },
+      { kind: 'cow', x: -136, z: -346 },
+      { kind: 'cow', x: -146, z: -372 },
+      { kind: 'cow', x: 314, z: 256 },
+      { kind: 'cow', x: 320, z: 282 },
+      { kind: 'camel', x: 405, z: 250 },
+      { kind: 'camel', x: 448, z: 290 },
+      { kind: 'camel', x: 480, z: 230 },
+      { kind: 'camel', x: 390, z: 340 },
+      { kind: 'dog', x: -74, z: 78 },
+      { kind: 'dog', x: -86, z: 86 },
+      { kind: 'dog', x: 138, z: 126 },
+      { kind: 'dog', x: 12, z: 20 },
+      { kind: 'bird', x: -168, z: 18 },
+      { kind: 'bird', x: -152, z: -40 },
+      { kind: 'bird', x: -76, z: -450 },
+      { kind: 'bird', x: 221, z: -450 },
+      { kind: 'bird', x: 221, z: 40 },
+    ];
+    animalSpawns.forEach((as, idx) => {
+      const visual = createAnimalVisual(as.kind);
+      const y = as.kind === 'bird' ? 14 + (idx % 4) * 2.5 : groundHeightAt(as.x, as.z);
+      visual.root.position.set(as.x, y, as.z);
+      this.scene.add(visual.root);
+      this.animals.push({
+        kind: as.kind,
+        visual,
+        x: as.x,
+        y,
+        z: as.z,
+        homeX: as.x,
+        homeZ: as.z,
+        yaw: idx * 1.1,
+        phase: idx * 0.8,
+        speed: as.kind === 'bird' ? 8.5 : as.kind === 'dog' ? 2.6 : 1.7,
+      });
+    });
 
     // Luxury Supercars, Indian Tractor, Street Bikes & Specialty Rides across Suvan City
     this.spawnVehicle('tractor', -124, -18, 0, 'parked', 0x1d4ed8); // Santa Playa Royal Blue Swaraj Tractor
@@ -2250,6 +2310,7 @@ export class SanPalmaEngine {
       airport: { x: 486, z: -20, label: 'Suvan Intl Airport' },
       paleto_village: { x: -136, z: -360, label: 'Paleto Creek Village' },
       east_village: { x: 308, z: 270, label: 'East Valley Village' },
+      desert: { x: 430, z: 275, label: 'Suvan Desert' },
     };
     const dest = coords[district];
 
@@ -5619,8 +5680,11 @@ export class SanPalmaEngine {
     ctx.fillRect(wx(-420), wz(-520), 265 * scale, 1040 * scale);
     ctx.fillRect(wx(174), wz(-300), 96 * scale, 600 * scale);
     ctx.fillRect(wx(-150), wz(168), 310 * scale, 84 * scale);
+    // Suvan Desert & Santa Playa Coast
     ctx.fillStyle = '#a38756';
     ctx.fillRect(wx(-160), wz(-220), 34 * scale, 440 * scale);
+    ctx.fillStyle = '#c29f61';
+    ctx.fillRect(wx(345), wz(155), 190 * scale, 255 * scale);
 
     // Road Network (Suvan + Bridge + Venturas + Southport + Northwood)
     ctx.strokeStyle = '#5a5a58';
@@ -5969,6 +6033,17 @@ export class SanPalmaEngine {
           break;
         }
       }
+      if (!nearGirlfriendPrompt && Math.hypot(ax - HOSPITAL_POS.x, az - HOSPITAL_POS.z) < 6.5) {
+        nearGirlfriendPrompt = `Press E · ${HOSPITAL_POS.name} (Free Full Heal)`;
+      }
+      if (!nearGirlfriendPrompt) {
+        for (const sh of SHOP_SPOTS) {
+          if (Math.hypot(ax - sh.x, az - (sh.z + 3.8)) < 5.2) {
+            nearGirlfriendPrompt = `Press E · ${sh.name} ($${sh.cost} · ${sh.desc})`;
+            break;
+          }
+        }
+      }
     }
 
     let activeDateSnapshot: ActiveDateState | null = null;
@@ -6085,12 +6160,62 @@ export class SanPalmaEngine {
       this.activeDate.actionCooldown = Math.max(0, this.activeDate.actionCooldown - dt);
     }
 
-    // Press E near any girlfriend to invite her on a date
+    // Press E near any girlfriend to invite her on a date, or use Hospital / Walk-up Shops
     if (!this.activeDate && this.justPressed.has('KeyE')) {
+      let interacted = false;
       for (const gf of this.girlfriends) {
         if (Math.hypot(ax - gf.x, az - gf.z) < 7.5) {
           this.inviteGirlfriend(gf.profile.id);
+          interacted = true;
           break;
+        }
+      }
+      if (!interacted && Math.hypot(ax - HOSPITAL_POS.x, az - HOSPITAL_POS.z) < 6.5) {
+        this.health = 100;
+        this.audio.playPickup();
+        this.showBanner({
+          kind: 'info',
+          title: 'HOSPITAL TREATMENT',
+          subtitle: 'Suvan Capital General Hospital restored 100% Health',
+        });
+        this.emitHud();
+        interacted = true;
+      }
+      if (!interacted) {
+        for (const sh of SHOP_SPOTS) {
+          if (Math.hypot(ax - sh.x, az - (sh.z + 3.8)) < 5.2) {
+            if (this.save.cash < sh.cost) {
+              this.showBanner({
+                kind: 'info',
+                title: 'INSUFFICIENT FUNDS',
+                subtitle: `${sh.name} requires $${sh.cost}`,
+              });
+            } else {
+              this.save.cash -= sh.cost;
+              persistSaveData(this.save);
+              this.audio.playPickup();
+              if (sh.id === 'burger') this.health = Math.min(100, this.health + 45);
+              if (sh.id === 'mart') {
+                this.health = Math.min(100, this.health + 50);
+                this.armor = Math.min(100, this.armor + 30);
+              }
+              if (sh.id === 'ammu') {
+                this.ammo = Math.min(999, this.ammo + 150);
+                this.rpgAmmo = Math.min(25, this.rpgAmmo + 3);
+              }
+              if (sh.id === 'cafe') {
+                this.health = Math.min(100, this.health + 35);
+                this.specialMeter = 100;
+              }
+              this.showBanner({
+                kind: 'info',
+                title: sh.name.toUpperCase(),
+                subtitle: `${sh.desc} (-$${sh.cost})`,
+              });
+              this.emitHud();
+            }
+            break;
+          }
         }
       }
     }
@@ -6420,6 +6545,35 @@ export class SanPalmaEngine {
 
     this.updateCamera(realDt);
     this.updateRain(dt);
+    // Animate roaming Animals & soaring Birds
+    for (const an of this.animals) {
+      an.phase += dt * (an.kind === 'bird' ? 11 : 4.5);
+      if (an.kind === 'bird') {
+        an.yaw += dt * 0.48;
+        an.x = an.homeX + Math.cos(an.yaw) * 16;
+        an.z = an.homeZ + Math.sin(an.yaw) * 16;
+        an.visual.root.position.set(an.x, an.y + Math.sin(an.phase * 0.4) * 1.1, an.z);
+        an.visual.root.rotation.y = -an.yaw;
+        if (an.visual.wings) {
+          const flap = Math.sin(an.phase) * 0.45;
+          an.visual.wings[0].rotation.z = flap;
+          an.visual.wings[1].rotation.z = -flap;
+        }
+      } else {
+        an.x += Math.sin(an.yaw) * an.speed * dt;
+        an.z += Math.cos(an.yaw) * an.speed * dt;
+        if (Math.hypot(an.x - an.homeX, an.z - an.homeZ) > 12) {
+          an.yaw = Math.atan2(an.homeX - an.x, an.homeZ - an.z) + (Math.random() - 0.5) * 0.6;
+        }
+        an.y = Math.max(-0.2, groundHeightAt(an.x, an.z));
+        an.visual.root.position.set(an.x, an.y, an.z);
+        an.visual.root.rotation.y = an.yaw;
+        const swing = Math.sin(an.phase) * 0.35;
+        an.visual.legs.forEach((leg, li) => {
+          leg.rotation.x = li % 2 === 0 ? swing : -swing;
+        });
+      }
+    }
     // Animate Inter-City Freight Train & Elevated Sky Metro when not driven by player
     if (this.trainVehicle && this.currentVehicle !== this.trainVehicle) {
       this.trainPosZ += this.trainDir * 24 * dt;

@@ -123,14 +123,14 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
               fontWeight="700"
               letterSpacing="5.5"
             >
-              GROVE · DOWNTOWN · SANTA PLAYA
+              GROVE · CAPITAL CITY · VENTURAS · NORTHWOOD
             </text>
           </svg>
 
           <p className="max-w-md text-sm sm:text-base leading-relaxed text-stone-200/90">
-            Cruise the Indian Swaraj 855 Tractor or luxury hypercars across Suvan City. Take Riya,
-            Camila, and Ananya on sunset dates, unlock VIP romance perks, and pull off the $50,000
-            Bank Heist on your SuvanPhone.
+            Explore **Suvan City** (the Capital City) and travel across 4 cities, 2 villages,
+            deserts, Himalayan waterfalls, and an international airport by car, ship, train,
+            sky metro, plane, or paraglider.
           </p>
 
           {/* Bespoke GTA V Cast Portrait Strip */}
