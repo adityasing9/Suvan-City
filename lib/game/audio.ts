@@ -75,6 +75,7 @@ export class GameAudio {
   private rotorPhase = 0;
   private prevGear = 1;
   private gearShiftTimer = 0;
+  private lastVehicleSoundKind = '';
   private initialized = false;
 
   public unlock(): void {
@@ -515,30 +516,225 @@ export class GameAudio {
     }
     const now = this.ctx.currentTime;
     const s = Math.max(0, Math.min(1.25, speedNorm));
-    const kind = vehicleKind ?? (isTractor ? 'tractor' : isBike ? 'nrg500' : '');
+    const kind = vehicleKind ?? (isTractor ? 'tractor' : isBike ? 'nrg500' : 'kuruma');
 
-    // Distinct, loud per-vehicle engine synthesis
+    // Distinct, real-life acoustic profile for every single vehicle
     if (inVehicle && !isHelicopter) {
-      const gear = Math.min(5, Math.max(1, Math.floor(s * 4.4) + 1));
-      const noShift =
-        kind === 'tractor' ||
-        kind === 'cycle' ||
-        kind === 'ship' ||
-        kind === 'aeroplane' ||
-        kind === 'train' ||
-        kind === 'metro';
-      if (!noShift && gear > this.prevGear && s > 0.2) {
+      interface VehicleSoundProfile {
+        baseHz: number;
+        revSpanHz: number;
+        gearStepHz: number;
+        gears: number;
+        harmRatio: number;
+        filterMin: number;
+        filterSpan: number;
+        filterQ: number;
+        gainBase: number;
+        gainSpan: number;
+        exFreqMin: number;
+        exFreqSpan: number;
+        exGainBase: number;
+        exGainSpan: number;
+        osc1Type?: OscillatorType;
+        osc2Type?: OscillatorType;
+        lopeAmp?: number;
+        lopeRate?: number;
+        chugRateBase?: number;
+        chugRateSpan?: number;
+        turboWhine?: boolean;
+        isCycle?: boolean;
+      }
+
+      const PROFILES: Record<string, VehicleSoundProfile> = {
+        ferrari: {
+          baseHz: 88, revSpanHz: 215, gearStepHz: 24, gears: 7, harmRatio: 1.502,
+          filterMin: 420, filterSpan: 1750, filterQ: 3.1, gainBase: 0.28, gainSpan: 0.17,
+          exFreqMin: 360, exFreqSpan: 1100, exGainBase: 0.15, exGainSpan: 0.17,
+        },
+        diablo: {
+          baseHz: 76, revSpanHz: 185, gearStepHz: 21, gears: 6, harmRatio: 1.495,
+          filterMin: 340, filterSpan: 1500, filterQ: 3.3, gainBase: 0.3, gainSpan: 0.17,
+          exFreqMin: 290, exFreqSpan: 920, exGainBase: 0.16, exGainSpan: 0.17,
+          lopeAmp: 2.2, lopeRate: 28,
+        },
+        infernus: {
+          baseHz: 82, revSpanHz: 190, gearStepHz: 20, gears: 7, harmRatio: 1.667,
+          filterMin: 400, filterSpan: 1620, filterQ: 2.9, gainBase: 0.27, gainSpan: 0.16,
+          exFreqMin: 380, exFreqSpan: 1050, exGainBase: 0.14, exGainSpan: 0.17,
+          turboWhine: true,
+        },
+        aston: {
+          baseHz: 56, revSpanHz: 135, gearStepHz: 15, gears: 6, harmRatio: 1.508,
+          filterMin: 280, filterSpan: 1220, filterQ: 3.0, gainBase: 0.29, gainSpan: 0.16,
+          exFreqMin: 240, exFreqSpan: 760, exGainBase: 0.15, exGainSpan: 0.16,
+          turboWhine: true,
+        },
+        c63: {
+          baseHz: 42, revSpanHz: 105, gearStepHz: 13, gears: 6, harmRatio: 1.505,
+          filterMin: 220, filterSpan: 980, filterQ: 3.2, gainBase: 0.31, gainSpan: 0.16,
+          exFreqMin: 170, exFreqSpan: 560, exGainBase: 0.17, exGainSpan: 0.16,
+          lopeAmp: 3.5, lopeRate: 30,
+        },
+        hellcat: {
+          baseHz: 36, revSpanHz: 85, gearStepHz: 11, gears: 7, harmRatio: 3.04,
+          filterMin: 210, filterSpan: 920, filterQ: 3.4, gainBase: 0.32, gainSpan: 0.17,
+          exFreqMin: 155, exFreqSpan: 520, exGainBase: 0.18, exGainSpan: 0.16,
+          lopeAmp: 3.8, lopeRate: 26, turboWhine: true,
+        },
+        cuda: {
+          baseHz: 31, revSpanHz: 72, gearStepHz: 10, gears: 4, harmRatio: 1.502,
+          filterMin: 175, filterSpan: 680, filterQ: 3.5, gainBase: 0.34, gainSpan: 0.17,
+          exFreqMin: 130, exFreqSpan: 410, exGainBase: 0.2, exGainSpan: 0.16,
+          lopeAmp: 4.8, lopeRate: 21,
+        },
+        muscle: {
+          baseHz: 34, revSpanHz: 76, gearStepHz: 9, gears: 4, harmRatio: 2.01,
+          filterMin: 185, filterSpan: 720, filterQ: 3.1, gainBase: 0.32, gainSpan: 0.16,
+          exFreqMin: 140, exFreqSpan: 440, exGainBase: 0.18, exGainSpan: 0.15,
+          lopeAmp: 4.0, lopeRate: 24,
+        },
+        dominator: {
+          baseHz: 40, revSpanHz: 92, gearStepHz: 11, gears: 6, harmRatio: 1.51,
+          filterMin: 215, filterSpan: 860, filterQ: 2.9, gainBase: 0.3, gainSpan: 0.16,
+          exFreqMin: 165, exFreqSpan: 510, exGainBase: 0.16, exGainSpan: 0.15,
+          lopeAmp: 2.6, lopeRate: 28,
+        },
+        sabre: {
+          baseHz: 33, revSpanHz: 74, gearStepHz: 9, gears: 4, harmRatio: 1.49,
+          filterMin: 170, filterSpan: 640, filterQ: 3.0, gainBase: 0.31, gainSpan: 0.15,
+          exFreqMin: 135, exFreqSpan: 390, exGainBase: 0.18, exGainSpan: 0.15,
+          lopeAmp: 3.6, lopeRate: 23,
+        },
+        voodoo: {
+          baseHz: 29, revSpanHz: 60, gearStepHz: 8, gears: 4, harmRatio: 2.02,
+          filterMin: 155, filterSpan: 520, filterQ: 2.8, gainBase: 0.29, gainSpan: 0.14,
+          exFreqMin: 120, exFreqSpan: 340, exGainBase: 0.16, exGainSpan: 0.13,
+          lopeAmp: 3.2, lopeRate: 18,
+        },
+        banshee: {
+          baseHz: 54, revSpanHz: 130, gearStepHz: 15, gears: 6, harmRatio: 1.67,
+          filterMin: 270, filterSpan: 1120, filterQ: 2.9, gainBase: 0.28, gainSpan: 0.15,
+          exFreqMin: 230, exFreqSpan: 720, exGainBase: 0.14, exGainSpan: 0.15,
+          turboWhine: true,
+        },
+        comet: {
+          baseHz: 58, revSpanHz: 132, gearStepHz: 15, gears: 6, harmRatio: 1.335,
+          filterMin: 290, filterSpan: 1180, filterQ: 3.1, gainBase: 0.27, gainSpan: 0.15,
+          exFreqMin: 250, exFreqSpan: 740, exGainBase: 0.13, exGainSpan: 0.14,
+        },
+        kuruma: {
+          baseHz: 50, revSpanHz: 115, gearStepHz: 14, gears: 5, harmRatio: 2.005,
+          filterMin: 250, filterSpan: 980, filterQ: 3.2, gainBase: 0.27, gainSpan: 0.14,
+          exFreqMin: 210, exFreqSpan: 640, exGainBase: 0.13, exGainSpan: 0.15,
+          turboWhine: true,
+        },
+        taxi: {
+          baseHz: 45, revSpanHz: 82, gearStepHz: 9, gears: 5, harmRatio: 1.503,
+          filterMin: 205, filterSpan: 680, filterQ: 2.3, gainBase: 0.24, gainSpan: 0.13,
+          exFreqMin: 170, exFreqSpan: 440, exGainBase: 0.1, exGainSpan: 0.12,
+        },
+        cruiser: {
+          baseHz: 43, revSpanHz: 96, gearStepHz: 11, gears: 5, harmRatio: 1.506,
+          filterMin: 225, filterSpan: 840, filterQ: 2.7, gainBase: 0.28, gainSpan: 0.15,
+          exFreqMin: 180, exFreqSpan: 520, exGainBase: 0.14, exGainSpan: 0.14,
+          lopeAmp: 1.8, lopeRate: 30,
+        },
+        rancher: {
+          baseHz: 35, revSpanHz: 66, gearStepHz: 8, gears: 5, harmRatio: 1.498,
+          filterMin: 165, filterSpan: 560, filterQ: 2.6, gainBase: 0.29, gainSpan: 0.14,
+          exFreqMin: 145, exFreqSpan: 380, exGainBase: 0.16, exGainSpan: 0.13,
+          lopeAmp: 2.5, lopeRate: 22,
+        },
+        tractor: {
+          baseHz: 24, revSpanHz: 40, gearStepHz: 0, gears: 1, harmRatio: 2.04,
+          filterMin: 160, filterSpan: 360, filterQ: 3.0, gainBase: 0.35, gainSpan: 0.18,
+          exFreqMin: 120, exFreqSpan: 220, exGainBase: 0.22, exGainSpan: 0.15,
+          osc1Type: 'sawtooth', osc2Type: 'square', chugRateBase: 8.5, chugRateSpan: 22,
+        },
+        kamaz: {
+          baseHz: 27, revSpanHz: 58, gearStepHz: 7, gears: 6, harmRatio: 1.25,
+          filterMin: 145, filterSpan: 490, filterQ: 3.1, gainBase: 0.34, gainSpan: 0.16,
+          exFreqMin: 140, exFreqSpan: 420, exGainBase: 0.21, exGainSpan: 0.16,
+          osc1Type: 'sawtooth', osc2Type: 'square', turboWhine: true,
+        },
+        truck: {
+          baseHz: 25, revSpanHz: 48, gearStepHz: 6, gears: 6, harmRatio: 1.26,
+          filterMin: 135, filterSpan: 400, filterQ: 2.8, gainBase: 0.33, gainSpan: 0.15,
+          exFreqMin: 125, exFreqSpan: 340, exGainBase: 0.2, exGainSpan: 0.14,
+          lopeAmp: 2.0, lopeRate: 19,
+        },
+        bus: {
+          baseHz: 72, revSpanHz: 145, gearStepHz: 0, gears: 1, harmRatio: 2.0,
+          filterMin: 320, filterSpan: 860, filterQ: 2.2, gainBase: 0.24, gainSpan: 0.14,
+          exFreqMin: 380, exFreqSpan: 640, exGainBase: 0.13, exGainSpan: 0.12,
+          osc1Type: 'triangle', osc2Type: 'sine',
+        },
+        nrg500: {
+          baseHz: 88, revSpanHz: 205, gearStepHz: 22, gears: 6, harmRatio: 2.01,
+          filterMin: 440, filterSpan: 1650, filterQ: 3.2, gainBase: 0.28, gainSpan: 0.16,
+          exFreqMin: 520, exFreqSpan: 1100, exGainBase: 0.14, exGainSpan: 0.16,
+        },
+        sanchez: {
+          baseHz: 62, revSpanHz: 130, gearStepHz: 14, gears: 5, harmRatio: 1.33,
+          filterMin: 300, filterSpan: 1020, filterQ: 3.4, gainBase: 0.29, gainSpan: 0.15,
+          exFreqMin: 380, exFreqSpan: 780, exGainBase: 0.16, exGainSpan: 0.15,
+          osc1Type: 'sawtooth', osc2Type: 'square',
+        },
+        cycle: {
+          baseHz: 110, revSpanHz: 140, gearStepHz: 0, gears: 1, harmRatio: 2.4,
+          filterMin: 420, filterSpan: 650, filterQ: 1.8, gainBase: 0.04, gainSpan: 0.08,
+          exFreqMin: 650, exFreqSpan: 1200, exGainBase: 0.08, exGainSpan: 0.14,
+          osc1Type: 'triangle', osc2Type: 'sine', isCycle: true,
+        },
+        ship: {
+          baseHz: 22, revSpanHz: 34, gearStepHz: 0, gears: 1, harmRatio: 1.5,
+          filterMin: 125, filterSpan: 240, filterQ: 2.4, gainBase: 0.29, gainSpan: 0.14,
+          exFreqMin: 220, exFreqSpan: 540, exGainBase: 0.18, exGainSpan: 0.18,
+          osc1Type: 'triangle', osc2Type: 'sawtooth',
+        },
+        aeroplane: {
+          baseHz: 70, revSpanHz: 155, gearStepHz: 0, gears: 1, harmRatio: 2.52,
+          filterMin: 380, filterSpan: 1450, filterQ: 2.4, gainBase: 0.26, gainSpan: 0.16,
+          exFreqMin: 680, exFreqSpan: 1550, exGainBase: 0.24, exGainSpan: 0.22,
+          turboWhine: true,
+        },
+        train: {
+          baseHz: 29, revSpanHz: 38, gearStepHz: 0, gears: 1, harmRatio: 1.5,
+          filterMin: 145, filterSpan: 310, filterQ: 2.7, gainBase: 0.31, gainSpan: 0.14,
+          exFreqMin: 180, exFreqSpan: 440, exGainBase: 0.16, exGainSpan: 0.16,
+          chugRateBase: 3.2, chugRateSpan: 11,
+        },
+        metro: {
+          baseHz: 98, revSpanHz: 240, gearStepHz: 0, gears: 1, harmRatio: 1.5,
+          filterMin: 450, filterSpan: 1250, filterQ: 2.1, gainBase: 0.24, gainSpan: 0.14,
+          exFreqMin: 540, exFreqSpan: 1020, exGainBase: 0.1, exGainSpan: 0.12,
+          osc1Type: 'triangle', osc2Type: 'sine',
+        },
+      };
+
+      const prof = PROFILES[kind] ?? PROFILES.kuruma;
+
+      // Switch oscillator waveforms cleanly when entering a different vehicle
+      if (this.lastVehicleSoundKind !== kind) {
+        this.lastVehicleSoundKind = kind;
+        this.engineOsc1.type = prof.osc1Type ?? 'sawtooth';
+        this.engineOsc2.type = prof.osc2Type ?? 'sawtooth';
+        this.engineFilter.Q.setTargetAtTime(prof.filterQ, now, 0.04);
+      }
+
+      const gears = prof.gears;
+      const gear = gears > 1 ? Math.min(gears, Math.max(1, Math.floor(s * (gears - 0.5)) + 1)) : 1;
+      if (gears > 1 && gear > this.prevGear && s > 0.2) {
         this.gearShiftTimer = 0.13;
-        // Exhaust pop on high-speed upshift!
-        if (s > 0.55 && !this.muted && this.vehicleVolume > 0.01) {
+        if (s > 0.52 && !this.muted && this.vehicleVolume > 0.01) {
           this.spawnNoiseBurst(
             now,
-            0.07,
+            prof.turboWhine ? 0.09 : 0.065,
             0.22,
-            'lowpass',
-            420,
-            120,
-            1.4,
+            prof.turboWhine ? 'bandpass' : 'lowpass',
+            prof.turboWhine ? 2400 : 420,
+            prof.turboWhine ? 1100 : 120,
+            prof.turboWhine ? 2.6 : 1.4,
             true,
             this.vehicleBus ?? undefined
           );
@@ -547,167 +743,69 @@ export class GameAudio {
       this.prevGear = gear;
       if (this.gearShiftTimer > 0) this.gearShiftTimer = Math.max(0, this.gearShiftTimer - dt);
 
-      const gearSpan = 1 / 4.4;
-      const inGearPct = Math.max(0, Math.min(1.15, (s - (gear - 1) * gearSpan) / gearSpan));
+      const gearSpan = gears > 1 ? 1 / (gears - 0.5) : 1;
+      const inGearPct =
+        gears > 1 ? Math.max(0, Math.min(1.15, (s - (gear - 1) * gearSpan) / gearSpan)) : s;
       const shiftDip = this.gearShiftTimer > 0 ? 0.84 : 1.0;
 
-      let exFreq = 160 + s * 480;
-      let exGain = 0.09 + s * 0.14;
+      const lope =
+        prof.lopeAmp && prof.lopeRate
+          ? Math.sin(now * prof.lopeRate) * (1 - Math.min(1, s * 1.9)) * prof.lopeAmp
+          : 0;
 
-      if (kind === 'tractor' || isTractor) {
-        // Iconic rhythmic low-RPM Indian diesel tractor chug-chug-chug!
-        const chugRate = 9 + s * 22;
-        const chugPulse = 0.68 + 0.32 * Math.sin(now * chugRate * Math.PI * 2);
-        const baseFreq = 25 + s * 40 + Math.sin(now * chugRate * Math.PI) * 3.8;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.035);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.04, now, 0.035);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.04);
-        this.engineFilter.frequency.setTargetAtTime(165 + s * 360, now, 0.045);
-        this.engineGain.gain.setTargetAtTime((0.34 + s * 0.18) * chugPulse, now, 0.025);
-        exFreq = 125 + s * 220;
-        exGain = (0.22 + s * 0.14) * chugPulse;
-      } else if (kind === 'cycle') {
-        // Mechanical bicycle chain & freewheel tick + wind rush (no combustion roar)
-        const tick = s > 0.04 && Math.sin(now * (14 + s * 38)) > 0.72 ? 1 : 0.15;
-        const baseFreq = 110 + s * 140;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.03);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.4, now, 0.03);
-        this.engineSubOsc.frequency.setTargetAtTime(55, now, 0.04);
-        this.engineFilter.frequency.setTargetAtTime(420 + s * 650, now, 0.04);
-        this.engineGain.gain.setTargetAtTime((0.04 + s * 0.08) * tick, now, 0.02);
-        exFreq = 650 + s * 1200;
-        exGain = 0.08 + s * 0.14;
-      } else if (
-        kind === 'ferrari' ||
-        kind === 'diablo' ||
-        kind === 'infernus' ||
-        kind === 'aston'
-      ) {
-        // High-revving exotic V12 / V10 supercar scream
-        const baseFreq = (82 + inGearPct * 195 + gear * 22) * shiftDip;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.498, now, 0.04);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045);
-        this.engineFilter.frequency.setTargetAtTime(380 + inGearPct * 1550 + s * 380, now, 0.045);
-        this.engineGain.gain.setTargetAtTime(0.28 + s * 0.16, now, 0.045);
-        exFreq = 320 + s * 980;
-        exGain = 0.14 + s * 0.16;
-      } else if (
-        kind === 'cuda' ||
-        kind === 'hellcat' ||
-        kind === 'muscle' ||
-        kind === 'dominator' ||
-        kind === 'sabre' ||
-        kind === 'voodoo'
-      ) {
-        // Deep American V8 muscle lope (+ supercharger whine on Hellcat)
-        const lope = Math.sin(now * 26) * (1 - Math.min(1, s * 1.8)) * 3.2;
-        const baseFreq = (34 + inGearPct * 68 + gear * 8) * shiftDip + lope;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.045);
-        this.engineOsc2.frequency.setTargetAtTime(
-          baseFreq * (kind === 'hellcat' ? 3.02 : 1.505),
-          now,
-          0.045
-        );
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.05);
-        this.engineFilter.frequency.setTargetAtTime(195 + inGearPct * 720 + s * 240, now, 0.05);
-        this.engineGain.gain.setTargetAtTime(0.32 + s * 0.16, now, 0.045);
-        exFreq = 140 + s * 440;
-        exGain = 0.18 + s * 0.15;
-      } else if (kind === 'kamaz' || kind === 'truck' || kind === 'bus' || kind === 'rancher') {
-        // Heavy turbo-diesel truck / rally rig / bus growl
-        const baseFreq = (29 + inGearPct * 52 + gear * 6) * shiftDip;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.25, now, 0.05);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
-        this.engineFilter.frequency.setTargetAtTime(145 + inGearPct * 420 + s * 180, now, 0.055);
-        this.engineGain.gain.setTargetAtTime(0.33 + s * 0.15, now, 0.05);
-        exFreq = 135 + s * 360;
-        exGain = 0.2 + s * 0.15;
-      } else if (kind === 'sanchez') {
-        // Snappy 2-stroke dirt bike braap
-        const baseFreq = (62 + inGearPct * 125 + gear * 14) * shiftDip;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.33, now, 0.04);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045);
-        this.engineFilter.frequency.setTargetAtTime(290 + inGearPct * 980, now, 0.045);
-        this.engineGain.gain.setTargetAtTime(0.28 + s * 0.15, now, 0.04);
-        exFreq = 380 + s * 760;
-        exGain = 0.15 + s * 0.14;
-      } else if (kind === 'nrg500' || isBike) {
-        // High-revving sportbike inline-4 scream
-        const baseFreq = (86 + inGearPct * 185 + gear * 20) * shiftDip;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.01, now, 0.04);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045);
-        this.engineFilter.frequency.setTargetAtTime(420 + inGearPct * 1500, now, 0.045);
-        this.engineGain.gain.setTargetAtTime(0.27 + s * 0.15, now, 0.04);
-        exFreq = 520 + s * 1050;
-        exGain = 0.14 + s * 0.15;
-      } else if (kind === 'ship') {
-        // Deep marine twin-propeller diesel thrum + water wake
-        const baseFreq = 24 + s * 36;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.06);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.065);
-        this.engineFilter.frequency.setTargetAtTime(130 + s * 240, now, 0.06);
-        this.engineGain.gain.setTargetAtTime(0.28 + s * 0.14, now, 0.05);
-        exFreq = 220 + s * 520;
-        exGain = 0.18 + s * 0.18;
-      } else if (kind === 'aeroplane') {
-        // Jet turbine + airframe roar
-        const baseFreq = 68 + s * 140;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.5, now, 0.05);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
-        this.engineFilter.frequency.setTargetAtTime(380 + s * 1400, now, 0.05);
-        this.engineGain.gain.setTargetAtTime(0.26 + s * 0.16, now, 0.05);
-        exFreq = 680 + s * 1500;
-        exGain = 0.24 + s * 0.22;
-      } else if (kind === 'train') {
-        // Heavy diesel-electric locomotive + rhythmic rail clack
-        const clack = 0.72 + 0.28 * Math.sin(now * (3 + s * 11) * Math.PI * 2);
-        const baseFreq = 30 + s * 38;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.055);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.055);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
-        this.engineFilter.frequency.setTargetAtTime(150 + s * 310, now, 0.06);
-        this.engineGain.gain.setTargetAtTime(0.3 + s * 0.14, now, 0.05);
-        exFreq = 180 + s * 420;
-        exGain = (0.16 + s * 0.16) * clack;
-      } else if (kind === 'metro') {
-        // Smooth electric monorail traction motor whine
-        const baseFreq = 95 + s * 240;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.05);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
-        this.engineFilter.frequency.setTargetAtTime(450 + s * 1200, now, 0.05);
-        this.engineGain.gain.setTargetAtTime(0.24 + s * 0.14, now, 0.05);
-        exFreq = 540 + s * 980;
-        exGain = 0.1 + s * 0.12;
-      } else {
-        // Sport coupe / AMG C63 / sedan growl across 5 gears
-        const isAmg = kind === 'c63';
-        const idleRumble = Math.sin(now * 32) * (1 - Math.min(1, s * 2)) * 2.6;
-        const baseFreq =
-          ((isAmg ? 44 : 48) + inGearPct * (isAmg ? 95 : 88) + gear * (isAmg ? 11 : 10)) *
-            shiftDip +
-          idleRumble;
-        this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.045);
-        this.engineOsc2.frequency.setTargetAtTime(baseFreq * (isAmg ? 1.505 : 2.005), now, 0.045);
-        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.05);
-        this.engineFilter.frequency.setTargetAtTime(240 + inGearPct * 880 + s * 260, now, 0.05);
-        this.engineGain.gain.setTargetAtTime(0.26 + s * 0.14, now, 0.05);
-        exFreq = 185 + s * 540;
-        exGain = 0.12 + s * 0.14;
+      let chugPulse = 1;
+      let chugFreqJitter = 0;
+      if (prof.chugRateBase && prof.chugRateSpan) {
+        const chugRate = prof.chugRateBase + s * prof.chugRateSpan;
+        chugPulse = 0.68 + 0.32 * Math.sin(now * chugRate * Math.PI * 2);
+        chugFreqJitter = Math.sin(now * chugRate * Math.PI) * 3.6;
+      } else if (prof.isCycle) {
+        chugPulse = s > 0.04 && Math.sin(now * (14 + s * 38)) > 0.72 ? 1 : 0.15;
       }
 
+      const baseFreq =
+        (prof.baseHz + inGearPct * prof.revSpanHz + (gear - 1) * prof.gearStepHz) * shiftDip +
+        lope +
+        chugFreqJitter;
+      const turboSpool = prof.turboWhine ? s * 0.12 : 0;
+
+      this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+      this.engineOsc2.frequency.setTargetAtTime(
+        baseFreq * (prof.harmRatio + turboSpool),
+        now,
+        0.04
+      );
+      this.engineSubOsc.frequency.setTargetAtTime(
+        prof.isCycle ? 55 : baseFreq * 0.5,
+        now,
+        0.045
+      );
+      this.engineFilter.frequency.setTargetAtTime(
+        prof.filterMin + inGearPct * prof.filterSpan + s * 220,
+        now,
+        0.045
+      );
+      this.engineGain.gain.setTargetAtTime(
+        (prof.gainBase + s * prof.gainSpan) * chugPulse,
+        now,
+        0.03
+      );
+
       if (this.exhaustNoiseGain && this.exhaustNoiseFilter) {
-        this.exhaustNoiseFilter.frequency.setTargetAtTime(exFreq, now, 0.06);
-        this.exhaustNoiseGain.gain.setTargetAtTime(exGain, now, 0.05);
+        this.exhaustNoiseFilter.frequency.setTargetAtTime(
+          prof.exFreqMin + s * prof.exFreqSpan,
+          now,
+          0.06
+        );
+        this.exhaustNoiseGain.gain.setTargetAtTime(
+          (prof.exGainBase + s * prof.exGainSpan) * (prof.isCycle ? 1 : chugPulse),
+          now,
+          0.05
+        );
       }
     } else {
       this.prevGear = 1;
+      this.lastVehicleSoundKind = '';
       this.engineGain.gain.setTargetAtTime(0, now, 0.08);
       if (this.exhaustNoiseGain) {
         this.exhaustNoiseGain.gain.setTargetAtTime(0, now, 0.08);
