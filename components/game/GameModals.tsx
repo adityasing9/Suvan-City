@@ -12,6 +12,7 @@ import {
   METRO_STATIONS,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
+  PETROL_PUMPS,
   POLICE_STATION_POS,
   ROAD_X,
   ROAD_Z,
@@ -279,6 +280,15 @@ export function MissionDrawer({
                   />
                 ))}
 
+                {/* Hill Range Scenic Loop Road (z = -200 & connectors) */}
+                <line x1={mapX(-120)} y1={mapY(-200)} x2={mapX(120)} y2={mapY(-200)} stroke="#63615f" strokeWidth="3.5" />
+                <line x1={mapX(-120)} y1={mapY(-120)} x2={mapX(-120)} y2={mapY(-200)} stroke="#63615f" strokeWidth="3.5" />
+                <line x1={mapX(120)} y1={mapY(-120)} x2={mapX(120)} y2={mapY(-200)} stroke="#63615f" strokeWidth="3.5" />
+
+                {/* Village Off-Road Dirt Trails (Paleto Creek NW & East Valley SE) */}
+                <rect x={mapX(-178)} y={mapY(-400)} width={mapX(-128) - mapX(-178)} height={mapY(-320) - mapY(-400)} fill="none" stroke="#a17c52" strokeWidth="2.2" strokeDasharray="3 2" />
+                <rect x={mapX(300)} y={mapY(232)} width={mapX(358) - mapX(300)} height={mapY(308) - mapY(232)} fill="none" stroke="#a17c52" strokeWidth="2.2" strokeDasharray="3 2" />
+
                 {/* Grove Cul-de-Sac Circle & Pier */}
                 <circle cx={mapX(146)} cy={mapY(120)} r="14" fill="#63615f" />
                 <circle cx={mapX(146)} cy={mapY(120)} r="5" fill="#4f6d3a" />
@@ -414,6 +424,14 @@ export function MissionDrawer({
                     ★
                   </text>
                 </g>
+                {PETROL_PUMPS.map((pp, idx) => (
+                  <g key={`pp-${idx}`} transform={`translate(${mapX(pp.x)}, ${mapY(pp.z)})`}>
+                    <rect x="-4.5" y="-4.5" width="9" height="9" rx="1.5" fill="#f59e0b" stroke="#0f172a" strokeWidth="1.1" />
+                    <text y="2.5" fill="#0f172a" fontSize="6.5" fontWeight="900" textAnchor="middle">
+                      F
+                    </text>
+                  </g>
+                ))}
                 {SHOP_SPOTS.map((sh) => (
                   <rect
                     key={sh.id}

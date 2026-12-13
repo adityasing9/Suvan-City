@@ -69,6 +69,7 @@ import {
   PLAYABLE_MAX_Z,
   PLAYABLE_MIN_X,
   PLAYABLE_MIN_Z,
+  PETROL_PUMPS,
   POLICE_STATION_POS,
   ROAD_X,
   ROAD_Z,
@@ -320,6 +321,10 @@ export class SanPalmaEngine {
   private unlockedWeapons: WeaponId[] = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg'];
   private fireCooldown = 0;
   private nitro = 100;
+  private fuel = 100;
+  private speedLimitPct = 100;
+  private cruiseControl = false;
+  private lastRefuelAt = -10;
   private enemies: EnemyEntity[] = [];
   private nextEnemyId = 1;
   private projectiles: ProjectileEntity[] = [];
@@ -4835,6 +4840,35 @@ export class SanPalmaEngine {
     );
   }
 
+  public adjustSpeedLimit(delta: number): void {
+    this.speedLimitPct = Math.max(25, Math.min(100, this.speedLimitPct + delta));
+    this.showBanner({
+      kind: 'info',
+      title: `SPEED LIMIT: ${this.speedLimitPct}%`,
+      subtitle:
+        this.speedLimitPct <= 45
+          ? 'City Eco Pace'
+          : this.speedLimitPct <= 75
+            ? 'Balanced Cruise'
+            : 'Full Top Speed',
+    });
+    this.bannerTimer = 1.1;
+    this.emitHud();
+  }
+
+  public toggleCruiseControl(): void {
+    this.cruiseControl = !this.cruiseControl;
+    this.showBanner({
+      kind: 'info',
+      title: this.cruiseControl ? 'CRUISE CONTROL ON' : 'CRUISE CONTROL OFF',
+      subtitle: this.cruiseControl
+        ? `Auto-cruising up to ${this.speedLimitPct}% speed limit (Press S/Space or L to cancel)`
+        : 'Manual throttle restored',
+    });
+    this.bannerTimer = 1.2;
+    this.emitHud();
+  }
+
   private updatePlayerVehicle(dt: number): void {
     const v = this.currentVehicle;
     if (!v) return;
@@ -4842,7 +4876,7 @@ export class SanPalmaEngine {
       this.updatePlayerHelicopter(v, dt);
       return;
     }
-    if (v.kind === 'aeroplane') {
+    if (v.kind === 'aeroplane' || v.kind === 'fighterjet') {
       this.updatePlayerAirplane(v, dt);
       return;
     }
@@ -4864,9 +4898,22 @@ export class SanPalmaEngine {
       (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft') ? 1 : 0) -
       (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight') ? 1 : 0);
     const handbrake = this.heldKeys.has('Space');
+    if (this.justPressed.has('Minus') || this.justPressed.has('NumpadSubtract')) {
+      this.adjustSpeedLimit(-15);
+    }
+    if (this.justPressed.has('Equal') || this.justPressed.has('NumpadAdd')) {
+      this.adjustSpeedLimit(15);
+    }
+    if (this.justPressed.has('KeyL')) {
+      this.toggleCruiseControl();
+    }
+    if ((throttle < 0 || handbrake) && this.cruiseControl) {
+      this.cruiseControl = false;
+    }
+    const effectiveThrottle = throttle !== 0 ? throttle : this.cruiseControl ? 0.85 : 0;
     const wantsNitro =
-      (this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight')) && throttle > 0;
-    const nitro = wantsNitro && this.nitro > 2;
+      (this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight')) && effectiveThrottle > 0;
+    const nitro = wantsNitro && this.nitro > 2 && this.fuel > 1;
 
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
     if (this.justPressed.has('Digit1')) this.setWeapon('fists');
@@ -4911,24 +4958,41 @@ export class SanPalmaEngine {
     }
 
     const onRoad = isOnPavedRoad(v.x, v.z);
+    const isOffRoadRig =
+      v.kind === 'tractor' ||
+      v.kind === 'rancher' ||
+      v.kind === 'sanchez' ||
+      v.kind === 'kamaz' ||
+      v.kind === 'humvee' ||
+      v.kind === 'tank';
     const offRoadMult = onRoad
       ? 1.0
-      : v.kind === 'tractor' || v.kind === 'rancher' || v.kind === 'sanchez' || v.kind === 'kamaz'
-        ? 0.8
+      : isOffRoadRig
+        ? 0.9
         : v.kind === 'cycle'
-          ? 0.68
-          : 0.42;
+          ? 0.72
+          : 0.45;
+    if (v.kind !== 'cycle') {
+      const drain = (effectiveThrottle !== 0 ? 0.14 : 0.02) * (nitro ? 1.8 : 1.0);
+      this.fuel = Math.max(0, this.fuel - drain * dt);
+    }
+    const fuelMult = this.fuel > 0 || v.kind === 'cycle' ? 1.0 : 0.35;
+    const speedLimitMult = this.speedLimitPct / 100;
     const nitroBoost = v.kind === 'tractor' ? 1.14 : v.kind === 'rancher' ? 1.2 : 1.32;
-    const maxSpd = spec.maxSpeed * offRoadMult * (nitro ? nitroBoost : 1.0);
-    const accel = spec.accel * (onRoad ? 1.0 : 0.6) * (nitro ? (v.kind === 'tractor' ? 1.2 : 1.55) : 1.0);
+    const maxSpd = spec.maxSpeed * offRoadMult * speedLimitMult * fuelMult * (nitro ? nitroBoost : 1.0);
+    const accel =
+      spec.accel *
+      (onRoad ? 1.0 : isOffRoadRig ? 0.88 : 0.62) *
+      (nitro ? (v.kind === 'tractor' ? 1.2 : 1.55) : 1.0);
 
     if (!v.airborne) {
-      if (throttle > 0) {
+      if (effectiveThrottle > 0) {
         const speedRatio = THREE.MathUtils.clamp(v.speed / Math.max(1, maxSpd), 0, 1);
-        const torqueScale = 1.12 - 0.52 * speedRatio;
-        v.speed += accel * torqueScale * dt;
-      } else if (throttle < 0) {
-        if (v.speed > 1.5) v.speed -= accel * 1.85 * dt;
+        const lowEndSmooth = v.speed < 8 ? 0.78 : 1.0;
+        const torqueScale = (1.08 - 0.5 * speedRatio) * lowEndSmooth;
+        v.speed += accel * torqueScale * effectiveThrottle * dt;
+      } else if (effectiveThrottle < 0) {
+        if (v.speed > 1.2) v.speed -= accel * 2.25 * dt;
         else v.speed -= accel * 0.65 * dt;
       } else {
         const coastDrag = v.kind === 'tractor' ? 2.4 : v.kind === 'rancher' ? 1.6 : 1.2;
@@ -4936,7 +5000,37 @@ export class SanPalmaEngine {
       }
 
       if (handbrake) {
-        v.speed *= Math.exp(-1.9 * dt);
+        v.speed *= Math.exp(-3.1 * dt);
+      }
+
+      if (!onRoad && Math.abs(v.speed) > 5.5 && Math.random() < 0.42) {
+        this.spawnBurst(
+          v.x - Math.sin(v.yaw) * 1.9,
+          v.y + 0.18,
+          v.z - Math.cos(v.yaw) * 1.9,
+          0xa17c52,
+          1
+        );
+      }
+
+      // Auto-Refuel & Recharge Nitro when driving into any Petrol Pump Station bay!
+      if (this.elapsedSec - this.lastRefuelAt > 2.0 && (this.fuel < 99 || this.nitro < 99)) {
+        for (const pp of PETROL_PUMPS) {
+          if (Math.hypot(v.x - pp.x, v.z - pp.z) < 7.5) {
+            this.lastRefuelAt = this.elapsedSec;
+            this.fuel = 100;
+            this.nitro = 100;
+            v.health = Math.min(v.maxHealth, v.health + 20);
+            this.audio.playPickup();
+            this.spawnBurst(v.x, v.y + 0.9, v.z, 0xf59e0b, 14);
+            this.showBanner({
+              kind: 'info',
+              title: 'PETROL PUMP REFUEL',
+              subtitle: `${pp.name} · 100% Fuel & Nitro restored`,
+            });
+            break;
+          }
+        }
       }
 
       if (v.speed > maxSpd) {
@@ -6593,10 +6687,16 @@ export class SanPalmaEngine {
       ctx.lineTo(wx(48), wz(rz));
       ctx.stroke();
     }
-    // Northwood Pass & Valley Grid
+    // Northwood Pass & Valley Grid + Hill Range Scenic Loop (z = -200, x = -120..120 & connectors)
     ctx.beginPath();
     ctx.moveTo(wx(40), wz(-120));
     ctx.lineTo(wx(40), wz(-280));
+    ctx.moveTo(wx(-120), wz(-200));
+    ctx.lineTo(wx(120), wz(-200));
+    ctx.moveTo(wx(-120), wz(-120));
+    ctx.lineTo(wx(-120), wz(-200));
+    ctx.moveTo(wx(120), wz(-120));
+    ctx.lineTo(wx(120), wz(-200));
     ctx.stroke();
     for (const rx of NORTHWOOD_ROAD_X) {
       ctx.beginPath();
@@ -6641,13 +6741,17 @@ export class SanPalmaEngine {
     ctx.fillStyle = '#8b633c';
     ctx.fillRect(wx(-224), wz(11), 84 * scale, 14 * scale);
 
-    // Police HQ (PD) & Fort Suvan Army Base radar landmarks
+    // Police HQ (PD), Fort Suvan Army Base & Petrol Pumps radar landmarks
     ctx.fillStyle = '#2563eb';
     ctx.beginPath();
     ctx.arc(wx(POLICE_STATION_POS.x), wz(POLICE_STATION_POS.z), 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#65a30d';
     ctx.fillRect(wx(ARMY_BASE_POS.x) - 4, wz(ARMY_BASE_POS.z) - 4, 8, 8);
+    ctx.fillStyle = '#f59e0b';
+    for (const pp of PETROL_PUMPS) {
+      ctx.fillRect(wx(pp.x) - 3.5, wz(pp.z) - 3.5, 7, 7);
+    }
 
     // GTA V LSPD Rotating Red/Blue Police Vision Cones!
     if (this.wantedLevel > 0) {
@@ -6905,6 +7009,14 @@ export class SanPalmaEngine {
         nearGirlfriendPrompt = `Press E · ${POLICE_STATION_POS.name} (Armor & Clear Heat)`;
       }
       if (!nearGirlfriendPrompt) {
+        for (const pp of PETROL_PUMPS) {
+          if (Math.hypot(ax - pp.x, az - pp.z) < 7.2) {
+            nearGirlfriendPrompt = `Press E · ${pp.name} (Free Refuel & Nitro)`;
+            break;
+          }
+        }
+      }
+      if (!nearGirlfriendPrompt) {
         for (const sh of SHOP_SPOTS) {
           if (Math.hypot(ax - sh.x, az - (sh.z + 3.8)) < 5.2) {
             nearGirlfriendPrompt = `Press E · ${sh.name} ($${sh.cost} · ${sh.desc})`;
@@ -6936,7 +7048,8 @@ export class SanPalmaEngine {
       ? Math.round(Math.abs(this.currentVehicle.speed) * 2.75)
       : 0;
     const isHeli = this.currentVehicle?.kind === 'maverick';
-    const isPlane = this.currentVehicle?.kind === 'aeroplane';
+    const isPlane =
+      this.currentVehicle?.kind === 'aeroplane' || this.currentVehicle?.kind === 'fighterjet';
     const isShip = this.currentVehicle?.kind === 'ship';
     const isTrain = this.currentVehicle?.kind === 'train';
     const isMetro = this.currentVehicle?.kind === 'metro';
@@ -6985,6 +7098,9 @@ export class SanPalmaEngine {
       speedMph,
       altitudeFt: altFt,
       nitroPct: Math.round(this.nitro),
+      fuelPct: Math.round(this.fuel),
+      speedLimitPct: this.speedLimitPct,
+      cruiseControl: this.cruiseControl,
       weapon: this.weapon,
       ammo: this.ammo,
       rpgAmmo: this.rpgAmmo,
@@ -7064,6 +7180,23 @@ export class SanPalmaEngine {
         });
         this.emitHud();
         interacted = true;
+      }
+      if (!interacted) {
+        for (const pp of PETROL_PUMPS) {
+          if (Math.hypot(ax - pp.x, az - pp.z) < 7.2) {
+            this.fuel = 100;
+            this.nitro = 100;
+            this.audio.playPickup();
+            this.showBanner({
+              kind: 'info',
+              title: 'PETROL PUMP REFUEL',
+              subtitle: `${pp.name} · Tank & Nitro topped up to 100%`,
+            });
+            this.emitHud();
+            interacted = true;
+            break;
+          }
+        }
       }
       if (!interacted) {
         for (const sh of SHOP_SPOTS) {

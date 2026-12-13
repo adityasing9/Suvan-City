@@ -57,6 +57,9 @@ const INITIAL_HUD: HudSnapshot = {
   speedMph: 0,
   altitudeFt: 0,
   nitroPct: 100,
+  fuelPct: 100,
+  speedLimitPct: 100,
+  cruiseControl: false,
   weapon: 'rifle',
   ammo: 280,
   rpgAmmo: 8,
@@ -327,6 +330,14 @@ export function SanPalmaGame() {
     engineRef.current?.endDate();
   }, []);
 
+  const handleAdjustSpeedLimit = useCallback((delta: number) => {
+    engineRef.current?.adjustSpeedLimit(delta);
+  }, []);
+
+  const handleToggleCruise = useCallback(() => {
+    engineRef.current?.toggleCruiseControl();
+  }, []);
+
   const handleRespawn = useCallback(() => {
     setMissionsOpen(false);
     setCheatsOpen(false);
@@ -371,6 +382,8 @@ export function SanPalmaGame() {
           onToggleSpecial={handleToggleSpecial}
           onRomanceAction={handleRomanceAction}
           onEndDate={handleEndDate}
+          onAdjustSpeedLimit={handleAdjustSpeedLimit}
+          onToggleCruise={handleToggleCruise}
         />
       )}
 

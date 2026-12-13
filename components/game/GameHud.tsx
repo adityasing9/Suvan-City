@@ -72,6 +72,8 @@ interface GameHudProps {
   onToggleSpecial: () => void;
   onRomanceAction: (action: RomanceAction) => void;
   onEndDate: () => void;
+  onAdjustSpeedLimit: (delta: number) => void;
+  onToggleCruise: () => void;
 }
 
 function WantedStar({ filled, evading }: { filled: boolean; evading: boolean }) {
@@ -169,6 +171,8 @@ export function GameHud({
   onToggleSpecial,
   onRomanceAction,
   onEndDate,
+  onAdjustSpeedLimit,
+  onToggleCruise,
 }: GameHudProps) {
   const formattedCash = `$${String(Math.max(0, Math.floor(hud.cash))).padStart(7, '0')}`;
   const timeLabel = hud.timeOfDay === 'sunset' ? 'Sunset' : hud.timeOfDay === 'noon' ? 'Noon' : 'Night';
@@ -1182,10 +1186,64 @@ export function GameHud({
                         style={{ width: `${hud.nitroPct}%` }}
                       />
                     </div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-stone-400 uppercase pt-0.5">
+                      <span>Fuel</span>
+                      <span
+                        className={`font-mono tabular-nums ${
+                          hud.fuelPct < 20 ? 'text-rose-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {hud.fuelPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-sm bg-stone-800">
+                      <div
+                        className={`h-full transition-[width] duration-100 ${
+                          hud.fuelPct < 20 ? 'bg-rose-500' : 'bg-amber-400'
+                        }`}
+                        style={{ width: `${hud.fuelPct}%` }}
+                      />
+                    </div>
+                    {/* Speed Limiter (-/+) & Cruise Control (L) */}
+                    <div className="pointer-events-auto flex items-center justify-between gap-1.5 pt-1">
+                      <div className="inline-flex items-center rounded border border-stone-700 bg-stone-900/90 text-[10px] font-bold">
+                        <button
+                          type="button"
+                          onClick={() => onAdjustSpeedLimit(-15)}
+                          className="px-2 py-0.5 text-stone-200 hover:bg-stone-800 cursor-pointer"
+                          title="Decrease Max Car Speed (-)"
+                        >
+                          −
+                        </button>
+                        <span className="px-1.5 font-mono text-amber-300 tabular-nums" title="Car Speed Limit (- / +)">
+                          Max {hud.speedLimitPct}%
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onAdjustSpeedLimit(15)}
+                          className="px-2 py-0.5 text-stone-200 hover:bg-stone-800 cursor-pointer"
+                          title="Increase Max Car Speed (+)"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onToggleCruise}
+                        className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+                          hud.cruiseControl
+                            ? 'bg-emerald-500 border-emerald-300 text-stone-950'
+                            : 'bg-stone-900/90 border-stone-700 text-stone-300 hover:border-emerald-400'
+                        }`}
+                        title="Toggle Cruise Control (L)"
+                      >
+                        Cruise (L)
+                      </button>
+                    </div>
                     <div className="pt-0.5 text-[11px] text-stone-400">
                       {hud.isBike
-                        ? 'Lean A/D · Shift Boost · Q Focus · Click/J Shoot · F Exit'
-                        : 'Space Drift · Shift Nitro · Q Focus · X Hydr · F Exit'}
+                        ? 'Lean A/D · Shift Boost · -/+ Speed · L Cruise · F Exit'
+                        : 'Space Brake · Shift Nitro · -/+ Speed · L Cruise · F Exit'}
                     </div>
                   </div>
                 ) : hud.isTrain || hud.isMetro ? (

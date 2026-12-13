@@ -249,6 +249,9 @@ export interface HudSnapshot {
   speedMph: number;
   altitudeFt: number;
   nitroPct: number;
+  fuelPct: number;
+  speedLimitPct: number;
+  cruiseControl: boolean;
   weapon: WeaponId;
   ammo: number;
   rpgAmmo: number;

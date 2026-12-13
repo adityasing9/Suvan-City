@@ -104,6 +104,11 @@ export const METRO_STATIONS = [
 export const HOSPITAL_POS = { x: -68, z: -56, name: 'Suvan Capital General Hospital' } as const;
 export const POLICE_STATION_POS = { x: 0, z: -76, name: 'Suvan Police HQ (LSPD)' } as const;
 export const ARMY_BASE_POS = { x: 80, z: -80, name: 'Fort Suvan Army Base' } as const;
+export const PETROL_PUMPS = [
+  { x: 95, z: 16, name: 'Suvan Central Petrol Pump' },
+  { x: 335, z: 95, name: 'Venturas Highway Petrol Pump' },
+  { x: -15, z: -385, name: 'Northwood Hill Petrol Pump' },
+] as const;
 export interface ShopSpot {
   id: 'burger' | 'mart' | 'ammu' | 'cafe';
   name: string;
@@ -160,15 +165,26 @@ export function groundHeightAt(x: number, z: number): number {
     h += Math.max(0, edge) * (1.2 + dune);
   }
 
-  // Vinewood Hills ridge between z = -148 and z = -268 (carved flat for x = 40 Highway Pass AND x = 156 Railway Pass)
-  if (z < -148 && z > -268 && Math.abs(x - 40) > 36 && Math.abs(x - 156) > 18) {
+  // Vinewood Hills ridge between z = -148 and z = -268 (carved flat for x = 40 Pass, x = 156 Rail, z = -200 Hill Range Scenic Road & x = ±120 connectors)
+  const onHillConn =
+    z >= -216 && z <= -148 && (Math.abs(x + 120) <= 20 || Math.abs(x - 120) <= 20);
+  if (
+    z < -148 &&
+    z > -268 &&
+    Math.abs(x - 40) > 36 &&
+    Math.abs(x - 156) > 18 &&
+    Math.abs(z + 200) > 22 &&
+    !onHillConn
+  ) {
     const mid = 1 - Math.abs(z + 208) / 60;
     const tz = Math.max(0, Math.min(1, mid * 1.4));
     const txRoad = Math.min(1, (Math.abs(x - 40) - 36) / 28);
     const txRail = Math.min(1, (Math.abs(x - 156) - 18) / 14);
-    const tx = Math.min(txRoad, txRail);
+    const txWest = Math.min(1, Math.abs(Math.abs(x + 120) - 20) / 14 + (Math.abs(x + 120) <= 20 ? 0 : 1));
+    const tzHill = Math.min(1, Math.max(0, (Math.abs(z + 200) - 22) / 16));
+    const tx = Math.min(txRoad, txRail, Math.max(0.25, txWest));
     const ridge = Math.sin(x * 0.025) * 4.5 + Math.cos(x * 0.011 + 0.8) * 5.5;
-    h += tz * tz * tx * (20 + ridge);
+    h += tz * tz * tzHill * tx * (20 + ridge);
   }
 
   // Far northern, eastern & southern foothills beyond Northwood, Airport and Southport
@@ -216,8 +232,10 @@ export function isOnPavedRoad(x: number, z: number): boolean {
     if (SOUTHPORT_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
     if (SOUTHPORT_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
   }
-  // Northwood Pass & Valley grid
+  // Northwood Pass & Valley grid + Hill Range Scenic Loop (z = -200, x = -120..120 & x = ±120 connectors)
   if (z >= -280 && z <= -120 && Math.abs(x - 40) <= halfW) return true;
+  if (x >= -132 && x <= 132 && Math.abs(z + 200) <= halfW) return true;
+  if (z >= -212 && z <= -120 && (Math.abs(x + 120) <= halfW || Math.abs(x - 120) <= halfW)) return true;
   if (x >= -50 && x <= 130 && z >= -450 && z <= -270) {
     if (NORTHWOOD_ROAD_X.some((rx) => Math.abs(x - rx) <= halfW)) return true;
     if (NORTHWOOD_ROAD_Z.some((rz) => Math.abs(z - rz) <= halfW)) return true;
@@ -334,14 +352,24 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       const edge = Math.min((wx - 350) / 18, (535 - wx) / 18, (vz - 155) / 18, (410 - vz) / 18, 1);
       vy += Math.max(0, edge) * (1.2 + dune);
     }
-    if (vz < -148 && vz > -268 && Math.abs(wx - 40) > 36 && Math.abs(wx - 156) > 18) {
+    const onHillConn =
+      vz >= -216 && vz <= -148 && (Math.abs(wx + 120) <= 20 || Math.abs(wx - 120) <= 20);
+    if (
+      vz < -148 &&
+      vz > -268 &&
+      Math.abs(wx - 40) > 36 &&
+      Math.abs(wx - 156) > 18 &&
+      Math.abs(vz + 200) > 22 &&
+      !onHillConn
+    ) {
       const mid = 1 - Math.abs(vz + 208) / 60;
       const tz = Math.max(0, Math.min(1, mid * 1.4));
       const txRoad = Math.min(1, (Math.abs(wx - 40) - 36) / 28);
       const txRail = Math.min(1, (Math.abs(wx - 156) - 18) / 14);
+      const tzHill = Math.min(1, Math.max(0, (Math.abs(vz + 200) - 22) / 16));
       const tx = Math.min(txRoad, txRail);
       const ridge = Math.sin(wx * 0.025) * 4.5 + Math.cos(wx * 0.011 + 0.8) * 5.5;
-      vy += tz * tz * tx * (20 + ridge);
+      vy += tz * tz * tzHill * tx * (20 + ridge);
     }
     if (vz < -465) {
       const tz = Math.min(1, (-465 - vz) / 75);
@@ -876,6 +904,64 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     sprayZones.push({ x: cx, z: cz, radius: 5.5, name });
   };
 
+  // Helper: Drive-Through Petrol Pump Station (13m illuminated canopy + dual fuel pumps + bay ring)
+  const addPetrolPumpStation = (cx: number, cz: number) => {
+    const g = new THREE.Group();
+    g.position.set(cx, 0, cz);
+    const roofCol = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.45 }));
+    const accentAmber = track(
+      new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 0.85 })
+    );
+    const pumpRed = track(new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.4 }));
+    const slabMat = track(new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.88 }));
+    const pillarGeo = track(new THREE.BoxGeometry(0.55, 5.2, 0.55));
+
+    const baseSlab = new THREE.Mesh(track(new THREE.BoxGeometry(14, 0.14, 12)), slabMat);
+    baseSlab.position.y = 0.07;
+    baseSlab.receiveShadow = true;
+    g.add(baseSlab);
+
+    [[-5.8, -4.4], [5.8, -4.4], [-5.8, 4.4], [5.8, 4.4]].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(pillarGeo, roofCol);
+      col.position.set(px, 2.6, pz);
+      g.add(col);
+    });
+
+    const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(13.6, 0.85, 10.2)), roofCol);
+    canopy.position.set(0, 5.55, 0);
+    canopy.castShadow = true;
+    g.add(canopy);
+    const neonTrim = new THREE.Mesh(track(new THREE.BoxGeometry(13.9, 0.36, 10.5)), accentAmber);
+    neonTrim.position.set(0, 5.55, 0);
+    g.add(neonTrim);
+
+    [-2.4, 2.4].forEach((ix) => {
+      const island = new THREE.Mesh(track(new THREE.BoxGeometry(1.4, 0.35, 3.6)), roofCol);
+      island.position.set(ix, 0.2, 0);
+      const disp = new THREE.Mesh(track(new THREE.BoxGeometry(1.0, 2.0, 1.3)), pumpRed);
+      disp.position.set(ix, 1.2, 0);
+      const screen = new THREE.Mesh(track(new THREE.BoxGeometry(1.05, 0.55, 0.8)), accentAmber);
+      screen.position.set(ix, 1.65, 0);
+      g.add(island, disp, screen);
+      colliders.push({
+        minX: cx + ix - 0.75,
+        maxX: cx + ix + 0.75,
+        minZ: cz - 1.8,
+        maxZ: cz + 1.8,
+        maxY: 2.5,
+      });
+    });
+
+    const fuelRing = new THREE.Mesh(
+      track(new THREE.RingGeometry(2.6, 3.6, 28)),
+      track(new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.82, side: THREE.DoubleSide }))
+    );
+    fuelRing.rotation.x = -Math.PI / 2;
+    fuelRing.position.set(0, 0.16, 0);
+    g.add(fuelRing);
+    root.add(g);
+  };
+
   // Populate the 3x3 City Blocks between roads (-80, 0, +80)
   const blockCenters = [-80, 0, 80];
   for (let bxIdx = 0; bxIdx < blockCenters.length; bxIdx++) {
@@ -1072,7 +1158,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       addTowerBuilding(bx + 15, bz - 15, 14, 15, h2, (seed + 1) % facadeMats.length, h2 > 34);
       addTowerBuilding(bx - 15, bz + 15, 15, 14, h3, (seed + 2) % facadeMats.length, false);
       if (bx === 80 && bz === 0) {
-        addBungalow(bx + 15, bz + 15, Math.PI, true);
+        addPetrolPumpStation(95, 16);
       } else {
         addTowerBuilding(bx + 15, bz + 15, 14, 14, 18 + (seed % 14), (seed + 3) % facadeMats.length, false);
       }
@@ -1203,7 +1289,11 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       addTowerBuilding(bx - 16, bz - 15, 15, 15, 28 + (seed % 22), seed % facadeMats.length, true);
       addTowerBuilding(bx + 15, bz - 15, 15, 15, 24 + ((seed * 3) % 18), (seed + 1) % facadeMats.length, true);
       addTowerBuilding(bx - 15, bz + 15, 15, 14, 20 + ((seed * 5) % 16), (seed + 2) % facadeMats.length, false);
-      addTowerBuilding(bx + 15, bz + 15, 14, 15, 22 + ((seed * 7) % 18), (seed + 3) % facadeMats.length, false);
+      if (bx === 320 && bz === 80) {
+        addPetrolPumpStation(335, 95);
+      } else {
+        addTowerBuilding(bx + 15, bz + 15, 14, 15, 22 + ((seed * 7) % 18), (seed + 3) % facadeMats.length, false);
+      }
     });
   });
 
@@ -1426,6 +1516,53 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   paletoRoad.receiveShadow = true;
   root.add(paletoRoad);
 
+  // Rural Village Off-Road Dirt Trails + Fences & Hay Bales (Paleto Creek & East Valley)
+  const dirtTrailMat = track(
+    new THREE.MeshStandardMaterial({ color: '#8f6b43', roughness: 0.96, metalness: 0.0 })
+  );
+  const hayMat = track(new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.92 }));
+  const fencePostMat = track(new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.94 }));
+
+  const addDirtSegment = (x: number, z: number, len: number, width: number, yaw: number) => {
+    const geo = track(new THREE.PlaneGeometry(width, len));
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, dirtTrailMat);
+    m.position.set(x, 0.035, z);
+    m.rotation.y = yaw;
+    m.receiveShadow = true;
+    root.add(m);
+  };
+
+  // Paleto Creek Off-Road Countryside Dirt Trails (NW)
+  addDirtSegment(-162, -360, 74, 11, 0);
+  addDirtSegment(-142, -396, 48, 10, Math.PI * 0.5);
+  addDirtSegment(-142, -324, 48, 10, Math.PI * 0.5);
+  addDirtSegment(-176, -342, 42, 9, -0.35);
+
+  // East Valley Village Off-Road Desert Dirt Trails (SE)
+  addDirtSegment(344, 270, 72, 11, 0);
+  addDirtSegment(324, 304, 52, 10, Math.PI * 0.5);
+  addDirtSegment(324, 236, 52, 10, Math.PI * 0.5);
+  addDirtSegment(364, 255, 44, 9, 0.42);
+
+  // Rural wooden fence runs & golden hay bales framing village off-road tracks
+  [
+    { x: -169, z: -346 },
+    { x: -169, z: -374 },
+    { x: -124, z: -328 },
+    { x: 352, z: 256 },
+    { x: 352, z: 286 },
+    { x: 294, z: 300 },
+  ].forEach((hb) => {
+    const bale = new THREE.Mesh(track(new THREE.CylinderGeometry(1.1, 1.1, 2.2, 10)), hayMat);
+    bale.rotation.z = Math.PI / 2;
+    bale.position.set(hb.x, 1.05, hb.z);
+    root.add(bale);
+    const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 1.3, 4.6)), fencePostMat);
+    post.position.set(hb.x + (hb.x < 0 ? -2.2 : 2.2), 0.65, hb.z);
+    root.add(post);
+  });
+
   addBungalow(-132, -338, 0, true);
   addBungalow(-152, -338, 0, true);
   addBungalow(-132, -382, Math.PI, true);
@@ -1535,6 +1672,30 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   sHeliGroup.add(sPadRing);
   root.add(sHeliGroup);
 
+  // Hill Range Scenic Loop Road through Vinewood Hills (z = -200, x = -120..120 & west/east connectors)
+  const hillRoadEWGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 256));
+  hillRoadEWGeo.rotateX(-Math.PI / 2);
+  const hillRoadEW = new THREE.Mesh(hillRoadEWGeo, roadMatEW);
+  hillRoadEW.rotation.y = Math.PI / 2;
+  hillRoadEW.position.set(0, 0.048, -200);
+  hillRoadEW.receiveShadow = true;
+  root.add(hillRoadEW);
+
+  const hillConnNSGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 96));
+  hillConnNSGeo.rotateX(-Math.PI / 2);
+  [-120, 120].forEach((hx) => {
+    const conn = new THREE.Mesh(hillConnNSGeo, roadMatNS);
+    conn.position.set(hx, 0.046, -160);
+    conn.receiveShadow = true;
+    root.add(conn);
+  });
+  [-120, 40, 120].forEach((hx) => {
+    const inter = new THREE.Mesh(interGeo, intersectionMat);
+    inter.position.set(hx, 0.058, -200);
+    inter.receiveShadow = true;
+    root.add(inter);
+  });
+
   // 3E. NORTHWOOD VALLEY (City #4 North: x = -40..120, z = -440..-280) & MOUNTAIN PASS HIGHWAY
   const passHighwayGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 162));
   passHighwayGeo.rotateX(-Math.PI / 2);
@@ -1591,6 +1752,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       }
       if (bx === 0 && bz === -400) {
         addBungalow(15, -385, 0, true);
+        addPetrolPumpStation(-15, -385);
         return;
       }
       const seed = (bxIdx + 7) * 11 + (bzIdx + 2) * 13;
@@ -1844,10 +2006,11 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   for (let z = 275; z <= 415; z += 42) {
     oakPositions.push({ x: -132, z }, { x: 52, z });
   }
-  // East Valley Village & Southern Rolling Hills Forest
+  // East Valley Village & Southern Rolling Hills Forest (keep dirt trails clear)
   for (let x = 294; x <= 430; x += 22) {
     for (let z = 148; z <= 390; z += 26) {
-      if (Math.abs(z - 270) > 28 && Math.abs(x - 280) > 16) {
+      const nearDirt = x >= 290 && x <= 372 && z >= 225 && z <= 316;
+      if (!nearDirt && Math.abs(z - 270) > 28 && Math.abs(x - 280) > 16) {
         oakPositions.push({ x: x + ((z * 7) % 9) - 4, z: z + ((x * 5) % 9) - 4 });
       }
     }
@@ -1901,9 +2064,14 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   for (let z = -445; z <= -155; z += 26) {
     pinePositions.push({ x: -102, z }, { x: -53, z: z + 12 });
   }
-  // Northwood Valley perimeter & Mountain Pass canyon shoulders
+  // Northwood Valley perimeter & Mountain Pass canyon shoulders (clear of z = -200 Hill Range Road)
   for (let z = -255; z <= -155; z += 24) {
-    pinePositions.push({ x: 14, z }, { x: 66, z: z + 10 });
+    if (Math.abs(z + 200) > 18) {
+      pinePositions.push({ x: 14, z });
+    }
+    if (Math.abs(z + 10 + 200) > 18) {
+      pinePositions.push({ x: 66, z: z + 10 });
+    }
   }
   for (let x = -30; x <= 120; x += 28) {
     pinePositions.push({ x, z: -454 }, { x: x + 12, z: -268 });
@@ -1911,23 +2079,39 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   for (let z = -430; z <= -290; z += 34) {
     pinePositions.push({ x: 134, z });
   }
-  // Dense Northwood, Paleto Creek & Himalayan Foothills Pine Forest
+  // Dense Northwood, Paleto Creek & Himalayan Foothills Pine Forest (keep off-road dirt loop clear)
   for (let x = -182; x <= 136; x += 22) {
     for (let z = -475; z <= -255; z += 24) {
       const nearNorthwoodRoad =
-        (x >= -48 && x <= 128 && z >= -448 && z <= -272 && (Math.abs(x + 40) < 13 || Math.abs(x - 40) < 13 || Math.abs(x - 120) < 13 || Math.abs(z + 440) < 13 || Math.abs(z + 360) < 13 || Math.abs(z + 280) < 13));
-      const nearPaleto = x <= -110 && z >= -398 && z <= -324;
+        x >= -48 &&
+        x <= 128 &&
+        z >= -448 &&
+        z <= -272 &&
+        (Math.abs(x + 40) < 16 ||
+          Math.abs(x - 40) < 16 ||
+          Math.abs(x - 120) < 16 ||
+          Math.abs(z + 440) < 16 ||
+          Math.abs(z + 360) < 16 ||
+          Math.abs(z + 280) < 16);
+      const nearPaleto = x <= -106 && z >= -408 && z <= -314;
       const nearRiver = x >= -100 && x <= -52;
-      const nearPass = Math.abs(x - 40) < 16 || Math.abs(x - 156) < 12;
+      const nearPass = Math.abs(x - 40) < 16 || Math.abs(x - 156) < 14;
       if (!nearNorthwoodRoad && !nearPaleto && !nearRiver && !nearPass) {
         pinePositions.push({ x: x + ((z * 3) % 7) - 3, z: z + ((x * 7) % 7) - 3 });
       }
     }
   }
-  // Vinewood Hills Rolling Forest (west & east slopes)
+  // Vinewood Hills Rolling Forest (west & east slopes, keep z = -200 Hill Range Road & ±120 connectors clear)
   for (let x = -125; x <= 130; x += 26) {
     for (let z = -245; z <= -165; z += 26) {
-      if (Math.abs(x - 40) > 38 && Math.abs(x - 156) > 20 && Math.abs(x + 76) > 22) {
+      if (
+        Math.abs(x - 40) > 38 &&
+        Math.abs(x - 156) > 20 &&
+        Math.abs(x + 76) > 22 &&
+        Math.abs(z + 200) > 18 &&
+        Math.abs(x + 120) > 16 &&
+        Math.abs(x - 120) > 16
+      ) {
         pinePositions.push({ x, z });
       }
     }
