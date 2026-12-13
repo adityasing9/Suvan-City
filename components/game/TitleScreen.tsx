@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { Play } from 'lucide-react';
 import { HudSnapshot } from '@/lib/game/types';
 import { PwaInstallControl } from './PwaInstallControl';
+import { ShareButton } from './ShareButton';
 
 const CAST_CARDS = [
   {
@@ -194,7 +195,10 @@ export function TitleScreen({ hud, onStart }: TitleScreenProps) {
             <span>{hasProgress ? 'Continue Roam' : 'Play'}</span>
           </button>
 
-          <PwaInstallControl />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <PwaInstallControl />
+            <ShareButton label="Share with Friends" className="px-4 py-2.5 text-sm font-semibold" />
+          </div>
 
           {hasProgress && (
             <div className="flex items-center gap-2.5 text-sm text-stone-300 tabular-nums">

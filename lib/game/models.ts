@@ -256,6 +256,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn Army Humvee 4x4',
     description: 'Drops a tactical military Humvee with roof turret right ahead.',
   },
+  {
+    code: 'AMBULANCE',
+    aliases: ['AMBULANCE', 'EMS', 'MEDIC'],
+    label: 'Spawn Suvan EMS Ambulance',
+    description: 'Drops an emergency paramedic Ambulance right ahead (+45 HP on entry).',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -628,6 +634,17 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     accel: 28,
     turnRate: 2.45,
     length: 4.8,
+    width: 2.25,
+    maxHealth: 220,
+  },
+  ambulance: {
+    name: 'Suvan EMS Ambulance',
+    kind: 'ambulance',
+    color: 0xf8fafc,
+    maxSpeed: 54,
+    accel: 32,
+    turnRate: 2.55,
+    length: 5.5,
     width: 2.25,
     maxHealth: 220,
   },
@@ -1487,6 +1504,9 @@ export function createVehicleVisual(
   if (kind === 'humvee') {
     return createHumveeVisual(customColor, contactShadowTex);
   }
+  if (kind === 'ambulance') {
+    return createAmbulanceVisual(customColor, contactShadowTex);
+  }
   if (kind === 'ship') {
     return createShipVisual(customColor, contactShadowTex);
   }
@@ -2256,6 +2276,120 @@ function createHumveeVisual(
   };
 }
 
+function createAmbulanceVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.ambulance.color,
+    roughness: 0.28,
+    metalness: 0.18,
+    clearcoat: 0.9,
+  });
+  const emsRedMat = new THREE.MeshStandardMaterial({
+    color: '#dc2626',
+    emissive: '#991b1b',
+    emissiveIntensity: 0.35,
+    roughness: 0.35,
+  });
+  const sirenRedMat = new THREE.MeshStandardMaterial({
+    color: '#ef4444',
+    emissive: '#ef4444',
+    emissiveIntensity: 1.4,
+  });
+  const sirenBlueMat = new THREE.MeshStandardMaterial({
+    color: '#f8fafc',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.4,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fff9e6',
+    emissive: '#ffebb3',
+    emissiveIntensity: 0.85,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.45,
+  });
+
+  // Van Cab Front + Wide Paramedic Medical Box Rear
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.35, 1.85), paintMat);
+  cab.position.set(0, 1.05, 1.65);
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.62, 0.14), glassMat);
+  windshield.position.set(0, 1.32, 2.55);
+  windshield.rotation.x = -0.18;
+  bodyTilt.add(windshield);
+
+  const medBox = new THREE.Mesh(new THREE.BoxGeometry(2.22, 1.85, 3.45), paintMat);
+  medBox.position.set(0, 1.32, -0.95);
+  bodyTilt.add(medBox);
+
+  // Red EMS Stripe Band + Medical Crosses (+) on Left/Right & Roof
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.28, 3.48), emsRedMat);
+  stripe.position.set(0, 0.95, -0.95);
+  bodyTilt.add(stripe);
+
+  [-1.13, 1.13].forEach((sx) => {
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.22), emsRedMat);
+    crossV.position.set(sx, 1.56, -0.95);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.72), emsRedMat);
+    crossH.position.set(sx, 1.56, -0.95);
+    bodyTilt.add(crossV, crossH);
+  });
+
+  // Emergency Lightbar on Med Box Roof + Cab Visor
+  const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenRedMat);
+  barRed.position.set(-0.42, 2.36, 0.45);
+  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenBlueMat);
+  barBlue.position.set(0.42, 2.36, 0.45);
+  bodyTilt.add(barRed, barBlue);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.06, 0.42, 1.82, true],
+    [1.06, 0.42, 1.82, true],
+    [-1.06, 0.42, -1.68, false],
+    [1.06, 0.42, -1.68, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
+    pivot.add(spin);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(spin);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.1, 6.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+    sirenRedMat,
+    sirenBlueMat,
+  };
+}
+
 function createShipVisual(
   customColor: number | undefined,
   contactShadowTex: THREE.Texture
@@ -2414,6 +2548,120 @@ function createTruckVisual(
   };
 }
 
+function createAmbulanceVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.ambulance.color,
+    roughness: 0.28,
+    metalness: 0.18,
+    clearcoat: 0.9,
+  });
+  const emsRedMat = new THREE.MeshStandardMaterial({
+    color: '#dc2626',
+    emissive: '#991b1b',
+    emissiveIntensity: 0.35,
+    roughness: 0.35,
+  });
+  const sirenRedMat = new THREE.MeshStandardMaterial({
+    color: '#ef4444',
+    emissive: '#ef4444',
+    emissiveIntensity: 1.4,
+  });
+  const sirenBlueMat = new THREE.MeshStandardMaterial({
+    color: '#f8fafc',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.4,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fff9e6',
+    emissive: '#ffebb3',
+    emissiveIntensity: 0.85,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.45,
+  });
+
+  // Van Cab Front + Wide Paramedic Medical Box Rear
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.35, 1.85), paintMat);
+  cab.position.set(0, 1.05, 1.65);
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.62, 0.14), glassMat);
+  windshield.position.set(0, 1.32, 2.55);
+  windshield.rotation.x = -0.18;
+  bodyTilt.add(windshield);
+
+  const medBox = new THREE.Mesh(new THREE.BoxGeometry(2.22, 1.85, 3.45), paintMat);
+  medBox.position.set(0, 1.32, -0.95);
+  bodyTilt.add(medBox);
+
+  // Red EMS Stripe Band + Medical Crosses (+) on Left/Right & Roof
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.28, 3.48), emsRedMat);
+  stripe.position.set(0, 0.95, -0.95);
+  bodyTilt.add(stripe);
+
+  [-1.13, 1.13].forEach((sx) => {
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.22), emsRedMat);
+    crossV.position.set(sx, 1.56, -0.95);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.72), emsRedMat);
+    crossH.position.set(sx, 1.56, -0.95);
+    bodyTilt.add(crossV, crossH);
+  });
+
+  // Emergency Lightbar on Med Box Roof + Cab Visor
+  const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenRedMat);
+  barRed.position.set(-0.42, 2.36, 0.45);
+  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenBlueMat);
+  barBlue.position.set(0.42, 2.36, 0.45);
+  bodyTilt.add(barRed, barBlue);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.06, 0.42, 1.82, true],
+    [1.06, 0.42, 1.82, true],
+    [-1.06, 0.42, -1.68, false],
+    [1.06, 0.42, -1.68, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
+    pivot.add(spin);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(spin);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.1, 6.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+    sirenRedMat,
+    sirenBlueMat,
+  };
+}
+
 function createCycleVisual(
   customColor: number | undefined,
   contactShadowTex: THREE.Texture
@@ -2474,6 +2722,120 @@ function createCycleVisual(
     headlightMat,
     frontWheelPivots,
     wheelMeshes,
+  };
+}
+
+function createAmbulanceVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.ambulance.color,
+    roughness: 0.28,
+    metalness: 0.18,
+    clearcoat: 0.9,
+  });
+  const emsRedMat = new THREE.MeshStandardMaterial({
+    color: '#dc2626',
+    emissive: '#991b1b',
+    emissiveIntensity: 0.35,
+    roughness: 0.35,
+  });
+  const sirenRedMat = new THREE.MeshStandardMaterial({
+    color: '#ef4444',
+    emissive: '#ef4444',
+    emissiveIntensity: 1.4,
+  });
+  const sirenBlueMat = new THREE.MeshStandardMaterial({
+    color: '#f8fafc',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.4,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fff9e6',
+    emissive: '#ffebb3',
+    emissiveIntensity: 0.85,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.45,
+  });
+
+  // Van Cab Front + Wide Paramedic Medical Box Rear
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.35, 1.85), paintMat);
+  cab.position.set(0, 1.05, 1.65);
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.62, 0.14), glassMat);
+  windshield.position.set(0, 1.32, 2.55);
+  windshield.rotation.x = -0.18;
+  bodyTilt.add(windshield);
+
+  const medBox = new THREE.Mesh(new THREE.BoxGeometry(2.22, 1.85, 3.45), paintMat);
+  medBox.position.set(0, 1.32, -0.95);
+  bodyTilt.add(medBox);
+
+  // Red EMS Stripe Band + Medical Crosses (+) on Left/Right & Roof
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.28, 3.48), emsRedMat);
+  stripe.position.set(0, 0.95, -0.95);
+  bodyTilt.add(stripe);
+
+  [-1.13, 1.13].forEach((sx) => {
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.22), emsRedMat);
+    crossV.position.set(sx, 1.56, -0.95);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.72), emsRedMat);
+    crossH.position.set(sx, 1.56, -0.95);
+    bodyTilt.add(crossV, crossH);
+  });
+
+  // Emergency Lightbar on Med Box Roof + Cab Visor
+  const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenRedMat);
+  barRed.position.set(-0.42, 2.36, 0.45);
+  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenBlueMat);
+  barBlue.position.set(0.42, 2.36, 0.45);
+  bodyTilt.add(barRed, barBlue);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.06, 0.42, 1.82, true],
+    [1.06, 0.42, 1.82, true],
+    [-1.06, 0.42, -1.68, false],
+    [1.06, 0.42, -1.68, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
+    pivot.add(spin);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(spin);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.1, 6.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+    sirenRedMat,
+    sirenBlueMat,
   };
 }
 

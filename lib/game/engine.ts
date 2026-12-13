@@ -413,6 +413,10 @@ export class SanPalmaEngine {
   private banner: BannerNotification | null = null;
   private bannerTimer = 0;
   private lastCrashBannerAt = -10;
+  private crashSlowMoTimer = 0;
+  private crashFlashTimer = 0;
+  private missionsMode = false;
+  private shadowFrameParity = 0;
   private nextBannerId = 1;
   private sprayCooldown = 0;
   private hitstopTimer = 0;
@@ -542,11 +546,13 @@ export class SanPalmaEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35)
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.0)
     );
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
@@ -598,10 +604,11 @@ export class SanPalmaEngine {
       }
     }
 
-    // Mission start beacons
+    // Mission start beacons (hidden until Missions Mode is enabled!)
     for (const m of MISSIONS) {
       const beacon = createBeaconVisual(m.markerColor, 2.9, 18);
       positionBeacon(beacon, m.startPos.x, m.startPos.z);
+      beacon.group.visible = false;
       this.scene.add(beacon.group);
       this.startBeacons.set(m.id, beacon);
     }
@@ -767,9 +774,9 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('nrg500', 110, -354, 0xf43f5e);
 
     // Suvan Intl Airport Jets, Maverick & Airport Truck
-    this.spawnVehicle('aeroplane', 510, -88, 0, 'parked', 0xf8fafc);
-    this.spawnVehicle('aeroplane', 488, 22, Math.PI * 0.5, 'parked', 0x0284c7);
-    this.spawnVehicle('aeroplane', -152, -100, 0, 'parked', 0xef4444);
+    this.spawnVehicle('aeroplane', 474, -88, 0, 'parked', 0xf8fafc);
+    this.spawnVehicle('aeroplane', 474, 22, Math.PI * 0.5, 'parked', 0x0284c7);
+    this.spawnVehicle('aeroplane', -160, -24, 0, 'parked', 0xef4444);
     this.spawnVehicle('maverick', 488, -82, Math.PI, 'parked', 0xf59e0b);
     this.spawnTrafficVehicle('truck', 440, -20, 0xeab308);
     this.spawnVehicle('ship', -182, 138, Math.PI, 'parked', 0x0284c7);
@@ -894,9 +901,14 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('cruiser', -40, 320);
     this.spawnTrafficVehicle('cruiser', 40, -340);
 
-    // Armed Fighter Jets (Suvan Intl Airport Apron & Santa Playa Coastal Strip)
-    this.spawnVehicle('fighterjet', 492, 86, -Math.PI * 0.5, 'parked');
-    this.spawnVehicle('fighterjet', -152, -56, 0, 'parked');
+    // Armed Fighter Jets (Clear Runway at Suvan Airport & Clear Santa Playa Beach Strip!)
+    this.spawnVehicle('fighterjet', 510, -70, 0, 'parked');
+    this.spawnVehicle('fighterjet', -158, -108, 0, 'parked');
+
+    // Emergency Ambulances at Suvan Capital General Hospital & City Patrol Traffic
+    this.spawnVehicle('ambulance', -56, -58, Math.PI * 0.5, 'parked');
+    this.spawnTrafficVehicle('ambulance', -40, -60);
+    this.spawnTrafficVehicle('ambulance', 360, -20);
 
     // Army Vehicles at Fort Suvan (80, -80) & Airport Airbase + Humvee Patrol Traffic
     this.spawnVehicle('tank', 76, -64, 0, 'parked');
@@ -1894,6 +1906,8 @@ export class SanPalmaEngine {
       spawnAhead('tank', 9.0);
     } else if (match.code === 'HUMVEE') {
       spawnAhead('humvee', 7.5);
+    } else if (match.code === 'AMBULANCE') {
+      spawnAhead('ambulance', 7.5);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -2675,6 +2689,7 @@ export class SanPalmaEngine {
   // --- MISSIONS ---
 
   private beginMission(def: MissionDefinition): void {
+    this.missionsMode = true;
     this.clearMissionEnemies();
     this.activeMissionDef = def;
     this.missionTargetVehicle = null;
@@ -2818,8 +2833,25 @@ export class SanPalmaEngine {
     });
   }
 
+  public toggleMissionsMode(): void {
+    this.missionsMode = !this.missionsMode;
+    if (!this.missionsMode && this.activeMissionDef) {
+      this.cancelMission(false);
+    }
+    this.updateStartBeaconsVisibility();
+    this.showBanner({
+      kind: 'info',
+      title: this.missionsMode ? 'MISSIONS MODE ON' : 'FREE ROAM MODE',
+      subtitle: this.missionsMode
+        ? 'Mission beacons visible on map & streets'
+        : 'Mission beacons hidden · Clean open-world roam',
+    });
+    this.bannerTimer = 1.4;
+    this.emitHud();
+  }
+
   private updateStartBeaconsVisibility(): void {
-    const show = this.activeMissionDef === null;
+    const show = this.missionsMode && this.activeMissionDef === null;
     this.startBeacons.forEach((b) => {
       b.group.visible = show;
     });
@@ -3896,6 +3928,14 @@ export class SanPalmaEngine {
         this.audio.setRadioStation(1);
       }
 
+      if (best.kind === 'ambulance') {
+        this.health = Math.min(100, this.health + 45);
+        this.showBanner({
+          kind: 'info',
+          title: 'EMS PARAMEDIC HEAL',
+          subtitle: '+45 Health Restored · Press H for Siren',
+        });
+      }
       if (best.kind === 'tractor') {
         this.showBanner({
           kind: 'info',
@@ -4613,14 +4653,23 @@ export class SanPalmaEngine {
 
     const isJet = v.kind === 'fighterjet';
     const targetSpeed = throttle > 0 ? spec.maxSpeed : throttle < 0 ? 0 : Math.max(0, v.speed * 0.92);
-    v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? (isJet ? 2.4 : 1.8) : 0.9, dt);
+    v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? (isJet ? 2.8 : 1.9) : 0.9, dt);
     v.rotorSpeed = 16 + (v.speed / spec.maxSpeed) * 28;
 
     const groundY = Math.max(0.05, groundHeightAt(v.x, v.z));
-    const canFly = v.speed > 17;
-    const climbRate = isJet ? 24 : 14;
-    const diveRate = isJet ? -20 : -12;
-    const targetVy = climb && canFly ? climbRate : dive && v.y > groundY + 0.3 ? diveRate : canFly ? 0 : -6;
+    const canFly = isJet ? (climb || v.speed > 6 || v.y > groundY + 0.5) : v.speed > 9;
+    const climbRate = isJet ? 26 : 15;
+    const diveRate = isJet ? -22 : -12;
+    const targetVy =
+      climb && canFly
+        ? climbRate
+        : dive && v.y > groundY + 0.3
+          ? diveRate
+          : isJet && v.speed > 26 && v.y < groundY + 5
+            ? 6
+            : canFly
+              ? 0
+              : -6;
     v.vy = THREE.MathUtils.damp(v.vy, targetVy, 3.6, dt);
     v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, isJet ? 135 : 95);
 
@@ -5207,12 +5256,29 @@ export class SanPalmaEngine {
   private onVehicleCollision(v: VehicleEntity, impactSpd: number): void {
     const strength = THREE.MathUtils.clamp(impactSpd / 28, 0.25, 1.0);
     this.audio.playImpact(strength);
-    this.shakeIntensity = Math.max(this.shakeIntensity, strength * 0.72);
-    if (impactSpd > 16) {
-      this.hitstopTimer = 0.04;
+    const isCinematicCrash = v === this.currentVehicle && impactSpd > 14;
+    this.shakeIntensity = Math.max(
+      this.shakeIntensity,
+      isCinematicCrash ? Math.min(1.65, strength * 1.15) : strength * 0.72,
+    );
+    if (impactSpd > 14) {
+      this.hitstopTimer = Math.max(this.hitstopTimer, 0.055);
     }
-    this.spawnBurst(v.x, v.y + 0.9, v.z, 0xfbbf24, 16);
-    this.spawnBurst(v.x, v.y + 1.1, v.z, 0xef4444, 10);
+    if (v === this.currentVehicle && impactSpd > 8.5) {
+      this.crashFlashTimer = Math.max(this.crashFlashTimer, impactSpd > 14 ? 0.62 : 0.34);
+      v.pitchTilt += (v.speed >= 0 ? 1 : -1) * (impactSpd > 14 ? 0.32 : 0.16);
+      v.hydraulicVel += impactSpd > 14 ? 6.5 : 3.2;
+      if (impactSpd > 14) {
+        this.crashSlowMoTimer = 0.72;
+      }
+    }
+    this.spawnBurst(v.x, v.y + 0.9, v.z, 0xfbbf24, impactSpd > 14 ? 26 : 16, impactSpd > 14 ? 9 : 6);
+    this.spawnBurst(v.x, v.y + 1.1, v.z, 0xef4444, impactSpd > 14 ? 18 : 10, impactSpd > 14 ? 8 : 5);
+    if (impactSpd > 12) {
+      this.spawnBurst(v.x, v.y + 1.35, v.z, 0xf97316, 20, 7.5);
+      this.spawnBurst(v.x, v.y + 1.5, v.z, 0xfef08a, 14, 10);
+      this.spawnBurst(v.x, v.y + 1.0, v.z, 0x292524, 12, 4.5);
+    }
 
     const dmgScale = v.kind === 'tractor' || v.kind === 'kuruma' ? 0.25 : 0.7;
     v.health = Math.max(0, v.health - impactSpd * dmgScale);
@@ -5275,7 +5341,7 @@ export class SanPalmaEngine {
 
     if (v.visual.sirenRedMat && v.visual.sirenBlueMat) {
       const active = v.aiRole === 'police' || (v === this.currentVehicle && this.wantedLevel > 0);
-      const patrolling = v.kind === 'cruiser' && v.aiRole === 'civilian';
+      const patrolling = (v.kind === 'cruiser' || v.kind === 'ambulance') && v.aiRole === 'civilian';
       if (active) {
         const flash = Math.sin(this.elapsedSec * 16) > 0;
         v.visual.sirenRedMat.emissiveIntensity = flash ? 3.2 : 0.15;
@@ -5297,8 +5363,15 @@ export class SanPalmaEngine {
 
     for (let i = 0; i < this.vehicles.length; i++) {
       const v = this.vehicles[i];
-      if (v === this.currentVehicle) continue;
+      if (v === this.currentVehicle) {
+        if (!v.visual.root.visible) v.visual.root.visible = true;
+        continue;
+      }
 
+      const farVehicle = v.y < 12 && (Math.abs(v.x - ax) > 240 || Math.abs(v.z - az) > 240);
+      if (v.visual.root.visible === farVehicle) {
+        v.visual.root.visible = !farVehicle;
+      }
       if (v.aiRole === 'civilian') {
         if (Math.abs(v.x - ax) > 220 || Math.abs(v.z - az) > 220) {
           continue;
@@ -5585,7 +5658,11 @@ export class SanPalmaEngine {
 
     for (let i = 0; i < this.peds.length; i++) {
       const p = this.peds[i];
-      if (!p.downed && (Math.abs(p.x - ax) > 160 || Math.abs(p.z - az) > 160)) {
+      const farPed = Math.abs(p.x - ax) > 130 || Math.abs(p.z - az) > 130;
+      if (p.visual.root.visible === farPed) {
+        p.visual.root.visible = !farPed;
+      }
+      if (!p.downed && farPed) {
         continue;
       }
 
@@ -6007,8 +6084,8 @@ export class SanPalmaEngine {
       this.waypointArrow.visible = false;
     }
 
-    // Free roam: step into a mission beacon to start
-    if (!this.activeMissionDef) {
+    // Free roam (Missions Mode only): step into a mission beacon to start
+    if (this.missionsMode && !this.activeMissionDef) {
       if (ay < 4) {
         for (const m of MISSIONS) {
           if (Math.hypot(ax - m.startPos.x, az - m.startPos.z) < 4.0) {
@@ -6578,6 +6655,9 @@ export class SanPalmaEngine {
       this.camera.rotation.z += Math.sin(this.elapsedSec * 1.55) * 0.06 * tipsyStrength;
     }
 
+    if (this.crashFlashTimer > 0) {
+      desiredFov += 7;
+    }
     if (Math.abs(this.camera.fov - desiredFov) > 0.1) {
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, desiredFov, 5, dt);
       this.camera.updateProjectionMatrix();
@@ -6893,7 +6973,7 @@ export class SanPalmaEngine {
         color: '#fbbf24',
         kind: 'waypoint',
       });
-    } else {
+    } else if (this.missionsMode) {
       for (const m of MISSIONS) {
         const hex = `#${m.markerColor.toString(16).padStart(6, '0')}`;
         drawBlip({ x: m.startPos.x, z: m.startPos.z, color: hex, kind: 'mission' });
@@ -6980,7 +7060,7 @@ export class SanPalmaEngine {
     }
 
     let nearMissionPrompt: string | null = null;
-    if (!this.activeMissionDef && this.mode === 'playing') {
+    if (this.missionsMode && !this.activeMissionDef && this.mode === 'playing') {
       const ax = this.getActorX();
       const az = this.getActorZ();
       for (const m of MISSIONS) {
@@ -7101,6 +7181,8 @@ export class SanPalmaEngine {
       fuelPct: Math.round(this.fuel),
       speedLimitPct: this.speedLimitPct,
       cruiseControl: this.cruiseControl,
+      missionsMode: this.missionsMode,
+      crashFlash: this.crashFlashTimer > 0,
       weapon: this.weapon,
       ammo: this.ammo,
       rpgAmmo: this.rpgAmmo,
@@ -7451,8 +7533,17 @@ export class SanPalmaEngine {
     this.lastTimeMs = now;
     const realDt = Math.min(Math.max(rawSec, 0.001), 0.05);
 
+    if (this.crashSlowMoTimer > 0) {
+      this.crashSlowMoTimer = Math.max(0, this.crashSlowMoTimer - dt);
+    }
+    if (this.crashFlashTimer > 0) {
+      this.crashFlashTimer = Math.max(0, this.crashFlashTimer - dt);
+    }
     // GTA V Special Ability Slow-Motion Time Dilation!
     let timeScale = 1.0;
+    if (this.mode === 'playing' && this.crashSlowMoTimer > 0 && !this.switchAnim) {
+      timeScale = 0.28;
+    }
     if (this.mode === 'playing' && this.specialActive && !this.switchAnim) {
       timeScale =
         this.characterId === 'dante'
@@ -7566,7 +7657,11 @@ export class SanPalmaEngine {
     const camActorX = this.getActorX();
     const camActorZ = this.getActorZ();
     for (const an of this.animals) {
-      if (Math.abs(an.x - camActorX) > 150 || Math.abs(an.z - camActorZ) > 150) {
+      const farAnimal = Math.abs(an.x - camActorX) > 135 || Math.abs(an.z - camActorZ) > 135;
+      if (an.visual.root.visible === farAnimal) {
+        an.visual.root.visible = !farAnimal;
+      }
+      if (farAnimal) {
         continue;
       }
       an.phase += dt * (an.kind === 'bird' ? 11 : 4.5);
@@ -7625,6 +7720,9 @@ export class SanPalmaEngine {
     }
     this.justPressed.clear();
 
+    if ((this.shadowFrameParity++ & 1) === 0) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
 
     if (this.isSoftwareGl) {

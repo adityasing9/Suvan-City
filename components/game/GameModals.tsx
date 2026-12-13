@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { Car, Check, Compass, Music, Play, RotateCcw, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { MISSIONS } from '@/lib/game/missions';
 import { CHEAT_CODES, GIRLFRIENDS } from '@/lib/game/models';
+import { ShareButton } from './ShareButton';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
 import {
   ARMY_BASE_POS,
@@ -849,6 +850,7 @@ export function PauseModal({
               Return to Grove
             </button>
           </div>
+          <ShareButton label="Share Suvan City with Friends" className="w-full justify-center py-2 text-xs font-semibold" />
         </div>
       </div>
     </motion.div>

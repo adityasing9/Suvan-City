@@ -794,6 +794,14 @@ export class GameAudio {
           turbineBaseHz: 1150, turbineSpanHz: 1500, turbineGain: 0.065, turboBlowOff: true,
           gainBase: 0.36, gainSpan: 0.16, exFreqMin: 230, exFreqSpan: 640, exGainBase: 0.2, exGainSpan: 0.15,
         },
+        // Suvan EMS Ambulance: responsive commercial PowerStroke diesel van + turbo whine
+        ambulance: {
+          baseHz: 70, revSpanHz: 138, gearStepHz: 16, gears: 5, harmRatio: 1.504, osc2Mix: 0.6, subMix: 0.72,
+          osc1Type: 'triangle', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 480, filterSpan: 1320, filterQ: 2.7, drive: 2.3,
+          lfoHzBase: 18, lfoHzSpan: 24, lfoFreqDepth: 3,
+          turbineBaseHz: 1300, turbineSpanHz: 1450, turbineGain: 0.055,
+          gainBase: 0.34, gainSpan: 0.16, exFreqMin: 280, exFreqSpan: 680, exGainBase: 0.16, exGainSpan: 0.14,
+        },
         // Freight Express Locomotive: heavy prime mover + clack-clack track pulse!
         train: {
           baseHz: 62, revSpanHz: 68, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.65, subMix: 0.95,

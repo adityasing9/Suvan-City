@@ -27,6 +27,7 @@ import {
   Sparkles,
   Sun,
   Sunset,
+  Target,
   Terminal,
   Unlock,
   Video,
@@ -37,6 +38,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { PROTAGONISTS } from '@/lib/game/models';
+import { ShareButton } from './ShareButton';
 import {
   CameraMode,
   CharacterId,
@@ -74,6 +76,7 @@ interface GameHudProps {
   onEndDate: () => void;
   onAdjustSpeedLimit: (delta: number) => void;
   onToggleCruise: () => void;
+  onToggleMissionsMode: () => void;
 }
 
 function WantedStar({ filled, evading }: { filled: boolean; evading: boolean }) {
@@ -173,6 +176,7 @@ export function GameHud({
   onEndDate,
   onAdjustSpeedLimit,
   onToggleCruise,
+  onToggleMissionsMode,
 }: GameHudProps) {
   const formattedCash = `$${String(Math.max(0, Math.floor(hud.cash))).padStart(7, '0')}`;
   const timeLabel = hud.timeOfDay === 'sunset' ? 'Sunset' : hud.timeOfDay === 'noon' ? 'Noon' : 'Night';
@@ -292,6 +296,21 @@ export function GameHud({
         />
       )}
 
+      {/* Cinematic Vehicle Crash Impact Flash */}
+      <AnimatePresence>
+        {hud.crashFlash && hud.mode === 'playing' && (
+          <motion.div
+            key="crash-impact-vignette"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="pointer-events-none fixed inset-0 z-10 border-[10px] border-rose-500/80 shadow-[inset_0_0_160px_rgba(239,68,68,0.68)]"
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
       {/* Subtle Warm Tipsy Glow after Sunset Cocktails */}
       {hud.tipsyPct > 0 && hud.mode === 'playing' && (
         <div
@@ -343,6 +362,20 @@ export function GameHud({
           >
             <Map className="h-3.5 w-3.5" />
             <span>Map &amp; Missions</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleMissionsMode}
+            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              hud.missionsMode
+                ? 'bg-amber-500 border-amber-300 text-stone-950'
+                : 'bg-[#14100d]/88 border-stone-700/80 text-stone-300 hover:bg-[#1f1914]'
+            }`}
+            title="Show/Hide City Mission Beacons (Free Roam vs Missions Mode)"
+          >
+            <Target className="h-3.5 w-3.5" />
+            <span>{hud.missionsMode ? 'Missions: ON' : 'Missions: OFF'}</span>
           </button>
 
           <button
@@ -624,6 +657,8 @@ export function GameHud({
               )}
             </AnimatePresence>
           </div>
+
+          <ShareButton label="Share" className="px-2.5 py-1.5 text-xs font-semibold" />
 
           <button
             type="button"
@@ -1256,7 +1291,7 @@ export function GameHud({
                   </div>
                 ) : hud.isAirplane ? (
                   <div className="mt-1.5 text-[11px] text-amber-300">
-                    W Throttle · Space Climb · Shift Dive · A/D Bank · F Exit
+                    Space VTOL Takeoff/Climb · W Throttle · Shift Dive · A/D Bank · F Exit
                   </div>
                 ) : (
                   <div className="mt-1.5 text-[11px] text-stone-400">

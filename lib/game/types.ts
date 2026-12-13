@@ -77,7 +77,8 @@ export type VehicleKind =
   | 'diablo'
   | 'fighterjet'
   | 'tank'
-  | 'humvee';
+  | 'humvee'
+  | 'ambulance';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 
@@ -252,6 +253,8 @@ export interface HudSnapshot {
   fuelPct: number;
   speedLimitPct: number;
   cruiseControl: boolean;
+  missionsMode: boolean;
+  crashFlash: boolean;
   weapon: WeaponId;
   ammo: number;
   rpgAmmo: number;
