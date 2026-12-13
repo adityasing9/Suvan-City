@@ -13,7 +13,7 @@
 
 Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **33 unique vehicles** (from an **F-22 VTOL Fighter Jet** & **Rhino Battle Tank** to custom `.glb` supercars & an **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
 
-[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Crashes & Fuel](#-crash-physics-fuel--hud) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
+[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Car Design](#-luxury-car-design--3d-showroom) · [Vehicles (33)](#-vehicles--traffic-ai-33-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (15)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
 
 </div>
 
@@ -121,6 +121,85 @@ Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable 
 | **Sea, Air & Rail** | `ship` (**Harbor Cruiser**), `maverick` (**Helicopter**), `aeroplane` (**Pacific Prop Jet**), `train` (**Freight Express**), `metro` (**Elevated Sky Monorail**) |
 
 </details>
+
+---
+
+## 🏎️ Luxury Car Design & 3D Showroom
+
+Suvan City combines **Draco-compressed `.glb` showroom exotics & muscle icons** with a **custom PBR procedural flagship hypercar (`Infernus GT Luxury`)** — rendered in Three.js with ACES filmic lighting, physical clearcoat, carbon aerodynamic trim, and real steering/spinning wheel rigs.
+
+![Suvan City Luxury Car Showroom](public/images/showcase/luxury-fleet-grid.jpg)
+
+### 🎨 Showcase Gallery & Specs
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/ferrari.jpg" alt="Ferrari Daytona SP3 3D Model" width="100%" />
+      <br />
+      <strong>Ferrari Daytona SP3</strong> (<code>ferrari_daytona.glb</code>)
+      <br />
+      <sub><b>187 MPH</b> (68 u/s) · 130 HP · <code>FERRARI</code> / Mechanic</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/diablo.jpg" alt="2000 Lamborghini Diablo GT 3D Model" width="100%" />
+      <br />
+      <strong>2000 Lamborghini Diablo GT</strong> (<code>diablo.glb</code>)
+      <br />
+      <sub><b>184 MPH</b> (67 u/s) · 130 HP · Mechanic Delivery</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/aston.jpg" alt="2020 Aston Martin Vantage GTE 3D Model" width="100%" />
+      <br />
+      <strong>2020 Aston Martin Vantage GTE</strong> (<code>aston.glb</code>)
+      <br />
+      <sub><b>176 MPH</b> (64 u/s) · 135 HP · Turbo GT Spec</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/c63.jpg" alt="2017 LB-Works Mercedes C63 3D Model" width="100%" />
+      <br />
+      <strong>2017 LB-Works Mercedes-Benz C63</strong> (<code>c63.glb</code>)
+      <br />
+      <sub><b>160 MPH</b> (58 u/s) · 135 HP · Widebody Aero</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/hellcat.jpg" alt="2015 Dodge Challenger SRT Hellcat 3D Model" width="100%" />
+      <br />
+      <strong>Dodge Challenger SRT Hellcat</strong> (<code>hellcat.glb</code>)
+      <br />
+      <sub><b>165 MPH</b> (60 u/s) · 140 HP · Supercharger + Hydraulics</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="public/images/showcase/cuda.jpg" alt="1971 Plymouth Hemi Cuda 3D Model" width="100%" />
+      <br />
+      <strong>1971 Plymouth Hemi 'Cuda</strong> (<code>hemi_cuda.glb</code>)
+      <br />
+      <sub><b>149 MPH</b> (54 u/s) · 135 HP · <code>CUDA</code> + Hydraulics</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="public/images/showcase/infernus.jpg" alt="Infernus GT Luxury Procedural 3D Design" width="66%" />
+      <br />
+      <strong>Infernus GT Luxury</strong> (Procedural PBR Hypercar · <code>createLuxurySupercarVisual</code>)
+      <br />
+      <sub><b>187 MPH</b> (68 u/s) · 135 HP · Pearl Ivory Clearcoat (<code>1.0</code>), Carbon Splitter, Side Gold Blades, Mid-Rear V10 Louvers &amp; Quad Gold Exhausts · <code>LUXURY</code></sub>
+    </td>
+  </tr>
+</table>
+
+### 🛠️ Luxury Car Engineering Details
+
+| Layer | Implementation (`models.ts` & `engine.ts`) |
+|---|---|
+| **GLB Pipeline & Normalization** | `loadCustomGlbModels` uses Three.js `GLTFLoader` + `DRACOLoader` (`1.5.7`), computes bounding-box scale to match `VEHICLE_SPECS[kind].length`, auto-orients the longest horizontal axis along `+Z`, and grounds tires cleanly at `y = 0`. |
+| **Live Wheel Steering & Spin** | `attachHemiCudaModel` discovers `WHEEL_LF/LR/RF/RR` & `Wheel2A_*` nodes, extracts local centers into `frontWheelPivots` and `wheelMeshes`, so imported `.glb` wheels physically turn when steering (`A/D`) and spin at road speed. |
+| **Procedural PBR Supercar (`Infernus GT Luxury`)** | Crafted in `createLuxurySupercarVisual` (`lib/game/models.ts`) using `MeshPhysicalMaterial` (`metalness: 0.72`, `roughness: 0.12`, `clearcoat: 1.0`), carbon-fiber splitter/wing/louvers, gold-accented intake blades, panoramic tinted canopy, razor LED light bars, and forged gold alloy wheels. |
+| **Dynamic Body Physics** | Every car rides on a spring-damped `bodyTilt` rig reacting to acceleration squat, brake dive, cornering roll, jump ramp pitch, hydraulic hops (`X`), and crash impacts. |
 
 ---
 
@@ -241,7 +320,9 @@ suvan-city/
 │   └── types.ts                # Shared TypeScript interfaces & 33 VehicleKind types
 └── public/
     ├── models/                 # Custom .glb 3D vehicles, Lucia & Elena characters, cat companion
-    ├── images/                 # Protagonist & character portraits
+    ├── images/
+    │   ├── showcase/           # 3D luxury car showroom renders embedded in README.md
+    │   └── ...                 # Protagonist & character portraits
     ├── sw.js                   # Service worker for PWA installability
     ├── icon-192.png            # PWA & favicon icon (192x192)
     ├── icon-512.png            # PWA & OpenGraph icon (512x512)
