@@ -63,8 +63,8 @@ export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: 
       transition={{ duration: 0.25 }}
       className="fixed inset-0 z-20 flex flex-col justify-between bg-gradient-to-r from-[#110b07]/88 via-[#110b07]/38 to-transparent p-8 sm:p-14"
     >
-      {/* Top quiet unboxed metadata + App Logo */}
-      <div className="flex items-center gap-3 text-xs font-medium tracking-wider text-amber-200/80 uppercase">
+      {/* Top App Logo */}
+      <div className="flex items-center">
         <div className="relative h-9 w-9 overflow-hidden rounded-lg border border-amber-400/70 shadow-md shrink-0">
           <Image
             src="/icon-192.png"
@@ -74,13 +74,6 @@ export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: 
             className="object-cover"
           />
         </div>
-        <span>Indian Swaraj Tractor</span>
-        <span aria-hidden="true">·</span>
-        <span>Girlfriends</span>
-        <span aria-hidden="true">·</span>
-        <span>SuvanPhone &amp; Heists</span>
-        <span aria-hidden="true">·</span>
-        <span>5 Protagonists</span>
       </div>
 
       {/* Left-aligned bespoke SVG Title Lockup & Start CTA */}
