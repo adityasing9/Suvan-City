@@ -40,7 +40,12 @@ export class GameAudio {
   // Multi-layered realistic vehicle engine
   private engineOsc1: OscillatorNode | null = null;
   private engineOsc2: OscillatorNode | null = null;
+  private engineOsc2Gain: GainNode | null = null;
   private engineSubOsc: OscillatorNode | null = null;
+  private engineSubGain: GainNode | null = null;
+  private engineLfo: OscillatorNode | null = null;
+  private engineLfoFreqGain: GainNode | null = null;
+  private engineLfoAmpGain: GainNode | null = null;
   private engineShaper: WaveShaperNode | null = null;
   private engineGain: GainNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
@@ -182,6 +187,20 @@ export class GameAudio {
       }
       engShaper.curve = shaperCurve;
 
+      const engLfo = ctx.createOscillator();
+      engLfo.type = 'triangle';
+      engLfo.frequency.value = 14;
+      const engLfoFreqGain = ctx.createGain();
+      engLfoFreqGain.gain.value = 0;
+      const engLfoAmpGain = ctx.createGain();
+      engLfoAmpGain.gain.value = 0;
+
+      engLfo.connect(engLfoFreqGain);
+      engLfoFreqGain.connect(osc1.frequency);
+      engLfo.connect(engLfoAmpGain);
+      engLfoAmpGain.connect(engGain.gain);
+      engLfo.start();
+
       osc1.connect(engShaper);
       osc2.connect(osc2Gain);
       osc2Gain.connect(engShaper);
@@ -196,7 +215,12 @@ export class GameAudio {
 
       this.engineOsc1 = osc1;
       this.engineOsc2 = osc2;
+      this.engineOsc2Gain = osc2Gain;
       this.engineSubOsc = subOsc;
+      this.engineSubGain = subGain;
+      this.engineLfo = engLfo;
+      this.engineLfoFreqGain = engLfoFreqGain;
+      this.engineLfoAmpGain = engLfoAmpGain;
       this.engineShaper = engShaper;
       this.engineFilter = engFilter;
       this.engineGain = engGain;
@@ -312,7 +336,7 @@ export class GameAudio {
 
       // 6) Car Radio / Music Bus
       const radGain = ctx.createGain();
-      radGain.gain.value = 0.34 * this.musicVolume;
+      radGain.gain.value = 0.15 * this.musicVolume;
       radGain.connect(comp);
       this.radioGain = radGain;
 
@@ -344,7 +368,7 @@ export class GameAudio {
     const clamped = Math.max(0, Math.min(100, Math.round(pct)));
     this.musicVolume = clamped / 100;
     if (this.radioGain && this.ctx) {
-      this.radioGain.gain.setTargetAtTime(0.34 * this.musicVolume, this.ctx.currentTime, 0.03);
+      this.radioGain.gain.setTargetAtTime(0.15 * this.musicVolume, this.ctx.currentTime, 0.03);
     }
   }
 
@@ -371,7 +395,7 @@ export class GameAudio {
       if (this.radioGain && this.ctx) {
         const now = this.ctx.currentTime;
         this.radioGain.gain.cancelScheduledValues(now);
-        this.radioGain.gain.setTargetAtTime(0.34 * this.musicVolume, now, 0.02);
+        this.radioGain.gain.setTargetAtTime(0.15 * this.musicVolume, now, 0.02);
       }
       this.radioStep = 0;
       this.startRadioLoop();
@@ -538,6 +562,9 @@ export class GameAudio {
         gearStepHz: number;
         gears: number;
         harmRatio: number;
+        osc2Mix: number;
+        subMix: number;
+        filterType?: BiquadFilterType;
         filterMin: number;
         filterSpan: number;
         filterQ: number;
@@ -550,190 +577,234 @@ export class GameAudio {
         exGainSpan: number;
         osc1Type?: OscillatorType;
         osc2Type?: OscillatorType;
-        lopeAmp?: number;
-        lopeRate?: number;
-        chugRateBase?: number;
-        chugRateSpan?: number;
-        turboWhine?: boolean;
+        lfoType?: OscillatorType;
+        lfoHzBase?: number;
+        lfoHzSpan?: number;
+        lfoFreqDepth?: number;
+        lfoAmpDepth?: number;
+        turbineBaseHz?: number;
+        turbineSpanHz?: number;
+        turbineGain?: number;
+        turboBlowOff?: boolean;
         isCycle?: boolean;
       }
 
       const PROFILES: Record<string, VehicleSoundProfile> = {
+        // High-pitched 6.5L Italian V12 F1 scream (very clean high fifth harmonics!)
         ferrari: {
-          baseHz: 118, revSpanHz: 295, gearStepHz: 32, gears: 7, harmRatio: 1.502,
-          filterMin: 780, filterSpan: 2800, filterQ: 3.4, drive: 2.8, gainBase: 0.34, gainSpan: 0.18,
-          exFreqMin: 540, exFreqSpan: 1500, exGainBase: 0.16, exGainSpan: 0.18,
+          baseHz: 195, revSpanHz: 460, gearStepHz: 52, gears: 7, harmRatio: 1.5, osc2Mix: 0.72, subMix: 0.22,
+          filterType: 'bandpass', filterMin: 950, filterSpan: 3100, filterQ: 1.8, drive: 1.6,
+          gainBase: 0.38, gainSpan: 0.2, exFreqMin: 750, exFreqSpan: 1800, exGainBase: 0.14, exGainSpan: 0.16,
         },
+        // Aggressive raw 2000 Lamborghini Diablo V12 snarl
         diablo: {
-          baseHz: 96, revSpanHz: 235, gearStepHz: 26, gears: 6, harmRatio: 1.494,
-          filterMin: 640, filterSpan: 2300, filterQ: 4.1, drive: 3.4, gainBase: 0.36, gainSpan: 0.18,
-          exFreqMin: 440, exFreqSpan: 1250, exGainBase: 0.18, exGainSpan: 0.18,
-          lopeAmp: 3.4, lopeRate: 28,
+          baseHz: 145, revSpanHz: 330, gearStepHz: 38, gears: 6, harmRatio: 1.493, osc2Mix: 0.8, subMix: 0.4,
+          filterType: 'lowpass', filterMin: 820, filterSpan: 2500, filterQ: 4.8, drive: 3.6,
+          lfoHzBase: 26, lfoHzSpan: 45, lfoFreqDepth: 5,
+          gainBase: 0.36, gainSpan: 0.18, exFreqMin: 520, exFreqSpan: 1350, exGainBase: 0.17, exGainSpan: 0.18,
         },
+        // Twin-turbo hypercar V10 + piercing turbo whistle
         infernus: {
-          baseHz: 108, revSpanHz: 255, gearStepHz: 28, gears: 7, harmRatio: 1.667,
-          filterMin: 720, filterSpan: 2500, filterQ: 3.1, drive: 2.4, gainBase: 0.33, gainSpan: 0.17,
-          exFreqMin: 560, exFreqSpan: 1450, exGainBase: 0.15, exGainSpan: 0.18,
-          turboWhine: true,
+          baseHz: 165, revSpanHz: 360, gearStepHz: 40, gears: 7, harmRatio: 1.667, osc2Mix: 0.65, subMix: 0.35,
+          filterType: 'lowpass', filterMin: 880, filterSpan: 2600, filterQ: 3.2, drive: 2.2,
+          turbineBaseHz: 1800, turbineSpanHz: 2600, turbineGain: 0.085, turboBlowOff: true,
+          gainBase: 0.34, gainSpan: 0.18, exFreqMin: 620, exFreqSpan: 1500, exGainBase: 0.15, exGainSpan: 0.17,
         },
+        // 2020 Aston Martin Vantage GTE Le Mans GT3 flat-plane V8 metallic bark
         aston: {
-          baseHz: 78, revSpanHz: 175, gearStepHz: 20, gears: 6, harmRatio: 1.252,
-          filterMin: 540, filterSpan: 1850, filterQ: 3.5, drive: 3.0, gainBase: 0.34, gainSpan: 0.17,
-          exFreqMin: 380, exFreqSpan: 1050, exGainBase: 0.17, exGainSpan: 0.17,
-          turboWhine: true,
+          baseHz: 118, revSpanHz: 235, gearStepHz: 28, gears: 6, harmRatio: 1.252, osc2Mix: 0.78, subMix: 0.5,
+          filterType: 'bandpass', filterMin: 620, filterSpan: 1850, filterQ: 2.4, drive: 3.2,
+          lfoHzBase: 24, lfoHzSpan: 36, lfoAmpDepth: 0.06, turbineBaseHz: 1350, turbineSpanHz: 1900, turbineGain: 0.055, turboBlowOff: true,
+          gainBase: 0.38, gainSpan: 0.19, exFreqMin: 420, exFreqSpan: 1050, exGainBase: 0.16, exGainSpan: 0.16,
         },
+        // 2017 AMG C63 4.0/6.2L deep German V8 wet exhaust burble
         c63: {
-          baseHz: 62, revSpanHz: 138, gearStepHz: 17, gears: 6, harmRatio: 1.505,
-          filterMin: 460, filterSpan: 1550, filterQ: 3.8, drive: 3.6, gainBase: 0.36, gainSpan: 0.17,
-          exFreqMin: 280, exFreqSpan: 820, exGainBase: 0.2, exGainSpan: 0.17,
-          lopeAmp: 4.8, lopeRate: 29,
+          baseHz: 78, revSpanHz: 155, gearStepHz: 20, gears: 6, harmRatio: 1.506, osc2Mix: 0.68, subMix: 0.85,
+          filterType: 'lowpass', filterMin: 540, filterSpan: 1450, filterQ: 4.0, drive: 3.8,
+          lfoType: 'sawtooth', lfoHzBase: 19, lfoHzSpan: 28, lfoFreqDepth: 7, lfoAmpDepth: 0.09,
+          gainBase: 0.36, gainSpan: 0.18, exFreqMin: 260, exFreqSpan: 780, exGainBase: 0.22, exGainSpan: 0.17,
         },
+        // 2015 Dodge Hellcat V8 + unmistakable screaming supercharger whine!
         hellcat: {
-          baseHz: 56, revSpanHz: 118, gearStepHz: 15, gears: 7, harmRatio: 4.65,
-          filterMin: 480, filterSpan: 1950, filterQ: 4.0, drive: 3.5, gainBase: 0.36, gainSpan: 0.18,
-          exFreqMin: 320, exFreqSpan: 980, exGainBase: 0.2, exGainSpan: 0.18,
-          osc1Type: 'sawtooth', osc2Type: 'sine', lopeAmp: 4.5, lopeRate: 25, turboWhine: true,
+          baseHz: 72, revSpanHz: 135, gearStepHz: 18, gears: 7, harmRatio: 2.01, osc2Mix: 0.55, subMix: 0.8,
+          filterType: 'lowpass', filterMin: 520, filterSpan: 1550, filterQ: 3.4, drive: 3.4,
+          lfoHzBase: 16, lfoHzSpan: 24, lfoFreqDepth: 6,
+          turbineBaseHz: 1450, turbineSpanHz: 2950, turbineGain: 0.135, turboBlowOff: true,
+          gainBase: 0.36, gainSpan: 0.18, exFreqMin: 310, exFreqSpan: 920, exGainBase: 0.18, exGainSpan: 0.16,
         },
+        // 1971 Plymouth Hemi 'Cuda: heavy cammy 12 Hz big-block chop!
         cuda: {
-          baseHz: 52, revSpanHz: 105, gearStepHz: 14, gears: 4, harmRatio: 1.502,
-          filterMin: 390, filterSpan: 1250, filterQ: 4.3, drive: 4.2, gainBase: 0.38, gainSpan: 0.18,
-          exFreqMin: 220, exFreqSpan: 640, exGainBase: 0.22, exGainSpan: 0.17,
-          lopeAmp: 7.5, lopeRate: 17,
+          baseHz: 62, revSpanHz: 112, gearStepHz: 16, gears: 4, harmRatio: 1.5, osc2Mix: 0.72, subMix: 0.92,
+          filterType: 'lowpass', filterMin: 440, filterSpan: 1150, filterQ: 4.6, drive: 4.5,
+          lfoType: 'square', lfoHzBase: 11, lfoHzSpan: 24, lfoFreqDepth: 9, lfoAmpDepth: 0.15,
+          gainBase: 0.38, gainSpan: 0.18, exFreqMin: 220, exFreqSpan: 580, exGainBase: 0.23, exGainSpan: 0.17,
         },
+        // Classic twin-carb muscle V8
         muscle: {
-          baseHz: 58, revSpanHz: 112, gearStepHz: 13, gears: 4, harmRatio: 2.01,
-          filterMin: 420, filterSpan: 1350, filterQ: 3.6, drive: 3.8, gainBase: 0.36, gainSpan: 0.17,
-          exFreqMin: 240, exFreqSpan: 680, exGainBase: 0.2, exGainSpan: 0.16,
-          lopeAmp: 5.5, lopeRate: 22,
+          baseHz: 68, revSpanHz: 122, gearStepHz: 15, gears: 4, harmRatio: 2.015, osc2Mix: 0.62, subMix: 0.85,
+          filterType: 'lowpass', filterMin: 480, filterSpan: 1280, filterQ: 3.5, drive: 3.9,
+          lfoHzBase: 14, lfoHzSpan: 22, lfoFreqDepth: 6.5, lfoAmpDepth: 0.1,
+          gainBase: 0.36, gainSpan: 0.17, exFreqMin: 250, exFreqSpan: 640, exGainBase: 0.2, exGainSpan: 0.16,
         },
+        // Modern Coyote 5.0L V8 pony rasp
         dominator: {
-          baseHz: 68, revSpanHz: 148, gearStepHz: 16, gears: 6, harmRatio: 1.508,
-          filterMin: 500, filterSpan: 1680, filterQ: 3.2, drive: 3.1, gainBase: 0.35, gainSpan: 0.17,
-          exFreqMin: 310, exFreqSpan: 860, exGainBase: 0.18, exGainSpan: 0.16,
-          lopeAmp: 3.6, lopeRate: 27,
+          baseHz: 88, revSpanHz: 185, gearStepHz: 22, gears: 6, harmRatio: 1.508, osc2Mix: 0.68, subMix: 0.62,
+          filterType: 'bandpass', filterMin: 560, filterSpan: 1680, filterQ: 2.2, drive: 3.0,
+          lfoHzBase: 22, lfoHzSpan: 30, lfoFreqDepth: 4,
+          gainBase: 0.37, gainSpan: 0.18, exFreqMin: 340, exFreqSpan: 860, exGainBase: 0.17, exGainSpan: 0.16,
         },
+        // 70s Sabre GT glasspack rumble
         sabre: {
-          baseHz: 54, revSpanHz: 108, gearStepHz: 13, gears: 4, harmRatio: 1.335,
-          filterMin: 380, filterSpan: 1200, filterQ: 3.5, drive: 3.7, gainBase: 0.35, gainSpan: 0.16,
-          exFreqMin: 230, exFreqSpan: 620, exGainBase: 0.2, exGainSpan: 0.16,
-          lopeAmp: 5.2, lopeRate: 20,
+          baseHz: 66, revSpanHz: 118, gearStepHz: 14, gears: 4, harmRatio: 1.335, osc2Mix: 0.74, subMix: 0.82,
+          filterType: 'lowpass', filterMin: 420, filterSpan: 1120, filterQ: 3.8, drive: 3.7,
+          lfoHzBase: 13, lfoHzSpan: 22, lfoAmpDepth: 0.11,
+          gainBase: 0.36, gainSpan: 0.17, exFreqMin: 230, exFreqSpan: 590, exGainBase: 0.21, exGainSpan: 0.16,
         },
+        // Smooth lowrider hydraulic cruiser V8
         voodoo: {
-          baseHz: 46, revSpanHz: 85, gearStepHz: 11, gears: 4, harmRatio: 2.02,
-          filterMin: 340, filterSpan: 950, filterQ: 2.8, drive: 2.4, gainBase: 0.34, gainSpan: 0.15,
-          exFreqMin: 200, exFreqSpan: 520, exGainBase: 0.18, exGainSpan: 0.14,
-          osc1Type: 'triangle', osc2Type: 'sawtooth', lopeAmp: 4.5, lopeRate: 15,
+          baseHz: 54, revSpanHz: 88, gearStepHz: 12, gears: 4, harmRatio: 2.0, osc2Mix: 0.38, subMix: 1.0,
+          osc1Type: 'triangle', osc2Type: 'sine', filterType: 'lowpass', filterMin: 320, filterSpan: 760, filterQ: 2.0, drive: 1.4,
+          lfoHzBase: 9.5, lfoHzSpan: 15, lfoAmpDepth: 0.08,
+          gainBase: 0.35, gainSpan: 0.15, exFreqMin: 180, exFreqSpan: 420, exGainBase: 0.16, exGainSpan: 0.12,
         },
+        // Twin-turbo V10 roadster
         banshee: {
-          baseHz: 86, revSpanHz: 195, gearStepHz: 21, gears: 6, harmRatio: 1.67,
-          filterMin: 580, filterSpan: 1950, filterQ: 3.2, drive: 2.7, gainBase: 0.34, gainSpan: 0.16,
-          exFreqMin: 420, exFreqSpan: 1120, exGainBase: 0.16, exGainSpan: 0.16,
-          turboWhine: true,
+          baseHz: 132, revSpanHz: 265, gearStepHz: 29, gears: 6, harmRatio: 1.667, osc2Mix: 0.65, subMix: 0.42,
+          filterType: 'bandpass', filterMin: 700, filterSpan: 2100, filterQ: 2.5, drive: 2.5,
+          turbineBaseHz: 1600, turbineSpanHz: 2200, turbineGain: 0.065, turboBlowOff: true,
+          gainBase: 0.36, gainSpan: 0.17, exFreqMin: 460, exFreqSpan: 1150, exGainBase: 0.15, exGainSpan: 0.15,
         },
+        // Air-cooled Flat-6 Boxer howling buzz
         comet: {
-          baseHz: 92, revSpanHz: 202, gearStepHz: 22, gears: 6, harmRatio: 1.334,
-          filterMin: 620, filterSpan: 2100, filterQ: 4.6, drive: 2.9, gainBase: 0.34, gainSpan: 0.16,
-          exFreqMin: 440, exFreqSpan: 1180, exGainBase: 0.15, exGainSpan: 0.15,
+          baseHz: 138, revSpanHz: 280, gearStepHz: 30, gears: 6, harmRatio: 1.334, osc2Mix: 0.85, subMix: 0.35,
+          filterType: 'bandpass', filterMin: 680, filterSpan: 2250, filterQ: 5.2, drive: 2.6,
+          gainBase: 0.36, gainSpan: 0.18, exFreqMin: 480, exFreqSpan: 1200, exGainBase: 0.14, exGainSpan: 0.15,
         },
+        // AWD Turbo Rally Boxer-4 + loud turbo blow-off flutter
         kuruma: {
-          baseHz: 74, revSpanHz: 165, gearStepHz: 18, gears: 5, harmRatio: 2.005,
-          filterMin: 520, filterSpan: 1750, filterQ: 3.7, drive: 3.0, gainBase: 0.33, gainSpan: 0.16,
-          exFreqMin: 360, exFreqSpan: 980, exGainBase: 0.16, exGainSpan: 0.16,
-          turboWhine: true,
+          baseHz: 102, revSpanHz: 215, gearStepHz: 24, gears: 5, harmRatio: 2.005, osc2Mix: 0.7, subMix: 0.52,
+          filterType: 'lowpass', filterMin: 580, filterSpan: 1750, filterQ: 3.9, drive: 3.1,
+          lfoHzBase: 17, lfoHzSpan: 26, lfoFreqDepth: 5,
+          turbineBaseHz: 1500, turbineSpanHz: 2400, turbineGain: 0.08, turboBlowOff: true,
+          gainBase: 0.34, gainSpan: 0.16, exFreqMin: 380, exFreqSpan: 980, exGainBase: 0.16, exGainSpan: 0.15,
         },
+        // Mild everyday V6 city taxi hum (soft triangle)
         taxi: {
-          baseHz: 68, revSpanHz: 112, gearStepHz: 12, gears: 5, harmRatio: 1.503,
-          filterMin: 410, filterSpan: 1150, filterQ: 2.1, drive: 1.5, gainBase: 0.28, gainSpan: 0.14,
-          exFreqMin: 260, exFreqSpan: 640, exGainBase: 0.12, exGainSpan: 0.13,
-          osc1Type: 'triangle', osc2Type: 'sawtooth',
+          baseHz: 82, revSpanHz: 125, gearStepHz: 15, gears: 5, harmRatio: 1.502, osc2Mix: 0.4, subMix: 0.5,
+          osc1Type: 'triangle', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 380, filterSpan: 950, filterQ: 1.5, drive: 1.1,
+          gainBase: 0.28, gainSpan: 0.14, exFreqMin: 240, exFreqSpan: 580, exGainBase: 0.11, exGainSpan: 0.11,
         },
+        // LSPD Police Interceptor V8
         cruiser: {
-          baseHz: 64, revSpanHz: 140, gearStepHz: 15, gears: 5, harmRatio: 1.506,
-          filterMin: 460, filterSpan: 1450, filterQ: 2.9, drive: 2.5, gainBase: 0.33, gainSpan: 0.16,
-          exFreqMin: 290, exFreqSpan: 780, exGainBase: 0.16, exGainSpan: 0.15,
-          lopeAmp: 2.5, lopeRate: 30,
+          baseHz: 84, revSpanHz: 165, gearStepHz: 19, gears: 5, harmRatio: 1.506, osc2Mix: 0.62, subMix: 0.72,
+          filterType: 'lowpass', filterMin: 510, filterSpan: 1450, filterQ: 2.8, drive: 2.6,
+          lfoHzBase: 20, lfoHzSpan: 25, lfoFreqDepth: 3.5,
+          gainBase: 0.34, gainSpan: 0.16, exFreqMin: 290, exFreqSpan: 760, exGainBase: 0.15, exGainSpan: 0.14,
         },
+        // 4x4 Pickup Rancher
         rancher: {
-          baseHz: 55, revSpanHz: 95, gearStepHz: 11, gears: 5, harmRatio: 1.498,
-          filterMin: 360, filterSpan: 980, filterQ: 3.1, drive: 3.0, gainBase: 0.34, gainSpan: 0.15,
-          exFreqMin: 220, exFreqSpan: 580, exGainBase: 0.18, exGainSpan: 0.14,
-          lopeAmp: 3.4, lopeRate: 21,
+          baseHz: 65, revSpanHz: 105, gearStepHz: 13, gears: 5, harmRatio: 1.498, osc2Mix: 0.58, subMix: 0.85,
+          filterType: 'lowpass', filterMin: 380, filterSpan: 920, filterQ: 3.2, drive: 3.1,
+          lfoHzBase: 14, lfoHzSpan: 18, lfoAmpDepth: 0.09,
+          gainBase: 0.35, gainSpan: 0.15, exFreqMin: 210, exFreqSpan: 540, exGainBase: 0.18, exGainSpan: 0.14,
         },
+        // Swaraj 855 Indian Diesel Tractor: unmistakable heavy 7..19 Hz duk-duk-duk thump!
         tractor: {
-          baseHz: 58, revSpanHz: 75, gearStepHz: 0, gears: 1, harmRatio: 1.5,
-          filterMin: 480, filterSpan: 920, filterQ: 3.6, drive: 4.4, gainBase: 0.42, gainSpan: 0.18,
-          exFreqMin: 280, exFreqSpan: 480, exGainBase: 0.26, exGainSpan: 0.16,
-          osc1Type: 'sawtooth', osc2Type: 'square', chugRateBase: 7.5, chugRateSpan: 17,
+          baseHz: 78, revSpanHz: 95, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.85, subMix: 0.9,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'bandpass', filterMin: 420, filterSpan: 680, filterQ: 2.6, drive: 4.2,
+          lfoType: 'square', lfoHzBase: 6.5, lfoHzSpan: 14, lfoFreqDepth: 16, lfoAmpDepth: 0.28,
+          gainBase: 0.44, gainSpan: 0.18, exFreqMin: 280, exFreqSpan: 440, exGainBase: 0.25, exGainSpan: 0.15,
         },
+        // Kamaz-Master Dakar Rally 16L Twin-Turbo Diesel Truck
         kamaz: {
-          baseHz: 50, revSpanHz: 95, gearStepHz: 10, gears: 6, harmRatio: 3.2,
-          filterMin: 400, filterSpan: 1350, filterQ: 3.8, drive: 4.0, gainBase: 0.38, gainSpan: 0.17,
-          exFreqMin: 260, exFreqSpan: 760, exGainBase: 0.24, exGainSpan: 0.17,
-          osc1Type: 'sawtooth', osc2Type: 'square', turboWhine: true,
+          baseHz: 64, revSpanHz: 112, gearStepHz: 13, gears: 6, harmRatio: 1.25, osc2Mix: 0.8, subMix: 0.95,
+          osc1Type: 'sawtooth', osc2Type: 'square', filterType: 'lowpass', filterMin: 460, filterSpan: 1320, filterQ: 3.9, drive: 4.1,
+          lfoType: 'sawtooth', lfoHzBase: 12, lfoHzSpan: 22, lfoAmpDepth: 0.13,
+          turbineBaseHz: 980, turbineSpanHz: 1850, turbineGain: 0.11, turboBlowOff: true,
+          gainBase: 0.39, gainSpan: 0.17, exFreqMin: 260, exFreqSpan: 720, exGainBase: 0.24, exGainSpan: 0.17,
         },
+        // Heavy Semi Hauler Truck
         truck: {
-          baseHz: 48, revSpanHz: 78, gearStepHz: 8, gears: 6, harmRatio: 1.26,
-          filterMin: 340, filterSpan: 880, filterQ: 3.2, drive: 3.6, gainBase: 0.37, gainSpan: 0.16,
-          exFreqMin: 210, exFreqSpan: 540, exGainBase: 0.22, exGainSpan: 0.15,
-          osc1Type: 'square', osc2Type: 'sawtooth', lopeAmp: 2.8, lopeRate: 18,
+          baseHz: 56, revSpanHz: 86, gearStepHz: 10, gears: 6, harmRatio: 1.26, osc2Mix: 0.72, subMix: 0.95,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 350, filterSpan: 850, filterQ: 3.3, drive: 3.6,
+          lfoType: 'square', lfoHzBase: 10, lfoHzSpan: 16, lfoAmpDepth: 0.15,
+          gainBase: 0.38, gainSpan: 0.16, exFreqMin: 200, exFreqSpan: 520, exGainBase: 0.22, exGainSpan: 0.15,
         },
+        // Brisbane Electric-Articulated Transit Bus: pure electric inverter hum + high IGBT whine!
         bus: {
-          baseHz: 140, revSpanHz: 320, gearStepHz: 0, gears: 1, harmRatio: 2.0,
-          filterMin: 720, filterSpan: 1850, filterQ: 2.0, drive: 1.2, gainBase: 0.3, gainSpan: 0.15,
-          exFreqMin: 560, exFreqSpan: 960, exGainBase: 0.14, exGainSpan: 0.13,
-          osc1Type: 'triangle', osc2Type: 'sine',
+          baseHz: 180, revSpanHz: 340, gearStepHz: 0, gears: 1, harmRatio: 2.0, osc2Mix: 0.5, subMix: 0.25,
+          osc1Type: 'sine', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 820, filterSpan: 1800, filterQ: 1.4, drive: 1.0,
+          turbineBaseHz: 1750, turbineSpanHz: 1550, turbineGain: 0.085,
+          gainBase: 0.3, gainSpan: 0.14, exFreqMin: 580, exFreqSpan: 920, exGainBase: 0.15, exGainSpan: 0.12,
         },
+        // 15,000 RPM Inline-4 Superbike Scream!
         nrg500: {
-          baseHz: 130, revSpanHz: 295, gearStepHz: 30, gears: 6, harmRatio: 2.005,
-          filterMin: 820, filterSpan: 2900, filterQ: 3.8, drive: 2.6, gainBase: 0.34, gainSpan: 0.17,
-          exFreqMin: 680, exFreqSpan: 1550, exGainBase: 0.16, exGainSpan: 0.17,
+          baseHz: 240, revSpanHz: 540, gearStepHz: 62, gears: 6, harmRatio: 2.005, osc2Mix: 0.76, subMix: 0.18,
+          filterType: 'bandpass', filterMin: 1100, filterSpan: 3400, filterQ: 2.2, drive: 2.5,
+          gainBase: 0.36, gainSpan: 0.18, exFreqMin: 740, exFreqSpan: 1700, exGainBase: 0.14, exGainSpan: 0.16,
         },
+        // 2-Stroke Dirt Bike Braap!
         sanchez: {
-          baseHz: 98, revSpanHz: 190, gearStepHz: 20, gears: 5, harmRatio: 1.25,
-          filterMin: 620, filterSpan: 1850, filterQ: 4.5, drive: 4.0, gainBase: 0.35, gainSpan: 0.16,
-          exFreqMin: 520, exFreqSpan: 1120, exGainBase: 0.18, exGainSpan: 0.16,
-          osc1Type: 'square', osc2Type: 'sawtooth',
+          baseHz: 128, revSpanHz: 235, gearStepHz: 26, gears: 5, harmRatio: 1.25, osc2Mix: 0.85, subMix: 0.22,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'bandpass', filterMin: 700, filterSpan: 1850, filterQ: 4.8, drive: 4.1,
+          lfoType: 'square', lfoHzBase: 18, lfoHzSpan: 32, lfoAmpDepth: 0.16,
+          gainBase: 0.36, gainSpan: 0.17, exFreqMin: 540, exFreqSpan: 1150, exGainBase: 0.18, exGainSpan: 0.16,
         },
+        // Bicycle: crisp freewheel cassette ratchet + rushing wind (no motor!)
         cycle: {
-          baseHz: 520, revSpanHz: 420, gearStepHz: 0, gears: 1, harmRatio: 1.8,
-          filterMin: 1200, filterSpan: 1600, filterQ: 2.4, drive: 1.1, gainBase: 0.08, gainSpan: 0.11,
-          exFreqMin: 850, exFreqSpan: 1400, exGainBase: 0.09, exGainSpan: 0.15,
-          osc1Type: 'triangle', osc2Type: 'sine', isCycle: true,
+          baseHz: 680, revSpanHz: 520, gearStepHz: 0, gears: 1, harmRatio: 1.75, osc2Mix: 0.4, subMix: 0.0,
+          osc1Type: 'triangle', osc2Type: 'sine', filterType: 'bandpass', filterMin: 1400, filterSpan: 1800, filterQ: 3.2, drive: 1.0,
+          gainBase: 0.07, gainSpan: 0.11, exFreqMin: 950, exFreqSpan: 1500, exGainBase: 0.09, exGainSpan: 0.16,
+          isCycle: true,
         },
+        // Harbor Cruiser Marine Diesel + Water Wake
         ship: {
-          baseHz: 46, revSpanHz: 56, gearStepHz: 0, gears: 1, harmRatio: 1.5,
-          filterMin: 310, filterSpan: 620, filterQ: 2.6, drive: 2.2, gainBase: 0.35, gainSpan: 0.15,
-          exFreqMin: 380, exFreqSpan: 860, exGainBase: 0.2, exGainSpan: 0.2,
-          osc1Type: 'triangle', osc2Type: 'sawtooth',
+          baseHz: 54, revSpanHz: 64, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.5, subMix: 0.95,
+          osc1Type: 'triangle', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 320, filterSpan: 620, filterQ: 2.2, drive: 2.0,
+          lfoHzBase: 8, lfoHzSpan: 12, lfoAmpDepth: 0.12,
+          gainBase: 0.36, gainSpan: 0.15, exFreqMin: 420, exFreqSpan: 920, exGainBase: 0.22, exGainSpan: 0.22,
         },
+        // Pacific Prop Jet Aeroplane: roaring jet turbine + airframe thrust
         aeroplane: {
-          baseHz: 105, revSpanHz: 220, gearStepHz: 0, gears: 1, harmRatio: 2.8,
-          filterMin: 740, filterSpan: 2400, filterQ: 2.6, drive: 2.0, gainBase: 0.32, gainSpan: 0.17,
-          exFreqMin: 880, exFreqSpan: 1950, exGainBase: 0.26, exGainSpan: 0.24,
-          turboWhine: true,
+          baseHz: 115, revSpanHz: 245, gearStepHz: 0, gears: 1, harmRatio: 2.5, osc2Mix: 0.65, subMix: 0.6,
+          filterType: 'lowpass', filterMin: 780, filterSpan: 2400, filterQ: 2.0, drive: 1.8,
+          turbineBaseHz: 1100, turbineSpanHz: 1850, turbineGain: 0.12,
+          gainBase: 0.32, gainSpan: 0.17, exFreqMin: 900, exFreqSpan: 2100, exGainBase: 0.28, exGainSpan: 0.24,
         },
+        // Freight Express Locomotive: heavy prime mover + clack-clack track pulse!
         train: {
-          baseHz: 54, revSpanHz: 62, gearStepHz: 0, gears: 1, harmRatio: 1.5,
-          filterMin: 360, filterSpan: 720, filterQ: 3.0, drive: 3.2, gainBase: 0.36, gainSpan: 0.15,
-          exFreqMin: 320, exFreqSpan: 680, exGainBase: 0.18, exGainSpan: 0.18,
-          chugRateBase: 3.2, chugRateSpan: 11,
+          baseHz: 62, revSpanHz: 68, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.65, subMix: 0.95,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 380, filterSpan: 720, filterQ: 2.8, drive: 3.1,
+          lfoType: 'square', lfoHzBase: 3.5, lfoHzSpan: 11, lfoAmpDepth: 0.22,
+          gainBase: 0.38, gainSpan: 0.15, exFreqMin: 320, exFreqSpan: 680, exGainBase: 0.2, exGainSpan: 0.18,
         },
+        // Sky Metro Monorail: clean VVVF electric chord sweep!
         metro: {
-          baseHz: 160, revSpanHz: 380, gearStepHz: 0, gears: 1, harmRatio: 1.5,
-          filterMin: 820, filterSpan: 2200, filterQ: 2.2, drive: 1.1, gainBase: 0.3, gainSpan: 0.15,
-          exFreqMin: 680, exFreqSpan: 1350, exGainBase: 0.12, exGainSpan: 0.14,
-          osc1Type: 'triangle', osc2Type: 'sine',
+          baseHz: 220, revSpanHz: 520, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.72, subMix: 0.2,
+          osc1Type: 'sine', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 950, filterSpan: 2600, filterQ: 1.6, drive: 1.0,
+          turbineBaseHz: 480, turbineSpanHz: 1150, turbineGain: 0.095,
+          gainBase: 0.32, gainSpan: 0.16, exFreqMin: 680, exFreqSpan: 1350, exGainBase: 0.12, exGainSpan: 0.13,
         },
       };
 
       const prof = PROFILES[kind] ?? PROFILES.kuruma;
 
-      // Switch oscillator waveforms & overdrive character when entering a different vehicle
+      // Reconfigure oscillator waveforms, filter topology, harmonic mix & overdrive per vehicle
       if (this.lastVehicleSoundKind !== kind) {
         this.lastVehicleSoundKind = kind;
         this.engineOsc1.type = prof.osc1Type ?? 'sawtooth';
         this.engineOsc2.type = prof.osc2Type ?? 'sawtooth';
+        this.engineFilter.type = prof.filterType ?? 'lowpass';
         this.engineFilter.Q.setTargetAtTime(prof.filterQ, now, 0.04);
+        if (this.engineOsc2Gain) {
+          this.engineOsc2Gain.gain.setTargetAtTime(prof.osc2Mix, now, 0.04);
+        }
+        if (this.engineSubGain) {
+          this.engineSubGain.gain.setTargetAtTime(prof.subMix, now, 0.04);
+        }
+        if (this.engineLfo) {
+          this.engineLfo.type = prof.lfoType ?? 'triangle';
+        }
         if (this.engineShaper) {
           const curve = new Float32Array(256);
           for (let i = 0; i < 256; i++) {
@@ -748,15 +819,15 @@ export class GameAudio {
       const gear = gears > 1 ? Math.min(gears, Math.max(1, Math.floor(s * (gears - 0.5)) + 1)) : 1;
       if (gears > 1 && gear > this.prevGear && s > 0.2) {
         this.gearShiftTimer = 0.13;
-        if (s > 0.52 && !this.muted && this.vehicleVolume > 0.01) {
+        if (s > 0.5 && !this.muted && this.vehicleVolume > 0.01) {
           this.spawnNoiseBurst(
             now,
-            prof.turboWhine ? 0.09 : 0.065,
-            0.22,
-            prof.turboWhine ? 'bandpass' : 'lowpass',
-            prof.turboWhine ? 2400 : 420,
-            prof.turboWhine ? 1100 : 120,
-            prof.turboWhine ? 2.6 : 1.4,
+            prof.turboBlowOff ? 0.11 : 0.065,
+            prof.turboBlowOff ? 0.28 : 0.22,
+            prof.turboBlowOff ? 'bandpass' : 'lowpass',
+            prof.turboBlowOff ? 2800 : 480,
+            prof.turboBlowOff ? 950 : 140,
+            prof.turboBlowOff ? 3.2 : 1.4,
             true,
             this.vehicleBus ?? undefined
           );
@@ -770,35 +841,27 @@ export class GameAudio {
         gears > 1 ? Math.max(0, Math.min(1.15, (s - (gear - 1) * gearSpan) / gearSpan)) : s;
       const shiftDip = this.gearShiftTimer > 0 ? 0.84 : 1.0;
 
-      const lope =
-        prof.lopeAmp && prof.lopeRate
-          ? Math.sin(now * prof.lopeRate) * (1 - Math.min(1, s * 1.9)) * prof.lopeAmp
-          : 0;
-
-      let chugPulse = 1;
-      let chugFreqJitter = 0;
-      if (prof.chugRateBase && prof.chugRateSpan) {
-        const chugRate = prof.chugRateBase + s * prof.chugRateSpan;
-        chugPulse = 0.68 + 0.32 * Math.sin(now * chugRate * Math.PI * 2);
-        chugFreqJitter = Math.sin(now * chugRate * Math.PI) * 3.6;
-      } else if (prof.isCycle) {
-        chugPulse = s > 0.04 && Math.sin(now * (14 + s * 38)) > 0.72 ? 1 : 0.15;
+      // Sample-accurate Web Audio LFO cylinder chop/knock/burble
+      if (this.engineLfo && this.engineLfoFreqGain && this.engineLfoAmpGain) {
+        const lfoHz = (prof.lfoHzBase ?? 16) + s * (prof.lfoHzSpan ?? 20);
+        this.engineLfo.frequency.setTargetAtTime(lfoHz, now, 0.04);
+        this.engineLfoFreqGain.gain.setTargetAtTime(prof.lfoFreqDepth ?? 0, now, 0.04);
+        this.engineLfoAmpGain.gain.setTargetAtTime(prof.lfoAmpDepth ?? 0, now, 0.04);
       }
 
+      const pulseFactor = prof.isCycle
+        ? s > 0.04 && Math.sin(now * (14 + s * 38)) > 0.72
+          ? 1
+          : 0.15
+        : 1;
+
       const baseFreq =
-        (prof.baseHz + inGearPct * prof.revSpanHz + (gear - 1) * prof.gearStepHz) * shiftDip +
-        lope +
-        chugFreqJitter;
-      const turboSpool = prof.turboWhine ? s * 0.12 : 0;
+        (prof.baseHz + inGearPct * prof.revSpanHz + (gear - 1) * prof.gearStepHz) * shiftDip;
 
       this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
-      this.engineOsc2.frequency.setTargetAtTime(
-        baseFreq * (prof.harmRatio + turboSpool),
-        now,
-        0.04
-      );
+      this.engineOsc2.frequency.setTargetAtTime(baseFreq * prof.harmRatio, now, 0.04);
       this.engineSubOsc.frequency.setTargetAtTime(
-        prof.isCycle ? 55 : baseFreq * 0.5,
+        prof.isCycle ? 55 : Math.max(28, baseFreq * 0.5),
         now,
         0.045
       );
@@ -808,10 +871,28 @@ export class GameAudio {
         0.045
       );
       this.engineGain.gain.setTargetAtTime(
-        (prof.gainBase + s * prof.gainSpan) * chugPulse,
+        (prof.gainBase + s * prof.gainSpan) * pulseFactor,
         now,
         0.03
       );
+
+      // Shared turbine/supercharger/electric-inverter oscillator for non-helicopter vehicles
+      if (this.rotorTurbineOsc && this.rotorTurbineGain) {
+        if (prof.turbineBaseHz && prof.turbineGain) {
+          this.rotorTurbineOsc.frequency.setTargetAtTime(
+            prof.turbineBaseHz + s * (prof.turbineSpanHz ?? 1200),
+            now,
+            0.05
+          );
+          this.rotorTurbineGain.gain.setTargetAtTime(
+            prof.turbineGain * (0.25 + 0.75 * s),
+            now,
+            0.05
+          );
+        } else {
+          this.rotorTurbineGain.gain.setTargetAtTime(0, now, 0.06);
+        }
+      }
 
       if (this.exhaustNoiseGain && this.exhaustNoiseFilter) {
         this.exhaustNoiseFilter.frequency.setTargetAtTime(
@@ -820,7 +901,7 @@ export class GameAudio {
           0.06
         );
         this.exhaustNoiseGain.gain.setTargetAtTime(
-          (prof.exGainBase + s * prof.exGainSpan) * (prof.isCycle ? 1 : chugPulse),
+          prof.exGainBase + s * prof.exGainSpan,
           now,
           0.05
         );
@@ -829,8 +910,13 @@ export class GameAudio {
       this.prevGear = 1;
       this.lastVehicleSoundKind = '';
       this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+      if (this.engineLfoFreqGain) this.engineLfoFreqGain.gain.setTargetAtTime(0, now, 0.06);
+      if (this.engineLfoAmpGain) this.engineLfoAmpGain.gain.setTargetAtTime(0, now, 0.06);
       if (this.exhaustNoiseGain) {
         this.exhaustNoiseGain.gain.setTargetAtTime(0, now, 0.08);
+      }
+      if (this.rotorTurbineGain && !isHelicopter) {
+        this.rotorTurbineGain.gain.setTargetAtTime(0, now, 0.08);
       }
     }
 
@@ -845,7 +931,6 @@ export class GameAudio {
         this.rotorTurbineGain.gain.setTargetAtTime(0.075 + s * 0.04, now, 0.08);
       } else {
         this.rotorNoiseGain.gain.setTargetAtTime(0, now, 0.09);
-        this.rotorTurbineGain.gain.setTargetAtTime(0, now, 0.09);
       }
     }
 
