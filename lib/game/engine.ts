@@ -534,11 +534,11 @@ export class SanPalmaEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35)
     );
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
@@ -554,7 +554,7 @@ export class SanPalmaEngine {
     this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     pmremGenerator.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 1400);
+    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 820);
 
     this.hemiLight = new THREE.HemisphereLight(0xfbd39b, 0x4b4238, 0.72);
     this.scene.add(this.hemiLight);
@@ -562,8 +562,8 @@ export class SanPalmaEngine {
     this.sunLight = new THREE.DirectionalLight(0xffcf91, 1.85);
     this.sunLight.position.set(-140, 95, 70);
     this.sunLight.castShadow = !this.isSoftwareGl;
-    this.sunLight.shadow.mapSize.width = 2048;
-    this.sunLight.shadow.mapSize.height = 2048;
+    this.sunLight.shadow.mapSize.width = 1024;
+    this.sunLight.shadow.mapSize.height = 1024;
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 360;
     const d = 115;
@@ -4242,7 +4242,7 @@ export class SanPalmaEngine {
         const scene = gltf.scene;
         scene.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
-            obj.castShadow = true;
+            obj.castShadow = false;
             obj.receiveShadow = true;
           }
         });
@@ -4287,7 +4287,7 @@ export class SanPalmaEngine {
         const scene = gltf.scene;
         scene.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
-            obj.castShadow = true;
+            obj.castShadow = false;
             obj.receiveShadow = true;
           }
         });
@@ -4339,7 +4339,7 @@ export class SanPalmaEngine {
           const scene = gltf.scene;
           scene.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
-              obj.castShadow = true;
+              obj.castShadow = false;
               obj.receiveShadow = true;
             }
           });
@@ -5020,6 +5020,9 @@ export class SanPalmaEngine {
       if (v === this.currentVehicle) continue;
 
       if (v.aiRole === 'civilian') {
+        if (Math.abs(v.x - ax) > 220 || Math.abs(v.z - az) > 220) {
+          continue;
+        }
         const civSpec = VEHICLE_SPECS[v.kind];
         const targetSpeed = THREE.MathUtils.clamp(civSpec.maxSpeed * 0.36, 6.5, 22.0);
         const desiredYaw =
@@ -5284,6 +5287,9 @@ export class SanPalmaEngine {
 
     for (let i = 0; i < this.peds.length; i++) {
       const p = this.peds[i];
+      if (!p.downed && (Math.abs(p.x - ax) > 160 || Math.abs(p.z - az) > 160)) {
+        continue;
+      }
 
       // Ragdoll knockdown physics when hit by fists, guns, or vehicles!
       if (p.downed) {
@@ -7173,7 +7179,7 @@ export class SanPalmaEngine {
       }
 
       this.radarEmitAccum += realDt;
-      if (this.radarEmitAccum >= 0.033) {
+      if (this.radarEmitAccum >= 0.065) {
         this.radarEmitAccum = 0;
         this.renderRadar();
       }
