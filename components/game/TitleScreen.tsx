@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { motion } from 'motion/react';
-import { BookOpen, MessageSquarePlus, Play } from 'lucide-react';
+import { BookOpen, MessageSquarePlus, Monitor, Play } from 'lucide-react';
 import { HudSnapshot } from '@/lib/game/types';
 import { PwaInstallControl } from './PwaInstallControl';
 import { ShareButton } from './ShareButton';
@@ -177,6 +177,20 @@ export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: 
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Mobile / Phone Desktop Recommendation Banner */}
+        <div className="md:hidden rounded-lg border border-amber-500/45 bg-stone-950/90 px-3.5 py-2.5 text-xs text-amber-100 shadow-lg backdrop-blur-sm">
+          <div className="flex items-start gap-2.5">
+            <Monitor className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-amber-300 uppercase tracking-wide">
+                Desktop Recommended:
+              </span>{' '}
+              For the best 3D graphics, full keyboard &amp; mouse controls, and smooth FPS, please switch to a{' '}
+              <strong className="text-white">Desktop or Laptop</strong>.
+            </div>
           </div>
         </div>
 
