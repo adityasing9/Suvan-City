@@ -28,6 +28,15 @@ interface StationPattern {
   swingMs?: number;
 }
 
+interface ActiveGunshotVoice {
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+  startedAt: number;
+  targetGain: number;
+  isContinuous: boolean;
+  stopScheduled: boolean;
+}
+
 export class GameAudio {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -75,7 +84,7 @@ export class GameAudio {
   private rawGunshotPromise: Promise<ArrayBuffer | null> | null = null;
   private gunshotBuffer: AudioBuffer | null = null;
   private gunshotDecodeStarted = false;
-  private activeGunshotVoices: Partial<Record<'player' | 'npc', { src: AudioBufferSourceNode; gain: GainNode }>> = {};
+  private activeGunshotVoices: Partial<Record<'player' | 'npc', ActiveGunshotVoice>> = {};
 
   private muted = false;
   private musicVolume = 0.75;
@@ -469,6 +478,39 @@ export class GameAudio {
     zeroNode(this.rainGain);
     this.prevGear = 1;
     this.gearShiftTimer = 0;
+    this.stopVoice('player', true);
+    this.stopVoice('npc', true);
+  }
+
+  private stopVoice(channel: 'player' | 'npc', immediate = false): void {
+    const voice = this.activeGunshotVoices[channel];
+    if (!voice || !this.ctx || voice.stopScheduled) return;
+    const now = this.ctx.currentTime;
+    if (!immediate && !voice.isContinuous) return;
+
+    voice.stopScheduled = true;
+    try {
+      if (immediate) {
+        voice.gain.gain.cancelScheduledValues(now);
+        voice.gain.gain.setValueAtTime(Math.max(voice.gain.gain.value, 0.001), now);
+        voice.gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+        voice.src.stop(now + 0.026);
+      } else {
+        const minEnd = voice.startedAt + 0.125;
+        const fadeStart = Math.max(now, minEnd - 0.03);
+        const stopTime = fadeStart + 0.032;
+        voice.gain.gain.cancelScheduledValues(fadeStart);
+        voice.gain.gain.setValueAtTime(Math.max(voice.targetGain, 0.001), fadeStart);
+        voice.gain.gain.exponentialRampToValueAtTime(0.0008, stopTime);
+        voice.src.stop(stopTime + 0.006);
+      }
+    } catch {
+      // Ignore already stopped source
+    }
+  }
+
+  public stopPlayerGunshot(immediate = false): void {
+    this.stopVoice('player', immediate);
   }
 
   public stopAllSounds(stopRadio = true): void {
@@ -1046,7 +1088,8 @@ export class GameAudio {
 
   public playGunshot(
     kind: 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'rpg' = 'pistol',
-    isPlayer = true
+    isPlayer = true,
+    held = false
   ): void {
     this.unlock();
     if (!this.ctx || !this.outBus || this.muted) return;
@@ -1060,13 +1103,18 @@ export class GameAudio {
 
     if (this.gunshotBuffer) {
       const channel: 'player' | 'npc' = isPlayer ? 'player' : 'npc';
+      const isAutoContinuous = isPlayer && held && (kind === 'smg' || kind === 'rifle');
       const prev = this.activeGunshotVoices[channel];
+      if (isAutoContinuous && prev && prev.isContinuous && !prev.stopScheduled) {
+        return;
+      }
+
       if (prev) {
         try {
           prev.gain.gain.cancelScheduledValues(now);
           prev.gain.gain.setValueAtTime(Math.max(prev.gain.gain.value, 0.001), now);
           prev.gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.018);
-          prev.src.stop(now + 0.02);
+          prev.src.stop(now + 0.022);
         } catch {
           // Ignore already stopped source
         }
@@ -1099,7 +1147,8 @@ export class GameAudio {
         : 0.42;
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(targetGain, now);
+      const onsetOffset = Math.min(0.021, Math.max(0, this.gunshotBuffer.duration - 0.08));
+
       src.connect(gain);
       gain.connect(this.outBus);
       src.onended = () => {
@@ -1107,8 +1156,35 @@ export class GameAudio {
           delete this.activeGunshotVoices[channel];
         }
       };
-      this.activeGunshotVoices[channel] = { src, gain };
-      src.start(now, Math.min(0.012, Math.max(0, this.gunshotBuffer.duration - 0.05)));
+      this.activeGunshotVoices[channel] = {
+        src,
+        gain,
+        startedAt: now,
+        targetGain,
+        isContinuous: isAutoContinuous,
+        stopScheduled: false,
+      };
+
+      if (isAutoContinuous) {
+        src.loop = true;
+        src.loopStart = onsetOffset;
+        src.loopEnd = Math.max(onsetOffset + 0.35, Math.min(1.52, this.gunshotBuffer.duration - 0.08));
+        gain.gain.setValueAtTime(targetGain, now);
+        src.start(now, onsetOffset);
+      } else {
+        const shotDur =
+          kind === 'rpg' ? 0.22 : kind === 'shotgun' ? 0.17 : kind === 'rifle' ? 0.14 : 0.125;
+        const clampedDur = Math.min(
+          shotDur,
+          Math.max(0.05, (this.gunshotBuffer.duration - onsetOffset) / src.playbackRate.value)
+        );
+        const fadeLen = Math.min(0.035, clampedDur * 0.28);
+        gain.gain.setValueAtTime(targetGain, now);
+        gain.gain.setValueAtTime(targetGain, now + clampedDur - fadeLen);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + clampedDur);
+        src.start(now, onsetOffset);
+        src.stop(now + clampedDur + 0.01);
+      }
       return;
     }
 

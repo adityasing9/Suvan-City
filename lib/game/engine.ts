@@ -1368,6 +1368,9 @@ export class SanPalmaEngine {
     if (!this.isPointerLocked) {
       this.isDraggingCamera = false;
       this.isPrimaryButtonHeld = false;
+      if (!this.heldKeys.has('KeyJ')) {
+        this.audio.stopPlayerGunshot();
+      }
     }
   };
 
@@ -1408,6 +1411,7 @@ export class SanPalmaEngine {
       this.isPrimaryButtonHeld = false;
       this.rightMouseAiming = false;
       this.rightMouseLookBehind = false;
+      this.audio.stopPlayerGunshot(true);
     }
   }
 
@@ -1484,6 +1488,9 @@ export class SanPalmaEngine {
 
   private handleKeyUp = (e: KeyboardEvent): void => {
     this.heldKeys.delete(e.code);
+    if (e.code === 'KeyJ' && !this.isPrimaryButtonHeld) {
+      this.audio.stopPlayerGunshot();
+    }
   };
 
   private handleBlur = (): void => {
@@ -1495,6 +1502,7 @@ export class SanPalmaEngine {
     this.rightMouseLookBehind = false;
     this.hudLookBehind = false;
     this.hasHoverPos = false;
+    this.audio.stopPlayerGunshot(true);
   };
 
   private handlePointerLeave = (): void => {
@@ -1612,6 +1620,9 @@ export class SanPalmaEngine {
       if ((e.buttons & 1) === 0 && this.isPrimaryButtonHeld) {
         this.isPrimaryButtonHeld = false;
         this.isDraggingCamera = false;
+        if (!this.heldKeys.has('KeyJ')) {
+          this.audio.stopPlayerGunshot();
+        }
       }
     }
 
@@ -1663,6 +1674,9 @@ export class SanPalmaEngine {
     if (e.pointerType !== 'touch') return;
     this.isDraggingCamera = false;
     this.isPrimaryButtonHeld = false;
+    if (!this.heldKeys.has('KeyJ')) {
+      this.audio.stopPlayerGunshot();
+    }
   };
 
   private handleMouseUp = (e: MouseEvent): void => {
@@ -1676,6 +1690,9 @@ export class SanPalmaEngine {
     if (e.button === 0) {
       this.isDraggingCamera = false;
       this.isPrimaryButtonHeld = false;
+      if (!this.heldKeys.has('KeyJ')) {
+        this.audio.stopPlayerGunshot();
+      }
     }
   };
 
@@ -2082,6 +2099,8 @@ export class SanPalmaEngine {
     this.weapon = w;
     if (w !== 'fists') {
       this.lastFirearm = w;
+    } else {
+      this.audio.stopPlayerGunshot(true);
     }
     this.syncHeldWeaponVisual();
     this.emitHud();
@@ -3089,7 +3108,10 @@ export class SanPalmaEngine {
     if (this.fireCooldown > 0) return;
 
     const inVeh = this.currentVehicle !== null;
-    if (inVeh && this.currentVehicle?.kind === 'maverick') return;
+    if (inVeh && this.currentVehicle?.kind === 'maverick') {
+      this.audio.stopPlayerGunshot(true);
+      return;
+    }
 
     // Armed Fighter Jet Missiles & Rhino Battle Tank 120mm Cannon Shells!
     if (
@@ -3133,6 +3155,7 @@ export class SanPalmaEngine {
 
     // On-foot melee fists punch (hits rival enemies AND pedestrians!)
     if (!inVeh && this.weapon === 'fists') {
+      this.audio.stopPlayerGunshot(true);
       this.playerPunchTimer = 0.28;
       this.fireCooldown = 0.34;
       this.audio.playImpact(0.32);
@@ -3175,6 +3198,7 @@ export class SanPalmaEngine {
 
     if (activeGun === 'rpg') {
       if (this.rpgAmmo <= 0) {
+        this.audio.stopPlayerGunshot(true);
         this.showBanner({
           kind: 'info',
           title: 'OUT OF ROCKETS',
@@ -3187,6 +3211,7 @@ export class SanPalmaEngine {
       this.fireCooldown = 1.05;
     } else {
       if (this.ammo <= 0) {
+        this.audio.stopPlayerGunshot(true);
         this.showBanner({
           kind: 'info',
           title: 'OUT OF AMMO',
@@ -3208,7 +3233,7 @@ export class SanPalmaEngine {
 
     this.audio.unlock();
     this.playerPunchTimer = 0.16;
-    this.audio.playGunshot(activeGun);
+    this.audio.playGunshot(activeGun, true, this.isPrimaryButtonHeld || this.heldKeys.has('KeyJ'));
     this.shakeIntensity = Math.max(
       this.shakeIntensity,
       activeGun === 'rpg'
