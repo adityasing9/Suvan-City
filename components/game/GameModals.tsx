@@ -13,6 +13,7 @@ import {
   CINEMA_SPOTS,
   CLUB_SPOTS,
   CONSTRUCTION_SITE_COORDS,
+  FIRE_CENTER_POS,
   HOSPITAL_POS,
   LAKES,
   METRO_STATIONS,
@@ -469,11 +470,17 @@ export function MissionDrawer({
                   DESERT
                 </text>
 
-                {/* Hospital (+), Police HQ (PD) & Army Base (★) Markers */}
+                {/* Hospital (+), Fire Center (FD), Police HQ (PD) & Army Base (★) Markers */}
                 <g transform={`translate(${mapX(HOSPITAL_POS.x)}, ${mapY(HOSPITAL_POS.z)})`}>
                   <circle r="5.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
                   <text y="2.6" fill="#ffffff" fontSize="8" fontWeight="800" textAnchor="middle">
                     +
+                  </text>
+                </g>
+                <g transform={`translate(${mapX(FIRE_CENTER_POS.x)}, ${mapY(FIRE_CENTER_POS.z)})`}>
+                  <rect x="-5.5" y="-4.5" width="11" height="9" rx="2" fill="#dc2626" stroke="#fde047" strokeWidth="1.2" />
+                  <text y="2.2" fill="#fde047" fontSize="5.2" fontWeight="900" textAnchor="middle">
+                    FD
                   </text>
                 </g>
                 <g transform={`translate(${mapX(POLICE_STATION_POS.x)}, ${mapY(POLICE_STATION_POS.z)})`}>

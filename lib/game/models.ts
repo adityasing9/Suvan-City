@@ -364,6 +364,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn Airtel 5G Plus Fleet Van',
     description: 'Drops a Red Airtel 5G Plus Xstream telecom service van right ahead.',
   },
+  {
+    code: 'FIRETRUCK',
+    aliases: ['FIRETRUCK', 'FIRE', 'LSFD', 'EXTINGUISHER'],
+    label: 'Spawn LSFD Fire Engine + Extinguisher',
+    description: 'Drops a Suvan LSFD Fire Engine with roof water cannon & equips your Fire Extinguisher!',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -974,6 +980,18 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.02,
     maxHealth: 135,
     fuelBurnRate: 0.14,
+  },
+  firetruck: {
+    name: 'Suvan LSFD Fire Engine',
+    kind: 'firetruck',
+    color: 0xdc2626,
+    maxSpeed: 39,
+    accel: 25,
+    turnRate: 2.2,
+    length: 7.4,
+    width: 2.45,
+    maxHealth: 260,
+    fuelBurnRate: 0.42,
   },
 };
 
@@ -1836,6 +1854,9 @@ export function createVehicleVisual(
   }
   if (kind === 'ambulance') {
     return createAmbulanceVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'firetruck') {
+    return createFireTruckVisual(customColor, contactShadowTex);
   }
   if (kind === 'ship') {
     return createShipVisual(customColor, contactShadowTex);
@@ -2928,6 +2949,126 @@ function createAmbulanceVisual(
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(3.1, 6.2),
     new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+    sirenRedMat,
+    sirenBlueMat,
+  };
+}
+
+function createFireTruckVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const spec = VEHICLE_SPECS.firetruck;
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? spec.color,
+    roughness: 0.24,
+    metalness: 0.42,
+    clearcoat: 0.9,
+  });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.9 });
+  const sirenRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 });
+  const sirenBlueMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.2 });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: 0xfff9e6, emissive: 0xfde047, emissiveIntensity: 0.9 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xef4444, emissiveIntensity: 0.4 });
+  const decalMat = new THREE.MeshStandardMaterial({
+    map: getBrandSignTex('brand_fire', 'FIRE DEPT 01', '#991b1b', '#ffffff', '#facc15', 50),
+    roughness: 0.3,
+  });
+
+  // Heavy crew cab + front chrome bumper & radiator grille + long pump/equipment tank body
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.45, 7.1), darkTrimMat);
+  chassis.position.set(0, 0.56, 0);
+  bodyTilt.add(chassis);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.34, 1.85, 2.3), paintMat);
+  cab.position.set(0, 1.65, 2.25);
+  cab.castShadow = true;
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.72, 0.14), glassMat);
+  windshield.position.set(0, 1.98, 3.38);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.78, 0.14), chromeMat);
+  grille.position.set(0, 1.2, 3.42);
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.34, 0.32), chromeMat);
+  bumper.position.set(0, 0.65, 3.55);
+  bodyTilt.add(cab, windshield, grille, bumper);
+
+  const tankBody = new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.78, 4.45), paintMat);
+  tankBody.position.set(0, 1.62, -1.2);
+  tankBody.castShadow = true;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.24, 6.95), whiteMat);
+  stripe.position.set(0, 1.28, -0.02);
+  const pumpPanel = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 1.1), chromeMat);
+  pumpPanel.position.set(0, 1.5, 0.35);
+  bodyTilt.add(tankBody, stripe, pumpPanel);
+
+  [-1.2, 1.2].forEach((sx) => {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.72), decalMat);
+    sign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+    sign.position.set(sx, 1.78, -1.8);
+    bodyTilt.add(sign);
+  });
+
+  // Roof extendable aerial aluminum ladder + rotating water monitor cannon + lightbar
+  const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 4.6), chromeMat);
+  ladder.position.set(-0.35, 2.66, -1.0);
+  const waterCannon = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.05, 8), chromeMat);
+  waterCannon.rotation.x = Math.PI * 0.42;
+  waterCannon.position.set(0.45, 2.78, 1.65);
+  const barL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 0.36), sirenRedMat);
+  barL.position.set(-0.5, 2.7, 2.55);
+  const barR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 0.36), sirenBlueMat);
+  barR.position.set(0.5, 2.7, 2.55);
+  bodyTilt.add(ladder, waterCannon, barL, barR);
+
+  [-0.84, 0.84].forEach((lx) => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.08), headlightMat);
+    hl.position.set(lx, 1.04, 3.44);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.08), brakeLightMat);
+    tl.position.set(lx, 1.12, -3.44);
+    bodyTilt.add(hl, tl);
+  });
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.16, 0.46, 2.35, true],
+    [1.16, 0.46, 2.35, true],
+    [-1.16, 0.46, -1.25, false],
+    [1.16, 0.46, -1.25, false],
+    [-1.16, 0.46, -2.5, false],
+    [1.16, 0.46, -2.5, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, chromeMat));
+    spin.scale.setScalar(1.12);
+    pivot.add(spin);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(spin);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 8.4),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.48, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.03;

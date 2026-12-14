@@ -93,7 +93,8 @@ export type VehicleKind =
   | 'jcb'
   | 'monstertruck'
   | 'jio'
-  | 'airtel';
+  | 'airtel'
+  | 'firetruck';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 
@@ -127,7 +128,7 @@ export interface ActiveDateState {
   isCarrying: boolean;
 }
 
-export type WeaponId = 'fists' | 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'rpg';
+export type WeaponId = 'fists' | 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'rpg' | 'extinguisher';
 
 export type RadioStationId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 

@@ -64,6 +64,7 @@ import {
   ColliderBox,
   CONSTRUCTION_SITE_COORDS,
   DestructibleBuilding,
+  FIRE_CENTER_POS,
   getDistrictAt,
   getRampHeightAt,
   groundHeightAt,
@@ -348,7 +349,7 @@ export class SanPalmaEngine {
   private lastFirearm: WeaponId = 'rifle';
   private ammo = 280;
   private rpgAmmo = 8;
-  private unlockedWeapons: WeaponId[] = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg'];
+  private unlockedWeapons: WeaponId[] = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg', 'extinguisher'];
   private fireCooldown = 0;
   private nitro = 100;
   private speedLimitPct = 100;
@@ -890,6 +891,10 @@ export class SanPalmaEngine {
     this.spawnVehicle('airtel', -15, 409, 0, 'parked');
     this.spawnTrafficVehicle('jio', 40, -20);
     this.spawnTrafficVehicle('airtel', 360, -20);
+
+    // Suvan Fire & Extinguisher Center LSFD Fire Engines (stationed bay + active emergency traffic)
+    this.spawnVehicle('firetruck', -105, -52, 0, 'parked');
+    this.spawnTrafficVehicle('firetruck', -40, -60);
 
     // VIP Luxury Rides outside Clubs & Party House
     this.spawnVehicle('infernus', 95, -31, Math.PI, 'parked', 0xf8fafc);
@@ -2118,7 +2123,7 @@ export class SanPalmaEngine {
     } else if (match.code === 'UZUMYMW') {
       this.ammo = 999;
       this.rpgAmmo = 25;
-      this.unlockedWeapons = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg'];
+      this.unlockedWeapons = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg', 'extinguisher'];
       this.setWeapon('rpg');
     } else if (match.code === 'LUXURY') {
       spawnAhead('infernus', 7.5, 0xf8fafc);
@@ -2174,6 +2179,10 @@ export class SanPalmaEngine {
       spawnAhead('jio', 7.2);
     } else if (match.code === 'AIRTEL') {
       spawnAhead('airtel', 7.2);
+    } else if (match.code === 'FIRETRUCK') {
+      spawnAhead('firetruck', 9.2);
+      if (!this.unlockedWeapons.includes('extinguisher')) this.unlockedWeapons.push('extinguisher');
+      this.setWeapon('extinguisher');
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -2304,7 +2313,7 @@ export class SanPalmaEngine {
       this.lastFirearm = this.weapon;
       this.setWeapon('fists');
     } else {
-      const order: WeaponId[] = [this.lastFirearm, 'rifle', 'shotgun', 'smg', 'pistol', 'rpg'];
+      const order: WeaponId[] = [this.lastFirearm, 'rifle', 'shotgun', 'smg', 'pistol', 'rpg', 'extinguisher'];
       const next = order.find((w) => w !== 'fists' && this.unlockedWeapons.includes(w)) ?? 'fists';
       this.setWeapon(next);
     }
@@ -2325,6 +2334,9 @@ export class SanPalmaEngine {
     }
     if (this.playerVisual.rpgMesh) {
       this.playerVisual.rpgMesh.visible = this.weapon === 'rpg';
+    }
+    if (this.playerVisual.extinguisherMesh) {
+      this.playerVisual.extinguisherMesh.visible = this.weapon === 'extinguisher';
     }
   }
 
@@ -3356,6 +3368,53 @@ export class SanPalmaEngine {
       return;
     }
 
+    // Suvan LSFD Fire Engine Roof Water & CO2 Foam Cannon (Left Click / J)
+    if (inVeh && this.currentVehicle?.kind === 'firetruck') {
+      this.fireCooldown = 0.14;
+      const ft = this.currentVehicle;
+      this.audio.playExtinguisherSpray();
+      const fx = Math.sin(ft.yaw);
+      const fz = Math.cos(ft.yaw);
+      for (let step = 3; step <= 18; step += 3) {
+        this.spawnBurst(ft.x + fx * step, ft.y + 2.2, ft.z + fz * step, 0xe0f2fe, 5, 4.5);
+      }
+      for (const ov of this.vehicles) {
+        if (ov === ft) continue;
+        if (Math.hypot(ov.x - (ft.x + fx * 10), ov.z - (ft.z + fz * 10)) < 9.5) {
+          ov.health = Math.min(ov.maxHealth, ov.health + 22);
+        }
+      }
+      for (const en of this.enemies) {
+        if (Math.hypot(en.x - (ft.x + fx * 9), en.z - (ft.z + fz * 9)) < 7.5) {
+          this.damageEnemy(en, 18);
+        }
+      }
+      return;
+    }
+
+    // Handheld CO2 Fire Extinguisher Spray (Digit 7 / Equipped at Fire Center)
+    if (!inVeh && this.weapon === 'extinguisher') {
+      this.fireCooldown = 0.14;
+      this.audio.playExtinguisherSpray();
+      const aimYaw = this.cameraMode === 'top_down' ? this.playerYaw : this.camOrbitYaw + Math.PI;
+      const fx = Math.sin(aimYaw);
+      const fz = Math.cos(aimYaw);
+      for (let step = 1.6; step <= 7.5; step += 1.6) {
+        this.spawnBurst(this.playerX + fx * step, this.playerY + 1.25, this.playerZ + fz * step, 0xf8fafc, 4, 3.2);
+      }
+      for (const ov of this.vehicles) {
+        if (Math.hypot(ov.x - (this.playerX + fx * 4.5), ov.z - (this.playerZ + fz * 4.5)) < 6.0) {
+          ov.health = Math.min(ov.maxHealth, ov.health + 16);
+        }
+      }
+      for (const en of this.enemies) {
+        if (Math.hypot(en.x - (this.playerX + fx * 4.5), en.z - (this.playerZ + fz * 4.5)) < 5.5) {
+          this.damageEnemy(en, 14);
+        }
+      }
+      return;
+    }
+
     // On-foot melee fists punch (hits rival enemies AND pedestrians!)
     if (!inVeh && this.weapon === 'fists') {
       this.audio.stopPlayerGunshot(true);
@@ -3384,9 +3443,9 @@ export class SanPalmaEngine {
       return;
     }
 
-    // Drive-by defaults to 9mm if player is on fists or RPG while driving
+    // Drive-by defaults to 9mm if player is on fists, extinguisher or RPG while driving
     const activeGun: 'pistol' | 'smg' | 'shotgun' | 'rifle' | 'rpg' =
-      this.weapon === 'fists'
+      this.weapon === 'fists' || this.weapon === 'extinguisher'
         ? 'pistol'
         : inVeh && this.weapon === 'rpg'
           ? 'pistol'
@@ -4431,6 +4490,7 @@ export class SanPalmaEngine {
     if (this.justPressed.has('Digit4')) this.setWeapon('shotgun');
     if (this.justPressed.has('Digit5')) this.setWeapon('rifle');
     if (this.justPressed.has('Digit6')) this.setWeapon('rpg');
+    if (this.justPressed.has('Digit7')) this.setWeapon('extinguisher');
 
     if (this.inCableCar) {
       this.playerFootSpeed = 0;
@@ -4659,6 +4719,9 @@ export class SanPalmaEngine {
     }
     if (this.playerVisual.rpgMesh) {
       this.playerVisual.rpgMesh.visible = !hideGunForRomance && this.weapon === 'rpg';
+    }
+    if (this.playerVisual.extinguisherMesh) {
+      this.playerVisual.extinguisherMesh.visible = !hideGunForRomance && this.weapon === 'extinguisher';
     }
 
     this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
@@ -5526,6 +5589,7 @@ export class SanPalmaEngine {
     if (this.justPressed.has('Digit4')) this.setWeapon('shotgun');
     if (this.justPressed.has('Digit5')) this.setWeapon('rifle');
     if (this.justPressed.has('Digit6')) this.setWeapon('rpg');
+    if (this.justPressed.has('Digit7')) this.setWeapon('extinguisher');
 
     // Responsive drive-by shooting from cars & bikes (hold Left-Click or J!)
     if (
@@ -7795,6 +7859,8 @@ export class SanPalmaEngine {
     ctx.beginPath();
     ctx.arc(wx(POLICE_STATION_POS.x), wz(POLICE_STATION_POS.z), 4.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(wx(FIRE_CENTER_POS.x) - 4, wz(FIRE_CENTER_POS.z) - 4, 8, 8);
     ctx.fillStyle = '#65a30d';
     ctx.fillRect(wx(ARMY_BASE_POS.x) - 4, wz(ARMY_BASE_POS.z) - 4, 8, 8);
     ctx.fillStyle = '#f59e0b';
@@ -8093,6 +8159,9 @@ export class SanPalmaEngine {
       if (!nearGirlfriendPrompt && Math.hypot(ax - HOSPITAL_POS.x, az - HOSPITAL_POS.z) < 6.5) {
         nearGirlfriendPrompt = `Press E · ${HOSPITAL_POS.name} (Free Full Heal)`;
       }
+      if (!nearGirlfriendPrompt && Math.hypot(ax - FIRE_CENTER_POS.x, az - FIRE_CENTER_POS.z) < 7.0) {
+        nearGirlfriendPrompt = `Press E · ${FIRE_CENTER_POS.name} (CO2 Extinguisher + Turnout Armor + Repair)`;
+      }
       if (!nearGirlfriendPrompt && Math.hypot(ax - POLICE_STATION_POS.x, az - POLICE_STATION_POS.z) < 6.5) {
         nearGirlfriendPrompt = `Press E · ${POLICE_STATION_POS.name} (Armor & Clear Heat)`;
       }
@@ -8287,6 +8356,28 @@ export class SanPalmaEngine {
           kind: 'info',
           title: 'HOSPITAL TREATMENT',
           subtitle: 'Suvan Capital General Hospital restored 100% Health',
+        });
+        this.emitHud();
+        interacted = true;
+      }
+      if (!interacted && Math.hypot(ax - FIRE_CENTER_POS.x, az - FIRE_CENTER_POS.z) < 7.0) {
+        if (!this.unlockedWeapons.includes('extinguisher')) {
+          this.unlockedWeapons.push('extinguisher');
+        }
+        this.setWeapon('extinguisher');
+        this.health = Math.min(100, this.health + 35);
+        this.armor = Math.min(100, this.armor + 35);
+        for (const v of this.vehicles) {
+          if (Math.hypot(v.x - FIRE_CENTER_POS.x, v.z - FIRE_CENTER_POS.z) < 16) {
+            v.health = v.maxHealth;
+          }
+        }
+        this.audio.playPickup();
+        this.spawnBurst(ax, ay + 1.4, az, 0xf8fafc, 22, 6);
+        this.showBanner({
+          kind: 'info',
+          title: 'SUVAN FIRE EXTINGUISHER CENTER',
+          subtitle: 'CO2 Extinguisher (7) Equipped · +35 Turnout Armor, +35 HP & Vehicles Extinguished!',
         });
         this.emitHud();
         interacted = true;

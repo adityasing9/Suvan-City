@@ -905,6 +905,14 @@ export class GameAudio {
           turbineBaseHz: 1300, turbineSpanHz: 1450, turbineGain: 0.055,
           gainBase: 0.34, gainSpan: 0.16, exFreqMin: 280, exFreqSpan: 680, exGainBase: 0.16, exGainSpan: 0.14,
         },
+        // Suvan LSFD Fire Engine: booming 12L pump-truck diesel + pressurized foam pump whine
+        firetruck: {
+          baseHz: 56, revSpanHz: 108, gearStepHz: 16, gears: 6, harmRatio: 1.498, osc2Mix: 0.8, subMix: 0.95,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 400, filterSpan: 980, filterQ: 3.1, drive: 3.6,
+          lfoType: 'square', lfoHzBase: 11, lfoHzSpan: 17, lfoAmpDepth: 0.14,
+          turbineBaseHz: 960, turbineSpanHz: 1280, turbineGain: 0.06, turboBlowOff: true,
+          gainBase: 0.4, gainSpan: 0.18, exFreqMin: 205, exFreqSpan: 540, exGainBase: 0.24, exGainSpan: 0.17,
+        },
         // Suvan Dairy Milk Tanker: heavy 8.5L chilled dairy inline-6 diesel drone
         milktanker: {
           baseHz: 58, revSpanHz: 94, gearStepHz: 11, gears: 6, harmRatio: 1.335, osc2Mix: 0.72, subMix: 0.92,
@@ -1337,6 +1345,13 @@ export class GameAudio {
       chug.start(t);
       chug.stop(t + 0.13);
     }
+  }
+
+  public playExtinguisherSpray(): void {
+    this.unlock();
+    if (!this.ctx || !this.outBus || this.muted) return;
+    const now = this.ctx.currentTime;
+    this.spawnNoiseBurst(now, 0.22, 0.34, 'bandpass', 2200, 1400, 1.4, false);
   }
 
   public playExplosion(): void {

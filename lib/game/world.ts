@@ -217,6 +217,7 @@ export const CLUB_SPOTS = [
   { id: 'club_inferno', name: 'Venturas Inferno Club', x: 304, z: 106, yaw: 0 },
 ] as const;
 export const PARTY_HOUSE_POS = { x: 12, z: -228, name: 'Suvan VIP Pool Party House' } as const;
+export const FIRE_CENTER_POS = { x: -92, z: -55, name: 'Suvan Fire & Extinguisher Center' } as const;
 export const CABLE_CAR_STATIONS = {
   base: { x: 16, z: -422, name: 'Northwood Cableway Base' },
   summit: { x: 22, z: -512, name: 'Mount Suvan Summit Terminal' },
@@ -1851,9 +1852,54 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         continue;
       }
 
-      // Block (-80, -80): Suvan Capital General Hospital + Jio Digital Life Store
+      // Block (-80, -80): Suvan Capital General Hospital + Jio Digital Life Store + Fire Extinguisher Center
       if (bx === -80 && bz === -80) {
         addShowroomOrHub(-94, -94, Math.PI, 'JIO DIGITAL LIFE', '#1e3a8a', '#ffffff', '#ef4444', 50);
+
+        // Suvan Fire & Extinguisher Center (SW corner -92, -64 facing south z = -40 boulevard)
+        const fWallMat = track(new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.58 }));
+        const fTrimMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.42 }));
+        const fBeaconMat = track(new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 1.6 }));
+        const fBody = new THREE.Mesh(track(new THREE.BoxGeometry(17, 7.6, 12)), fWallMat);
+        fBody.position.set(-92, 3.8, -64);
+        fBody.castShadow = true;
+        const fRoof = new THREE.Mesh(track(new THREE.BoxGeometry(17.6, 0.8, 12.6)), fTrimMat);
+        fRoof.position.set(-92, 7.8, -64);
+        const fTower = new THREE.Mesh(track(new THREE.BoxGeometry(3.8, 13.5, 3.8)), fWallMat);
+        fTower.position.set(-98, 6.75, -67);
+        fTower.castShadow = true;
+        const fDome = new THREE.Mesh(track(new THREE.SphereGeometry(0.85, 10, 8)), fBeaconMat);
+        fDome.position.set(-98, 14.1, -67);
+        [-95, -89].forEach((bxPos) => {
+          const door = new THREE.Mesh(track(new THREE.BoxGeometry(4.4, 4.6, 0.3)), glassLobbyMat);
+          door.position.set(bxPos, 2.3, -57.9);
+          root.add(door);
+        });
+        // Outdoor Rack of 6 Pressurized Red Fire Extinguisher Cylinders + Nozzle Cones!
+        const extMetalMat = track(new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.7 }));
+        for (let ei = 0; ei < 6; ei++) {
+          const ex = -95.2 + ei * 1.25;
+          const cyl = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.28, 1.3, 10)), fWallMat);
+          cyl.position.set(ex, 0.72, -57.1);
+          const neck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.1, 0.28, 8)), extMetalMat);
+          neck.position.set(ex, 1.48, -57.1);
+          root.add(cyl, neck);
+        }
+        const fSignTex = track(createSignTexture('FIRE EXTINGUISHER CENTER', '#7f1d1d', '#ffffff', '#facc15', 4, 40));
+        const fSign = new THREE.Mesh(
+          track(new THREE.PlaneGeometry(15.6, 2.2)),
+          track(new THREE.MeshStandardMaterial({ map: fSignTex, emissive: '#ef4444', emissiveIntensity: 0.25 }))
+        );
+        fSign.position.set(-92, 6.2, -57.88);
+        const firePad = new THREE.Mesh(
+          track(new THREE.RingGeometry(1.8, 2.7, 24)),
+          track(new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+        );
+        firePad.rotation.x = -Math.PI / 2;
+        firePad.position.set(FIRE_CENTER_POS.x, 0.14, FIRE_CENTER_POS.z);
+        root.add(fBody, fRoof, fTower, fDome, fSign, firePad);
+        colliders.push({ minX: -100.8, maxX: -83.2, minZ: -70.4, maxZ: -57.6, maxY: 8.5 });
+
         const hospMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 }));
         const crossMat = track(
           new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 0.85 })

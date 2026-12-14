@@ -116,6 +116,7 @@ const WEAPON_OPTIONS: { id: WeaponId; key: string; label: string }[] = [
   { id: 'shotgun', key: '4', label: 'Shot' },
   { id: 'rifle', key: '5', label: 'Rifle' },
   { id: 'rpg', key: '6', label: 'RPG' },
+  { id: 'extinguisher', key: '7', label: 'CO2' },
 ];
 
 const CHAR_ORDER: CharacterId[] = ['marcus', 'dante', 'vince', 'lucia', 'elena'];
@@ -1378,13 +1379,15 @@ export function GameHud({
                   <span className="font-mono text-amber-300 tabular-nums">
                     {hud.weapon === 'fists'
                       ? 'Melee'
-                      : hud.weapon === 'rpg'
-                        ? `${hud.rpgAmmo} Rockets`
-                        : `${hud.ammo} Rounds`}
+                      : hud.weapon === 'extinguisher'
+                        ? 'CO2 Unlimited'
+                        : hud.weapon === 'rpg'
+                          ? `${hud.rpgAmmo} Rockets`
+                          : `${hud.ammo} Rounds`}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1 rounded bg-stone-900/90 p-1">
+                <div className="grid grid-cols-4 gap-1 rounded bg-stone-900/90 p-1">
                   {WEAPON_OPTIONS.map((w) => {
                     const unlocked = hud.unlockedWeapons.includes(w.id);
                     return (

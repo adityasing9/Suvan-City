@@ -67,7 +67,7 @@ const INITIAL_HUD: HudSnapshot = {
   weapon: 'rifle',
   ammo: 280,
   rpgAmmo: 8,
-  unlockedWeapons: ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg'],
+  unlockedWeapons: ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg', 'extinguisher'],
   nearVehiclePrompt: null,
   nearMissionPrompt: null,
   nearGirlfriendPrompt: null,

@@ -41,6 +41,7 @@ export interface CharacterVisual {
   shotgunMesh?: THREE.Group;
   rifleMesh?: THREE.Group;
   rpgMesh?: THREE.Group;
+  extinguisherMesh?: THREE.Group;
   protagonistLooks?: Record<CharacterId, THREE.Object3D[]>;
   heartCrystal?: THREE.Mesh;
   drinkGlassMesh?: THREE.Group;
@@ -1057,6 +1058,7 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
   let shotgunMesh: THREE.Group | undefined;
   let rifleMesh: THREE.Group | undefined;
   let rpgMesh: THREE.Group | undefined;
+  let extinguisherMesh: THREE.Group | undefined;
 
   if (isPlayer || isEnemy) {
     pistolMesh = new THREE.Group();
@@ -1108,6 +1110,21 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
       rpgMesh.add(rpgTube, rpgCone, rpgExhaust);
       rpgMesh.visible = false;
       rightForearm.add(rpgMesh);
+
+      // Handheld pressurized crimson CO2 Fire Extinguisher cylinder + wide black discharge horn
+      extinguisherMesh = new THREE.Group();
+      extinguisherMesh.position.set(0.02, -0.32, 0.22);
+      const extMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3, metalness: 0.35 });
+      const extTank = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.44, 10), extMat);
+      extTank.position.set(0, -0.06, -0.04);
+      const extValve = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.1, 8), chromeGunMat);
+      extValve.position.set(0, 0.18, -0.04);
+      const extHorn = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.022, 0.26, 8), darkGripMat);
+      extHorn.rotation.x = Math.PI / 2;
+      extHorn.position.set(0, 0.18, 0.12);
+      extinguisherMesh.add(extTank, extValve, extHorn);
+      extinguisherMesh.visible = false;
+      rightForearm.add(extinguisherMesh);
     }
 
     if (isPlayer || isPolice) {
@@ -1254,6 +1271,7 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
     shotgunMesh,
     rifleMesh,
     rpgMesh,
+    extinguisherMesh,
     protagonistLooks,
     heartCrystal,
     drinkGlassMesh,
@@ -1623,7 +1641,7 @@ export function animateCharacterVisual(
 
   // Arms & elbows
   const hasGun = weapon !== 'fists';
-  const twoHanded = weapon === 'shotgun' || weapon === 'rifle' || weapon === 'rpg';
+  const twoHanded = weapon === 'shotgun' || weapon === 'rifle' || weapon === 'rpg' || weapon === 'extinguisher';
 
   if (punchTimer > 0) {
     vis.rightArm.rotation.x = -1.48;
@@ -1631,7 +1649,7 @@ export function animateCharacterVisual(
     vis.leftArm.rotation.x = -0.55;
     vis.leftForearm.rotation.x = -0.75;
   } else if (hasGun) {
-    vis.rightArm.rotation.x = weapon === 'rpg' ? -1.35 : -1.18;
+    vis.rightArm.rotation.x = weapon === 'rpg' ? -1.35 : weapon === 'extinguisher' ? -1.12 : -1.18;
     vis.rightForearm.rotation.x = -0.18;
     if (twoHanded) {
       vis.leftArm.rotation.x = -1.05;

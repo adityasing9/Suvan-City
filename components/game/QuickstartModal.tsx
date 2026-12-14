@@ -260,7 +260,7 @@ export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartMo
                   Starts cleanly in <strong className="text-stone-100">Free Roam</strong>. Toggle <strong className="text-amber-300">Missions: ON</strong> in HUD or press <KeyCap>M</KeyCap> for Map &amp; Fast Travel.
                 </GuideRow>
                 <GuideRow icon={<TrainFront className="h-3.5 w-3.5 text-cyan-300" />}>
-                  <KeyCap>R-Click</KeyCap> Aim · <KeyCap>L-Click</KeyCap> Shoot · <KeyCap>Tab</KeyCap> Gun ↔ Bare Hands · <KeyCap>1</KeyCap>–<KeyCap>6</KeyCap> Arsenal · <KeyCap>F</KeyCap> Train/Metro.
+                  <KeyCap>R-Click</KeyCap> Aim · <KeyCap>L-Click</KeyCap> Shoot · <KeyCap>Tab</KeyCap> Gun ↔ Bare Hands · <KeyCap>1</KeyCap>–<KeyCap>7</KeyCap> Arsenal/CO2 · <KeyCap>F</KeyCap> Train/Metro.
                 </GuideRow>
                 <GuideRow icon={<Radio className="h-3.5 w-3.5 text-purple-300" />}>
                   Camera <KeyCap>C</KeyCap> · Rearview <KeyCap>Alt</KeyCap> · Free-Look <KeyCap>[</KeyCap> · 6 Radio stations <KeyCap>R</KeyCap>.
@@ -275,7 +275,7 @@ export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartMo
                     <span>Type Anytime or Press</span>
                     <KeyCap>`</KeyCap>
                   </span>
-                  <span>31 Total Cheats</span>
+                  <span>32 Total Cheats</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_CHEATS.map((c) => (
