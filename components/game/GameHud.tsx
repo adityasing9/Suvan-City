@@ -1336,8 +1336,28 @@ export function GameHud({
                     WASD Sail Ocean &amp; Rivers · F Exit Ship
                   </div>
                 ) : hud.isAirplane ? (
-                  <div className="mt-1.5 text-[11px] text-amber-300">
-                    Space VTOL Takeoff/Climb · W Throttle · Shift Dive · A/D Bank · F Exit
+                  <div className="mt-1.5 space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-stone-400 uppercase">
+                      <span>Aviation Fuel</span>
+                      <span
+                        className={`font-mono tabular-nums ${
+                          hud.fuelPct < 20 ? 'text-rose-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {hud.fuelPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-sm bg-stone-800">
+                      <div
+                        className={`h-full transition-[width] duration-100 ${
+                          hud.fuelPct < 20 ? 'bg-rose-500' : 'bg-amber-400'
+                        }`}
+                        style={{ width: `${hud.fuelPct}%` }}
+                      />
+                    </div>
+                    <div className="pt-0.5 text-[11px] text-amber-300">
+                      Space Climb · W Throttle · Shift Dive · A/D Bank · F Exit
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-1.5 text-[11px] text-stone-400">

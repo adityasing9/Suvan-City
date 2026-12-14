@@ -42,15 +42,15 @@ const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
   { id: 'venturas', name: 'Venturas City', vibe: 'East City · Casino Towers & Helipad' },
   { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
   { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Forest & Waterfalls' },
-  { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Runway, ATC Tower, Jets & Metro' },
+  { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Dual 500m Runways, Jumbo Jet & Fuel Bay' },
   { id: 'paleto_village', name: 'Paleto Creek Village', vibe: 'NW Alpine River Cottages & Bridge' },
   { id: 'east_village', name: 'East Valley Village', vibe: 'SE Countryside Farms & Trails' },
   { id: 'desert', name: 'Suvan Desert', vibe: 'Golden Dunes, Cacti, Camels & Oasis' },
 ];
 
-// Map world coordinates (-235..555, -470..450) into SVG viewBox (0..400, 0..380)
+// Map world coordinates (-235..635, -470..450) into SVG viewBox (0..400, 0..380)
 function mapX(wx: number): number {
-  return ((wx + 235) / 790) * 400;
+  return ((wx + 235) / 870) * 400;
 }
 function mapY(wz: number): number {
   return ((wz + 470) / 920) * 380;
@@ -301,22 +301,42 @@ export function MissionDrawer({
                   fill="#8c6239"
                 />
 
-                {/* Suvan Intl Airport Tarmac & Runway */}
+                {/* Suvan Intl Airport Tarmac, Taxiways & Dual Super-Runways */}
                 <rect
                   x={mapX(448)}
-                  y={mapY(-128)}
-                  width={mapX(536) - mapX(448)}
-                  height={mapY(128) - mapY(-128)}
+                  y={mapY(-385)}
+                  width={mapX(600) - mapX(448)}
+                  height={mapY(145) - mapY(-385)}
                   fill="#3f3f46"
                 />
+                {[-245, -85, 75].map((tz) => (
+                  <line
+                    key={`taxi-${tz}`}
+                    x1={mapX(472)}
+                    y1={mapY(tz)}
+                    x2={mapX(585)}
+                    y2={mapY(tz)}
+                    stroke="#71717a"
+                    strokeWidth="2.5"
+                  />
+                ))}
                 <line
-                  x1={mapX(510)}
-                  y1={mapY(-115)}
-                  x2={mapX(510)}
-                  y2={mapY(115)}
+                  x1={mapX(524)}
+                  y1={mapY(-370)}
+                  x2={mapX(524)}
+                  y2={mapY(130)}
                   stroke="#fbbf24"
-                  strokeWidth="2.5"
+                  strokeWidth="3.2"
                   strokeDasharray="6 4"
+                />
+                <line
+                  x1={mapX(574)}
+                  y1={mapY(-330)}
+                  x2={mapX(574)}
+                  y2={mapY(90)}
+                  stroke="#fde047"
+                  strokeWidth="2.4"
+                  strokeDasharray="5 4"
                 />
 
                 {/* Paleto Creek & East Valley Village Roads */}
@@ -448,8 +468,8 @@ export function MissionDrawer({
                 <text x={mapX(360)} y={mapY(-4)} fill="#fde68a" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   VENTURAS
                 </text>
-                <text x={mapX(495)} y={mapY(-136)} fill="#fbbf24" fontSize="8" fontWeight="700" textAnchor="middle">
-                  AIRPORT
+                <text x={mapX(524)} y={mapY(-394)} fill="#fbbf24" fontSize="7.5" fontWeight="700" textAnchor="middle">
+                  SUVAN INTL AIRPORT
                 </text>
                 <text x={mapX(-40)} y={mapY(340)} fill="#bae6fd" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   SOUTHPORT

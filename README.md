@@ -11,9 +11,9 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.1.11-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable%20App-f59e0b?style=for-the-badge&logo=googlechrome&logoColor=white)](https://suvancity.vercel.app)
 
-Explore **4 interconnected cities**, **2 rural villages**, an **international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **34 unique vehicles** (from custom `.glb` supercars, the **Elita-1 Superbike**, and the **Red Bull Kamaz-Master Dakar Truck** to an **F-22 VTOL Fighter Jet**, **Rhino Battle Tank**, & **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
+Explore **4 interconnected cities**, **2 rural villages**, an **expanded dual-runway international airport**, **Suvan Police HQ & Fort Suvan Army Base**, **Himalayan peaks & waterfalls**, **Suvan Desert**, **4 interactive 3D petrol pumps**, **flowing rivers & ocean**, **drivable train & elevated sky metro**, **35 unique vehicles** (from custom `.glb` supercars, the **Elita-1 Superbike**, and the **Red Bull Kamaz-Master Dakar Truck** to the massive **Suvan AT-400 Jumbo Jet**, **F-22 VTOL Fighter Jet**, **Rhino Battle Tank**, & **EMS Ambulance**), **procedural real-life vehicle audio**, **cinematic slow-mo crashes**, **Missions Mode toggle**, **installable PWA support**, **Share**, and **in-website Send Feedback**.
 
-[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Tech Stack](#-tech-stack) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Vehicles & Bike Showroom](#-luxury-vehicles-superbike-red-bull-truck--3d-showroom) · [Vehicles (34)](#-vehicles--traffic-ai-34-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (17)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
+[Play Live](https://suvancity.vercel.app) · [Quickstart Guide](#-quickstart-guide) · [Tech Stack](#-tech-stack) · [Highlights](#-highlights) · [World Map](#-world-map--regions) · [Luxury Vehicles & Bike Showroom](#-luxury-vehicles-superbike-red-bull-truck--3d-showroom) · [Vehicles (35)](#-vehicles--traffic-ai-35-types) · [Audio Engine](#-procedural-audio-engine--radio) · [Cheats (18)](#-suvanphone-map-website-tools--cheats) · [Controls](#-controls) · [Contribute](#-contributing--local-development)
 
 </div>
 
@@ -50,11 +50,11 @@ npm run dev
 | Feature | Details |
 |---|---|
 | 🌍 **Multi-City Open World** | **Suvan City (Capital)**, **Venturas City**, **Southport Harbor**, **Northwood Valley & Himalayas**, **Suvan Desert**, **Suvan International Airport**, plus **Paleto Creek** & **East Valley** villages connected by bridges, scenic hill roads, and dirt off-road village trails |
-| ✈️ **VTOL Fighter Jet & Military** | Pilot an armed **F-22 Suvan Fighter Jet** (`Space` VTOL vertical takeoff/climb even from standstill + missiles via `Left Click`/`J`), **Rhino Battle Tank** (`120mm` cannon), **Army Humvee 4x4**, **Suvan Police HQ**, and live LSPD police patrols |
+| ✈️ **Dual-Runway Airport & Jets** | Fly the massive 4-engine **Suvan AT-400 Jumbo Jet** (`JUMBO` · `264 MPH`) off the **500m Main Super-Runway `01L/19R`**, pilot the **F-22 Suvan Fighter Jet** (`Space` VTOL vertical takeoff + missiles via `Left Click`/`J`), **Rhino Battle Tank** (`120mm` cannon), **Army Humvee 4x4**, **Suvan Police HQ**, and live LSPD patrols |
 | 🚑 **EMS Ambulance & Medical** | Board parked or cruising **Suvan EMS Ambulances** (`+45 HP` paramedic heal on entry + pulsing red/blue sirens) or visit **Suvan Capital General Hospital** (`E`) |
-| 🚗 **34 Unique Vehicles** | Custom 3D `.glb` luxury supercars, muscle icons, **Red Bull Kamaz-Master 43509 Dakar Truck**, **Elita-1 Cyber Superbike**, and articulated bus alongside procedural exotics, bikes, ships, VTOL fighter jet, helicopter, freight train, and sky metro |
-| 🔊 **Procedural Real-Life Engine Audio & Custom SFX** | Zero-asset **Web Audio API** engine synthesizer with per-vehicle waveforms, cylinder chop LFOs, 1–7 gear shifts, supercharger/turbo whine, WaveShaper overdrive, and custom sampled gunshot audio (`/sounds/gunshot.mp3`) |
-| ⛽ **Petrol Pumps, Fuel & Cruise** | Refuel at 3 interactive **Petrol Pumps**, monitor the **Fuel Gauge**, tune top speed live with the **Speed Limiter (`-`/`+`)**, and toggle **Cruise Control (`L`)** |
+| 🚗 **35 Unique Vehicles** | Custom 3D `.glb` luxury supercars, muscle icons, **Red Bull Kamaz-Master 43509 Dakar Truck**, **Elita-1 Cyber Superbike**, and articulated bus alongside the **Suvan AT-400 Jumbo Jet**, VTOL fighter jet, procedural exotics, bikes, ships, helicopter, freight train, and sky metro |
+| 🔊 **Procedural Real-Life Engine Audio & Custom SFX** | Zero-asset **Web Audio API** engine synthesizer with per-vehicle waveforms, quad-turbofan roar on `jumbojet`, cylinder chop LFOs, 1–7 gear shifts, supercharger/turbo whine, WaveShaper overdrive, and custom sampled gunshot audio (`/sounds/gunshot.mp3`) |
+| ⛽ **Petrol Pumps, Fuel & Cruise** | Refuel at **4 interactive Petrol Pumps** (including the **Airport Aviation Fuel Bay**), monitor live **Fuel / Aviation Fuel**, tune top speed with the **Speed Limiter (`-`/`+`)**, and toggle **Cruise Control (`L`)** |
 | 💥 **Cinematic Crashes** | High-speed impacts trigger `0.28x` slow-motion dilation, hitstop punch, crimson edge vignette, `+7` camera FOV kick, chassis pitch/hydraulic jolt, multi-layer sparks/fire/smoke bursts, and `CRASH!` / `HEAVY CRASH!` banners |
 | 🎯 **Missions Mode vs. Free Roam** | Starts cleanly in **Free Roam** (`Missions: OFF`) with zero clutter; toggle **Missions: ON** anytime in the HUD or launch any of 8 missions from **Map & Missions (`M`)** |
 | ⚡ **Optimized Performance** | Spatial collision grid, static world matrix freezing, `1.0x` pixel-ratio cap, alternate-frame shadow map updates, and distance culling (`240m` vehicles, `130m` pedestrians, `135m` animals) |
@@ -80,7 +80,7 @@ Switch between **5 protagonists** anytime with **`V`** or the bottom-right Crew 
 
 ## 🗺️ World Map & Regions
 
-Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable boundary), connected by 24m paved avenues, bridges, scenic mountain roads, dirt village trails, rivers, and rail:
+Spanning `-235..635` X and `-470..450` Z (`-195..610` X, `-465..445` Z playable boundary), connected by 24m paved avenues, bridges, scenic mountain roads, dirt village trails, rivers, and rail:
 
 | Region | Location | Key Landmarks & Services |
 |---|---|---|
@@ -89,28 +89,29 @@ Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable 
 | **Southport Harbor** | South | Connected via **Southport Causeway** (`x = -40`) over **South Bay River** (linked to Pacific Ocean) · Docks, cargo yards & harbor ships |
 | **Northwood Valley & Himalayas** | North | Connected via **Mountain Pass Highway** (`x = 40`) & scenic hill-range road · Pine forests, snow-capped **Himalayan Peaks**, **Cascading Waterfalls**, & **Northwood Hill Petrol Pump** (`-15, -385`) |
 | **Suvan Desert** | Southeast | Golden sand dunes, saguaro cacti, desert oasis pond & roaming camels |
-| **Suvan Intl Airport** | Far East | Runway, ATC tower, hangars, **F-22 Fighter Jets** (clear runway spawns), Pacific Prop Jets & Maverick helicopters |
+| **Suvan Intl Airport** | Far East | Expanded **`152m × 530m`** apron with **Main Super-Runway `01L/19R` (`38m × 500m`)** + **Parallel Runway `01R/19L` (`32m × 420m`)**, 3 cross taxiways, ATC tower, 3 hangars, **Airport Aviation Fuel Bay (`490, -125`)**, **Suvan AT-400 Jumbo Jet**, **F-22 Fighter Jet**, Prop Jets & Maverick helicopter |
 | **Villages** | NW & SE | **Paleto Creek Village** (NW) & **East Valley Village** (SE) connected by **off-road dirt trails**, cottages, pastures & roaming cows |
 | **Wildlife & Crowd** | World-wide | Deer, cows, camels, dogs, soaring seagulls, `cat.glb` companion, and **scaled pedestrians (`1.3×`)** across all cities |
 
 ---
 
-## 🚘 Vehicles & Traffic AI (34 Types)
+## 🚘 Vehicles & Traffic AI (35 Types)
 
 - **Moving Multi-City Traffic:** Civilian cars, trucks, buses, police cruisers, Humvees, and ambulances actively navigate right-hand lanes and intersections across all cities and villages.
 - **GTA-Style Stop-and-Enter:** Step in front of (or beside) any moving road vehicle — it honks and brakes to a halt so you can press **`F`** to board cleanly.
-- **Spawn Separation & Traffic AI:** Minimum spawn/inter-vehicle spacing prevents overlapping piles; parked emergency and military vehicles await at Police HQ, Hospital, Army Base, and Airport runways.
+- **Spawn Separation & Traffic AI:** Minimum spawn/inter-vehicle spacing prevents overlapping piles; parked emergency and military vehicles await at Police HQ, Hospital, Army Base, and the dual Airport runways.
 - **Road vs. Off-Road & Fuel Physics:**
   - Off-road rigs (`tractor`, `rancher`, `sanchez`, `kamaz`, `humvee`, `tank`) keep `90%` speed off-road; `cycle` keeps `72%`; street cars drop to `45%` off-road to reward paved roads and dirt trails.
-  - Per-vehicle petrol tanks (`v.fuel`) and unique **per-vehicle consumption rates** (`fuelBurnRate`: bikes & compact street cars sip fuel `0.09`–`0.14%/s`, heavy trucks/supercars burn `0.30`–`0.52%/s`, Rhino Tank & F-22 Fighter Jet burn `0.78`–`1.10%/s`, while BMX Bicycle & Electric Sky Metro use `0%`), with Nitro/off-road multipliers and `35%` limp speed when empty; refuel at any **Petrol Pump** bay or press **`E`** nearby.
+  - Per-vehicle petrol tanks (`v.fuel`) and unique **per-vehicle consumption rates** (`fuelBurnRate`): the **`jumbojet` (`Suvan AT-400 Jumbo Jet`) consumes the most fuel in the game at `1.85%/s`** (`~2.68%/s` at full quad-turbine takeoff climb), followed by `fighterjet` (`1.10%/s`), `tank` (`0.78%/s`), `aeroplane` (`0.64%/s`), `maverick` (`0.58%/s`), supercars/heavy trucks (`0.30`–`0.52%/s`), bikes & compact street cars (`0.09`–`0.16%/s`), and `cycle`/`metro` (`0%`). Pull into any of the **4 Petrol Pumps** (or press **`E`** nearby) — including landing/taxiing into the **Suvan Airport Aviation Fuel Bay** — to restore `100%` Fuel & Nitro.
 - **Speed Limiter & Cruise Control:** Press **`-` / `+`** (or use the bottom-right HUD buttons) to adjust your top speed limit `%`, and press **`L`** to engage/release steady **Cruise Control**.
 
 <details>
-<summary><strong>📋 Full 34-Vehicle Roster (Click to expand)</strong></summary>
+<summary><strong>📋 Full 35-Vehicle Roster (Click to expand)</strong></summary>
 
 | Category | Vehicles |
 |---|---|
-| **Military & Air Superiority** | `fighterjet` (**F-22 Suvan Fighter Jet** — VTOL `Space` takeoff/climb & armed missiles), `tank` (**Rhino Battle Tank** — 120mm cannon), `humvee` (**Army Humvee 4x4**) |
+| **Aviation & Fuel Heavyweight** | `jumbojet` (**Suvan AT-400 Jumbo Jet** — 4-engine widebody · `264 MPH` · highest fuel burn `1.85%/s` · `JUMBO`), `fighterjet` (**F-22 Suvan Fighter Jet** — VTOL `Space` takeoff/climb & armed missiles), `aeroplane` (**Pacific Prop Jet**), `maverick` (**Helicopter**) |
+| **Military Armor** | `tank` (**Rhino Battle Tank** — 120mm cannon), `humvee` (**Army Humvee 4x4**) |
 | **Emergency & Law** | `cruiser` (**LSPD Police Interceptor** + live traffic patrols), `ambulance` (**Suvan EMS Ambulance** — `+45 HP` paramedic heal on entry) |
 | **Custom `.glb` Supercars & GT** | `ferrari` (**Ferrari Daytona SP3**), `diablo` (**2000 Lamborghini Diablo GT**), `aston` (**2020 Aston Martin Vantage GTE**), `c63` (**2017 LB-Works Mercedes-Benz C63**) |
 | **Custom `.glb` Muscle** | `cuda` (**1971 Plymouth Hemi 'Cuda**), `hellcat` (**2015 Dodge Challenger SRT Hellcat**), `muscle` (**Classic Muscle Coupe**) |
@@ -118,7 +119,7 @@ Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable 
 | **Street & Performance** | `infernus`, `banshee`, `comet`, `kuruma`, `dominator`, `sabre`, `voodoo` (hydraulics via `X`), `taxi`, `rancher` |
 | **Rural & Hauling** | `tractor` (**Swaraj 855 Indian Tractor**), `truck` (**Semi Hauler**) |
 | **Two-Wheelers** | `elita` (**Elita-1 Superbike** `.glb` · 176 MPH), `nrg500` (**NRG-500 Superbike**), `sanchez` (**Dirt Bike**), `cycle` (**BMX Bicycle**) |
-| **Sea, Air & Rail** | `ship` (**Harbor Cruiser**), `maverick` (**Helicopter**), `aeroplane` (**Pacific Prop Jet**), `train` (**Freight Express**), `metro` (**Elevated Sky Monorail**) |
+| **Sea & Rail** | `ship` (**Harbor Cruiser**), `train` (**Freight Express**), `metro` (**Elevated Sky Monorail**) |
 
 </details>
 
@@ -273,7 +274,7 @@ Suvan City showcases **all 14 luxury, exotic, superbike, Dakar rally & flagship 
 
 Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synthesis — zero external `.mp3`/`.wav` assets required:
 
-- **Engine Synthesis Across All 34 Rides:** `33` per-vehicle engine/motor `PROFILES` (with distinct dual-oscillator waveforms, sub-bass mix, harmonic ratios, filter topologies, `WaveShaper` overdrive, 1–7 speed-mapped gears, cylinder-chop LFOs, supercharger whine on `hellcat`/`ferrari`, turbo spool/blow-off on `aston`/`infernus`/`kamaz`/`humvee`/`ambulance`, boxer flat-6 zing on `comet`, afterburner turbine on `fighterjet`, rail clack on `train`, VVVF electric chord sweep on `metro`/`bus`, and wake synthesis on `ship`) plus dedicated twin-blade rotor wash for **`maverick`**.
+- **Engine Synthesis Across All 35 Rides:** `34` per-vehicle engine/motor `PROFILES` (with distinct dual-oscillator waveforms, sub-bass mix, harmonic ratios, filter topologies, `WaveShaper` overdrive, 1–7 speed-mapped gears, cylinder-chop LFOs, supercharger whine on `hellcat`/`ferrari`, turbo spool/blow-off on `aston`/`infernus`/`kamaz`/`humvee`/`ambulance`, boxer flat-6 zing on `comet`, quad high-bypass widebody turbofan roar on `jumbojet`, afterburner turbine on `fighterjet`, rail clack on `train`, VVVF electric chord sweep on `metro`/`bus`, and wake synthesis on `ship`) plus dedicated twin-blade rotor wash for **`maverick`**.
 - **Gunshot Audio (`/sounds/gunshot.mp3`):** Preloaded Web Audio `AudioBuffer` playing the custom sampled gunshot track (`playGunshot`) with zero-latency onset, per-weapon pitch & gain tuning (`pistol`, `smg`, `shotgun`, `rifle`, `rpg`), and separate player/NPC voice channels.
 - **6 Radio Stations (`R` to cycle):**
   1. `Radio Suvan · West Coast G-Funk`
@@ -307,7 +308,7 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 
 ## 📱 SuvanPhone, Map, Website Tools & Cheats
 
-- **SuvanPhone (`/`):** Call Mechanic delivery (including **F-22 Fighter Jet**, **Rhino Tank**, **Army Humvee**, **Suvan EMS Ambulance**, **Elita-1 Superbike**, **Red Bull Kamaz Dakar Truck**, **Swaraj 855 Tractor**, and all custom `.glb` rides), buy weapons/ammo from Ammu-Nation, launch missions, switch Weather/Time, tune Radio, or book Inter-City Transit.
+- **SuvanPhone (`/`):** Call Mechanic delivery (including **Suvan AT-400 Jumbo Jet**, **F-22 Fighter Jet**, **Rhino Tank**, **Army Humvee**, **Suvan EMS Ambulance**, **Elita-1 Superbike**, **Red Bull Kamaz Dakar Truck**, **Swaraj 855 Tractor**, and all custom `.glb` rides), buy weapons/ammo from Ammu-Nation, launch missions, switch Weather/Time, tune Radio, or book Inter-City Transit.
 - **Tactical Map (`M`):** Live interactive SVG map showing cities, rivers, bridges, petrol pumps, Police HQ, Army Base, Hospital, shops, helipads, rail/metro lines, mission beacons, and Fast Travel.
 - **6 Camera Angles (`C` to cycle, `[` Free-Look, `Alt` Rearview, `Right-Click` Aim):** `Medium`, `Far`, `First-Person`, `Close`, `Cinematic`, `Top-Down`.
 - **Installable PWA (`PwaInstallControl`):** Custom Suvan City app icons (`/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`), web manifest (`app/manifest.ts`), and offline-friendly service worker (`public/sw.js`) let you install Suvan City as a native desktop/mobile app directly from Chrome/Edge.
@@ -316,10 +317,11 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 - **Save System:** Progress persists automatically to `localStorage` (`san_palma_save_v1`) for cash, respect, completed missions, stashes, best stunt distance, settings, and city friend affinity.
 
 <details>
-<summary><strong>🎮 All 17 Cheat Codes (Press <code>`</code> to open Cheat Pad or type in-game)</strong></summary>
+<summary><strong>🎮 All 18 Cheat Codes (Press <code>`</code> to open Cheat Pad or type in-game)</strong></summary>
 
 | Code | Aliases | Effect |
 |---|---|---|
+| `JUMBO` | `AT400`, `CONCORDE`, `AIRLINER`, `BIGJET` | Spawn Suvan AT-400 Jumbo Jet (4-Engine Widebody · Max Fuel Burn) |
 | `HESOYAM` | `MONEY` | Full Health, Armor, Vehicle Repair & `+$250,000` |
 | `AEZAKMI` | `NOCOPS` | Clear Wanted Stars & Toggle Never Wanted |
 | `UZUMYMW` | `GUNS`, `WEAPON` | Unlock All Weapons + Carbine + RPG + 999 Ammo & 25 Rockets |
@@ -350,7 +352,7 @@ Powered by `SoundEngine` (`lib/game/audio.ts`) using pure **Web Audio API** synt
 | **Language** | **TypeScript** | `5.9.3` (strict) | End-to-end typed 3D engine state, HUD telemetry, vehicle specs & missions |
 | **3D Graphics & Shaders** | **Three.js** | `0.187.0` (`@types/three`) | Open-world rendering, PBR clearcoat materials, ocean shaders, shadows & instanced particles |
 | **3D Model Pipeline** | **GLTFLoader** & **DRACOLoader** | Three.js addons · Draco `1.5.7` | Runtime decoding, scaling, and wheel-rig extraction for custom `.glb` cars & characters |
-| **Procedural Audio Engine** | **Web Audio API** | Native Browser Audio | Zero-asset synthesizer for 33 vehicle profiles + Maverick rotor, gunshots, sirens & 6 radio stations |
+| **Procedural Audio Engine** | **Web Audio API** | Native Browser Audio | Zero-asset synthesizer for 34 vehicle profiles + Maverick rotor, gunshots, sirens & 6 radio stations |
 | **UI Styling & Motion** | **Tailwind CSS v4** & **Motion** | `4.1.11` · `12.23.24` (`motion/react`) | HUD overlay, 300×180 canvas radar, SuvanPhone, Quickstart, Share & Feedback modals |
 | **Icons & Utilities** | **Lucide React**, `clsx`, `tailwind-merge`, `cva` | `lucide-react` `0.553.0` | Crisp UI iconography and theme-consistent component variants |
 | **Storage & Persistence** | **Vercel Blob** + **`localStorage`** | `@vercel/blob` `^2.9.0` | Private cloud storage for player feedback JSON (`POST /api/feedback`) & client save persistence |
@@ -385,13 +387,13 @@ suvan-city/
 ├── lib/game/
 │   ├── engine.ts               # Core Three.js loop, physics, VTOL jets, traffic AI, crashes, culling, radar
 │   ├── world.ts                # Multi-city terrain, roads, bridges, rivers, petrol pumps, police/army bases
-│   ├── models.ts               # Procedural vehicle/animal/prop meshes, GLB helpers & 17 cheats
+│   ├── models.ts               # Procedural vehicle/animal/prop meshes, GLB helpers & 18 cheats
 │   ├── characters.ts           # Stylized 3D characters, animations, pedestrian & crew presets
-│   ├── audio.ts                # Procedural Web Audio engine (33 PROFILES + Maverick rotor, SFX, 6 stations)
+│   ├── audio.ts                # Procedural Web Audio engine (34 PROFILES + Maverick rotor, SFX, 6 stations)
 │   ├── missions.ts             # 8 mission definitions
 │   ├── textures.ts             # Procedural canvas textures (asphalt, grass, water, shadows)
 │   ├── storage.ts              # LocalStorage persistence
-│   └── types.ts                # Shared TypeScript interfaces & 34 VehicleKind types
+│   └── types.ts                # Shared TypeScript interfaces & 35 VehicleKind types
 └── public/
     ├── models/                 # Custom .glb 3D vehicles, Lucia & Elena characters, cat companion
     ├── sounds/gunshot.mp3      # Custom sampled gunshot audio played via Web Audio AudioBuffer

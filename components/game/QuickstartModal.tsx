@@ -46,11 +46,11 @@ function GuideRow({ icon, children }: { icon: ReactNode; children: ReactNode }) 
 }
 
 const QUICK_CHEATS = [
+  { code: 'JUMBO', desc: 'AT-400 Jet' },
   { code: 'FIGHTERJET', desc: 'F-22 Jet' },
   { code: 'TANK', desc: 'Rhino Tank' },
   { code: 'AMBULANCE', desc: '+45 HP EMS' },
   { code: 'HESOYAM', desc: '+$250k & HP' },
-  { code: 'AEZAKMI', desc: 'No Police' },
 ];
 
 export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartModalProps) {
@@ -275,7 +275,7 @@ export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartMo
                     <span>Type Anytime or Press</span>
                     <KeyCap>`</KeyCap>
                   </span>
-                  <span>17 Total Cheats</span>
+                  <span>18 Total Cheats</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_CHEATS.map((c) => (

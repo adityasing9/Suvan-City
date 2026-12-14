@@ -275,6 +275,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn Red Bull Kamaz Dakar Truck',
     description: 'Drops the Red Bull #500 Kamaz-Master 43509 Dakar rally truck right ahead.',
   },
+  {
+    code: 'JUMBO',
+    aliases: ['JUMBO', 'AT400', 'CONCORDE', 'AIRLINER', 'BIGJET'],
+    label: 'Spawn Suvan AT-400 Jumbo Jet',
+    description: 'Drops the massive 4-engine widebody Jumbo Jet airliner (highest fuel burn) ahead.',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -712,6 +718,20 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     isBike: true,
     isLuxury: true,
     fuelBurnRate: 0.15,
+  },
+  jumbojet: {
+    name: 'Suvan AT-400 Jumbo Jet',
+    kind: 'jumbojet',
+    color: 0xf8fafc,
+    maxSpeed: 96,
+    accel: 34,
+    turnRate: 1.55,
+    length: 14.5,
+    width: 15.6,
+    maxHealth: 420,
+    isAirplane: true,
+    isLuxury: true,
+    fuelBurnRate: 1.85,
   },
 };
 
@@ -1563,6 +1583,9 @@ export function createVehicleVisual(
   if (kind === 'fighterjet') {
     return createFighterJetVisual(customColor, contactShadowTex);
   }
+  if (kind === 'jumbojet') {
+    return createJumboJetVisual(customColor, contactShadowTex);
+  }
   if (kind === 'tank') {
     return createTankVisual(customColor, contactShadowTex);
   }
@@ -2175,6 +2198,209 @@ function createFighterJetVisual(
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(7.2, 8.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots: [],
+    wheelMeshes,
+  };
+}
+
+function createJumboJetVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.jumbojet.color,
+    roughness: 0.2,
+    metalness: 0.38,
+    clearcoat: 1.0,
+  });
+  const liveryGoldMat = new THREE.MeshStandardMaterial({
+    color: '#d97706',
+    roughness: 0.3,
+    metalness: 0.65,
+  });
+  const liveryNavyMat = new THREE.MeshStandardMaterial({
+    color: '#0f172a',
+    roughness: 0.38,
+    metalness: 0.45,
+  });
+  const cowlMat = new THREE.MeshStandardMaterial({
+    color: '#cbd5e1',
+    roughness: 0.22,
+    metalness: 0.85,
+  });
+  const turbineGlowMat = new THREE.MeshStandardMaterial({
+    color: '#fb923c',
+    emissive: '#f97316',
+    emissiveIntensity: 1.9,
+  });
+  const cockpitGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#0f172a',
+    emissive: '#38bdf8',
+    emissiveIntensity: 0.22,
+    roughness: 0.08,
+    metalness: 0.8,
+    clearcoat: 1.0,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fffbeb',
+    emissive: '#fde68a',
+    emissiveIntensity: 1.2,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#ef4444',
+    emissive: '#dc2626',
+    emissiveIntensity: 0.8,
+  });
+  const portGreenMat = new THREE.MeshStandardMaterial({
+    color: '#22c55e',
+    emissive: '#16a34a',
+    emissiveIntensity: 1.3,
+  });
+
+  // Main widebody pressurized cabin cylinder
+  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.42, 11.4, 16), paintMat);
+  fuselage.rotation.x = Math.PI / 2;
+  fuselage.position.set(0, 2.35, -0.3);
+  fuselage.castShadow = true;
+  bodyTilt.add(fuselage);
+
+  // Tapered tail cone & nose radome
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.46, 2.6, 16), paintMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 2.28, 6.7);
+  nose.castShadow = true;
+  bodyTilt.add(nose);
+
+  const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), liveryNavyMat);
+  noseTip.position.set(0, 2.22, 7.95);
+  bodyTilt.add(noseTip);
+
+  const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 0.36, 2.8, 16), paintMat);
+  tailCone.rotation.x = Math.PI / 2;
+  tailCone.position.set(0, 2.48, -7.3);
+  bodyTilt.add(tailCone);
+
+  // Iconic 747/AT-400 upper deck hump + curved flight deck visor
+  const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.92, 4.9), paintMat);
+  upperDeck.position.set(0, 3.55, 3.65);
+  upperDeck.castShadow = true;
+  bodyTilt.add(upperDeck);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.48, 1.35), cockpitGlassMat);
+  windshield.position.set(0, 3.56, 5.75);
+  windshield.rotation.x = 0.25;
+  bodyTilt.add(windshield);
+
+  // Suvan Air navy/gold airline cheatline & passenger window strips along both flanks
+  [-1, 1].forEach((side) => {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 11.0), liveryGoldMat);
+    stripe.position.set(side * 1.47, 2.35, -0.2);
+    const windows = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 9.6), cockpitGlassMat);
+    windows.position.set(side * 1.47, 2.74, -0.1);
+    bodyTilt.add(stripe, windows);
+  });
+
+  // Swept widebody main wings (15.6m span) + upturned winglets + 4 underwing high-bypass turbofans
+  [-1, 1].forEach((side) => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.22, 3.2), paintMat);
+    wing.position.set(side * 4.2, 2.05, -0.45);
+    wing.rotation.y = side * -0.42;
+    wing.rotation.z = side * 0.045;
+    wing.castShadow = true;
+    bodyTilt.add(wing);
+
+    const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.05, 0.95), liveryNavyMat);
+    winglet.position.set(side * 7.65, 2.68, -2.05);
+    winglet.rotation.z = side * -0.22;
+    bodyTilt.add(winglet);
+
+    const navLight = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 8, 8),
+      side < 0 ? brakeLightMat : portGreenMat
+    );
+    navLight.position.set(side * 7.75, 2.25, -1.9);
+    bodyTilt.add(navLight);
+
+    // Dual underwing high-bypass turbofan jet engines per wing (4 engines total!)
+    [2.75, 5.15].forEach((ex, idx) => {
+      const ez = idx === 0 ? 0.55 : -0.45;
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.58, 1.35), darkTrimMat);
+      pylon.position.set(side * ex, 1.72, ez - 0.15);
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 2.05, 14), paintMat);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(side * ex, 1.38, ez);
+      pod.castShadow = true;
+      const intakeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.28, 14), cowlMat);
+      intakeRing.rotation.x = Math.PI / 2;
+      intakeRing.position.set(side * ex, 1.38, ez + 0.96);
+      const fanCore = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 12), liveryNavyMat);
+      fanCore.rotation.x = Math.PI / 2;
+      fanCore.position.set(side * ex, 1.38, ez + 0.85);
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.42, 12), turbineGlowMat);
+      exhaust.rotation.x = Math.PI / 2;
+      exhaust.position.set(side * ex, 1.38, ez - 1.05);
+      bodyTilt.add(pylon, pod, intakeRing, fanCore, exhaust);
+    });
+
+    // Horizontal rear tailplane stabilizers
+    const hStab = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, 1.45), liveryNavyMat);
+    hStab.position.set(side * 1.65, 2.55, -7.25);
+    hStab.rotation.y = side * -0.38;
+    bodyTilt.add(hStab);
+  });
+
+  // Tall swept vertical tail fin with Suvan gold crest
+  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.6, 2.45), liveryNavyMat);
+  tailFin.position.set(0, 4.35, -7.15);
+  tailFin.rotation.x = -0.36;
+  tailFin.castShadow = true;
+  const tailGold = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.25, 1.35), liveryGoldMat);
+  tailGold.position.set(0, 4.95, -7.35);
+  tailGold.rotation.x = -0.36;
+  bodyTilt.add(tailFin, tailGold);
+
+  // Heavy tricycle landing gear struts & bogie tires
+  const noseLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), headlightMat);
+  noseLight.position.set(0, 1.0, 5.65);
+  bodyTilt.add(noseLight);
+
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [0, 0.48, 5.4],
+    [-1.85, 0.52, -0.55],
+    [1.85, 0.52, -0.55],
+    [-1.85, 0.52, -1.65],
+    [1.85, 0.52, -1.65],
+  ].forEach(([wx, wy, wz]) => {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.95, 6), cowlMat);
+    strut.position.set(wx, wy + 0.5, wz);
+    const wg = new THREE.Group();
+    wg.position.set(wx, wy, wz);
+    const tire = new THREE.Mesh(tireGeo, tireMat);
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    wg.add(tire, rim);
+    bodyTilt.add(strut, wg);
+    wheelMeshes.push(wg);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(15.5, 17.5),
     new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.45, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;

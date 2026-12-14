@@ -781,11 +781,12 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('comet', 48, -368, 0x0ea5e9);
     this.spawnTrafficVehicle('nrg500', 110, -354, 0xf43f5e);
 
-    // Suvan Intl Airport Jets, Maverick & Airport Truck
-    this.spawnVehicle('aeroplane', 474, -88, 0, 'parked', 0xf8fafc);
-    this.spawnVehicle('aeroplane', 474, 22, Math.PI * 0.5, 'parked', 0x0284c7);
+    // Suvan Intl Airport Widebody Jumbo Jet, Prop Jets, Maverick & Airport Truck
+    this.spawnVehicle('jumbojet', 524, -230, 0, 'parked', 0xf8fafc);
+    this.spawnVehicle('aeroplane', 492, -290, 0, 'parked', 0xf8fafc);
+    this.spawnVehicle('aeroplane', 494, 34, Math.PI * 0.5, 'parked', 0x0284c7);
     this.spawnVehicle('aeroplane', -160, -24, 0, 'parked', 0xef4444);
-    this.spawnVehicle('maverick', 488, -82, Math.PI, 'parked', 0xf59e0b);
+    this.spawnVehicle('maverick', 490, -68, Math.PI, 'parked', 0xf59e0b);
     this.spawnTrafficVehicle('truck', 440, -20, 0xeab308);
     this.spawnVehicle('ship', -182, 138, Math.PI, 'parked', 0x0284c7);
     this.spawnVehicle('ship', -105, 209, Math.PI * 0.5, 'parked', 0x0f766e);
@@ -912,8 +913,8 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('cruiser', -40, 320);
     this.spawnTrafficVehicle('cruiser', 40, -340);
 
-    // Armed Fighter Jets (Clear Runway at Suvan Airport & Clear Santa Playa Beach Strip!)
-    this.spawnVehicle('fighterjet', 510, -70, 0, 'parked');
+    // Armed Fighter Jets (Parallel Runway 01R at Suvan Airport & Clear Santa Playa Beach Strip!)
+    this.spawnVehicle('fighterjet', 574, -180, 0, 'parked');
     this.spawnVehicle('fighterjet', -158, -108, 0, 'parked');
 
     // Emergency Ambulances at Suvan Capital General Hospital & City Patrol Traffic
@@ -923,7 +924,7 @@ export class SanPalmaEngine {
 
     // Army Vehicles at Fort Suvan (80, -80) & Airport Airbase + Humvee Patrol Traffic
     this.spawnVehicle('tank', 76, -64, 0, 'parked');
-    this.spawnVehicle('tank', 456, 86, -Math.PI * 0.5, 'parked');
+    this.spawnVehicle('tank', 468, 128, -Math.PI * 0.5, 'parked');
     this.spawnVehicle('humvee', 66, -74, 0, 'parked');
     this.spawnTrafficVehicle('humvee', 40, -80);
     this.spawnTrafficVehicle('humvee', 360, -80);
@@ -1812,10 +1813,15 @@ export class SanPalmaEngine {
     const ax = this.getActorX();
     const az = this.getActorZ();
     const yaw = this.getActorYaw();
-    const dist = kind === 'maverick' || kind === 'aeroplane' ? 11.0 : 7.2;
+    const dist =
+      kind === 'jumbojet'
+        ? 15.5
+        : kind === 'maverick' || kind === 'aeroplane' || kind === 'fighterjet'
+          ? 11.0
+          : 7.2;
     const tx = THREE.MathUtils.clamp(ax + Math.sin(yaw) * dist, PLAYABLE_MIN_X + 8, PLAYABLE_MAX_X - 8);
     const tz = THREE.MathUtils.clamp(az + Math.cos(yaw) * dist, PLAYABLE_MIN_Z + 8, PLAYABLE_MAX_Z - 8);
-    const safe = this.resolveCircleVsColliders(tx, tz, 2.4, this.world.colliders);
+    const safe = this.resolveCircleVsColliders(tx, tz, kind === 'jumbojet' ? 4.2 : 2.4, this.world.colliders);
     const colorMap: Partial<Record<VehicleKind, number>> = {
       tractor: 0xdc2626,
       infernus: 0xf8fafc,
@@ -2014,6 +2020,8 @@ export class SanPalmaEngine {
       spawnAhead('elita', 5.8);
     } else if (match.code === 'REDBULL') {
       spawnAhead('kamaz', 8.5);
+    } else if (match.code === 'JUMBO') {
+      spawnAhead('jumbojet', 15.5, 0xf8fafc);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -2715,7 +2723,7 @@ export class SanPalmaEngine {
       venturas: { x: 360, z: 40, label: 'Venturas City' },
       southport: { x: -40, z: 340, label: 'Southport Harbor' },
       northwood: { x: 40, z: -360, label: 'Northwood Valley' },
-      airport: { x: 486, z: -20, label: 'Suvan Intl Airport' },
+      airport: { x: 492, z: -20, label: 'Suvan Intl Airport' },
       paleto_village: { x: -136, z: -360, label: 'Paleto Creek Village' },
       east_village: { x: 308, z: 270, label: 'East Valley Village' },
       desert: { x: 430, z: 275, label: 'Suvan Desert' },
@@ -4843,6 +4851,27 @@ export class SanPalmaEngine {
     return v.fuel > 0 ? 1.0 : spec.isAirplane || spec.isHelicopter || spec.isBoat ? 0.42 : 0.35;
   }
 
+  private tryAutoRefuelAtPump(v: VehicleEntity, radius = 7.5): void {
+    if (this.elapsedSec - this.lastRefuelAt <= 2.0 || (v.fuel >= 99 && this.nitro >= 99)) return;
+    for (const pp of PETROL_PUMPS) {
+      if (Math.hypot(v.x - pp.x, v.z - pp.z) < radius) {
+        this.lastRefuelAt = this.elapsedSec;
+        v.fuel = 100;
+        v.lowFuelWarned = false;
+        this.nitro = 100;
+        v.health = Math.min(v.maxHealth, v.health + 20);
+        this.audio.playPickup();
+        this.spawnBurst(v.x, v.y + 0.9, v.z, 0xf59e0b, 14);
+        this.showBanner({
+          kind: 'info',
+          title: 'PETROL PUMP REFUEL',
+          subtitle: `${pp.name} · 100% Fuel & Nitro restored`,
+        });
+        break;
+      }
+    }
+  }
+
   private updatePlayerAirplane(v: VehicleEntity, dt: number): void {
     const spec = VEHICLE_SPECS[v.kind];
     const throttle =
@@ -4858,38 +4887,49 @@ export class SanPalmaEngine {
       this.heldKeys.has('ControlLeft');
 
     const isJet = v.kind === 'fighterjet';
+    const isJumbo = v.kind === 'jumbojet';
     const groundY = Math.max(0.05, groundHeightAt(v.x, v.z));
     const load = throttle > 0 || climb ? 1.0 : v.y > groundY + 0.5 ? 0.45 : 0.08;
-    const fuelMult = this.consumeVehicleFuel(v, load, isJet && (climb || throttle > 0) ? 1.35 : 1.0, dt);
+    const thrustBoost = isJumbo && (climb || throttle > 0) ? 1.45 : isJet && (climb || throttle > 0) ? 1.35 : 1.0;
+    const fuelMult = this.consumeVehicleFuel(v, load, thrustBoost, dt);
 
     const targetSpeed =
       throttle > 0 ? spec.maxSpeed * fuelMult : throttle < 0 ? 0 : Math.max(0, v.speed * 0.92);
-    v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? (isJet ? 2.8 : 1.9) : 0.9, dt);
+    v.speed = THREE.MathUtils.damp(
+      v.speed,
+      targetSpeed,
+      throttle !== 0 ? (isJet ? 2.8 : isJumbo ? 1.45 : 1.9) : 0.9,
+      dt
+    );
     v.rotorSpeed = 16 + (v.speed / spec.maxSpeed) * 28;
 
-    const canFly = isJet ? (climb || v.speed > 6 || v.y > groundY + 0.5) : v.speed > 9;
-    const climbRate = isJet ? 26 : 15;
-    const diveRate = isJet ? -22 : -12;
+    const canFly = isJet
+      ? climb || v.speed > 6 || v.y > groundY + 0.5
+      : isJumbo
+        ? (climb && v.speed > 9) || v.speed > 20 || v.y > groundY + 0.5
+        : v.speed > 9;
+    const climbRate = isJet ? 26 : isJumbo ? 19 : 15;
+    const diveRate = isJet ? -22 : isJumbo ? -14 : -12;
     const targetVy =
       climb && canFly
         ? climbRate
         : dive && v.y > groundY + 0.3
           ? diveRate
-          : isJet && v.speed > 26 && v.y < groundY + 5
+          : (isJet || isJumbo) && v.speed > (isJumbo ? 32 : 26) && v.y < groundY + 5
             ? 6
             : canFly
               ? 0
               : -6;
     v.vy = THREE.MathUtils.damp(v.vy, targetVy, 3.6, dt);
-    v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, isJet ? 135 : 95);
+    v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, isJumbo ? 155 : isJet ? 135 : 95);
 
-    v.yaw += turnInput * spec.turnRate * dt * (v.y > groundY + 0.5 ? 1 : 0.7);
+    v.yaw += turnInput * spec.turnRate * dt * (v.y > groundY + 0.5 ? 1 : isJumbo ? 0.65 : 0.7);
     v.x += Math.sin(v.yaw) * v.speed * dt;
     v.z += Math.cos(v.yaw) * v.speed * dt;
     v.x = THREE.MathUtils.clamp(v.x, PLAYABLE_MIN_X - 40, PLAYABLE_MAX_X + 30);
     v.z = THREE.MathUtils.clamp(v.z, PLAYABLE_MIN_Z - 40, PLAYABLE_MAX_Z + 30);
 
-    const col = this.resolveCircleVsColliders(v.x, v.z, 2.4, this.world.colliders, v.y);
+    const col = this.resolveCircleVsColliders(v.x, v.z, isJumbo ? 4.2 : 2.4, this.world.colliders, v.y);
     if (col.hit) {
       v.x = col.x;
       v.z = col.z;
@@ -4897,8 +4937,22 @@ export class SanPalmaEngine {
       this.audio.playImpact(0.5);
     }
 
-    v.pitchTilt = THREE.MathUtils.damp(v.pitchTilt, climb && canFly ? (isJet ? -0.28 : -0.22) : dive && v.y > groundY + 0.5 ? 0.22 : 0, 5, dt);
-    v.rollTilt = THREE.MathUtils.damp(v.rollTilt, -turnInput * (v.y > groundY + 0.5 ? (isJet ? 0.58 : 0.42) : 0.05), 5, dt);
+    if (v.y < groundY + 3.2) {
+      this.tryAutoRefuelAtPump(v, isJumbo ? 11.5 : 8.5);
+    }
+
+    v.pitchTilt = THREE.MathUtils.damp(
+      v.pitchTilt,
+      climb && canFly ? (isJet ? -0.28 : isJumbo ? -0.19 : -0.22) : dive && v.y > groundY + 0.5 ? (isJumbo ? 0.16 : 0.22) : 0,
+      5,
+      dt
+    );
+    v.rollTilt = THREE.MathUtils.damp(
+      v.rollTilt,
+      -turnInput * (v.y > groundY + 0.5 ? (isJet ? 0.58 : isJumbo ? 0.36 : 0.42) : 0.05),
+      5,
+      dt
+    );
 
     this.playerX = v.x;
     this.playerY = v.y;
@@ -5108,6 +5162,10 @@ export class SanPalmaEngine {
       v.rollTilt = THREE.MathUtils.damp(v.rollTilt, 0, 8, dt);
     }
 
+    if (v.y < groundY + 3.5) {
+      this.tryAutoRefuelAtPump(v, 8.5);
+    }
+
     this.playerX = v.x;
     this.playerY = v.y;
     this.playerZ = v.z;
@@ -5165,7 +5223,7 @@ export class SanPalmaEngine {
       this.updatePlayerHelicopter(v, dt);
       return;
     }
-    if (v.kind === 'aeroplane' || v.kind === 'fighterjet') {
+    if (v.kind === 'aeroplane' || v.kind === 'fighterjet' || v.kind === 'jumbojet') {
       this.updatePlayerAirplane(v, dt);
       return;
     }
@@ -5305,25 +5363,7 @@ export class SanPalmaEngine {
       }
 
       // Auto-Refuel & Recharge Nitro when driving into any Petrol Pump Station bay!
-      if (this.elapsedSec - this.lastRefuelAt > 2.0 && (v.fuel < 99 || this.nitro < 99)) {
-        for (const pp of PETROL_PUMPS) {
-          if (Math.hypot(v.x - pp.x, v.z - pp.z) < 7.5) {
-            this.lastRefuelAt = this.elapsedSec;
-            v.fuel = 100;
-            v.lowFuelWarned = false;
-            this.nitro = 100;
-            v.health = Math.min(v.maxHealth, v.health + 20);
-            this.audio.playPickup();
-            this.spawnBurst(v.x, v.y + 0.9, v.z, 0xf59e0b, 14);
-            this.showBanner({
-              kind: 'info',
-              title: 'PETROL PUMP REFUEL',
-              subtitle: `${pp.name} · 100% Fuel & Nitro restored`,
-            });
-            break;
-          }
-        }
-      }
+      this.tryAutoRefuelAtPump(v, 7.5);
 
       if (v.speed > maxSpd) {
         v.speed = THREE.MathUtils.damp(v.speed, maxSpd, 4.5, dt);
@@ -6698,6 +6738,7 @@ export class SanPalmaEngine {
     const az = this.getActorZ();
     const yaw = this.getActorYaw();
     const isHeli = this.currentVehicle?.kind === 'maverick';
+    const isJumbo = this.currentVehicle?.kind === 'jumbojet';
     const isBike = Boolean(this.currentVehicle && VEHICLE_SPECS[this.currentVehicle.kind].isBike);
     const lookBehind = this.isLookingBehindActive();
     const aiming = this.isAimingActive();
@@ -6736,8 +6777,8 @@ export class SanPalmaEngine {
     if (this.cameraMode === 'first_person') {
       minCamClearance = 0.35;
       if (this.currentVehicle) {
-        const fwdOff = isHeli ? 1.15 : isBike ? 0.38 : 0.62;
-        const eyeHeight = isHeli ? 2.15 : isBike ? 1.58 : 1.48;
+        const fwdOff = isJumbo ? 6.2 : isHeli ? 1.15 : isBike ? 0.38 : 0.62;
+        const eyeHeight = isJumbo ? 3.65 : isHeli ? 2.15 : isBike ? 1.58 : 1.48;
         const lookYaw = lookBehind ? yaw + Math.PI : this.camOrbitYaw + Math.PI;
         const lookPitch = THREE.MathUtils.clamp(this.camOrbitPitch * 0.65, -0.38, 0.42);
 
@@ -6774,7 +6815,7 @@ export class SanPalmaEngine {
       }
     } else if (this.cameraMode === 'top_down') {
       const zoomScale = 1 + this.cameraZoom;
-      const topHeight = (isHeli ? 44 : this.currentVehicle ? 36 + spdNorm * 16 : 26) * zoomScale;
+      const topHeight = (isJumbo ? 68 : isHeli ? 44 : this.currentVehicle ? 36 + spdNorm * 16 : 26) * zoomScale;
       _vecA.set(ax, ay + topHeight, az + 5.5);
       _vecB.set(ax, ay + 0.8, az);
       const damp = 1 - Math.exp(-8.5 * dt);
@@ -6789,32 +6830,32 @@ export class SanPalmaEngine {
       }
       const shot = this.cinematicShotIndex;
       let angle = yaw + Math.PI;
-      let dist = isHeli ? 20 : this.currentVehicle ? 10.5 : 6.0;
-      let height = isHeli ? 6.5 : 2.6;
+      let dist = isJumbo ? 29 : isHeli ? 20 : this.currentVehicle ? 10.5 : 6.0;
+      let height = isJumbo ? 9.5 : isHeli ? 6.5 : 2.6;
 
       if (shot === 0) {
         // Low Front-Quarter Hero Wheel Shot
         angle = yaw + 0.62;
-        dist = isHeli ? 19 : this.currentVehicle ? 9.4 : 5.4;
-        height = isHeli ? 4.4 : 1.5;
+        dist = isJumbo ? 28 : isHeli ? 19 : this.currentVehicle ? 9.4 : 5.4;
+        height = isJumbo ? 6.2 : isHeli ? 4.4 : 1.5;
         desiredFov = 48;
       } else if (shot === 1) {
         // Sweeping Elevated Dolly Crane
         angle = yaw + Math.PI + Math.sin(this.elapsedSec * 0.36) * 1.15;
-        dist = isHeli ? 25 : this.currentVehicle ? 15.8 : 9.8;
-        height = isHeli ? 10.5 : 7.6;
+        dist = isJumbo ? 36 : isHeli ? 25 : this.currentVehicle ? 15.8 : 9.8;
+        height = isJumbo ? 15.5 : isHeli ? 10.5 : 7.6;
         desiredFov = 52;
       } else if (shot === 2) {
         // Tight Side-Profile Tracking Shot
         angle = yaw + Math.PI * 0.52;
-        dist = isHeli ? 18 : this.currentVehicle ? 8.2 : 4.8;
-        height = isHeli ? 3.8 : 1.8;
+        dist = isJumbo ? 26 : isHeli ? 18 : this.currentVehicle ? 8.2 : 4.8;
+        height = isJumbo ? 5.2 : isHeli ? 3.8 : 1.8;
         desiredFov = 50;
       } else {
         // High Rear Diagonal Pursuit
         angle = yaw + Math.PI - 0.58;
-        dist = isHeli ? 23 : this.currentVehicle ? 13.5 : 8.2;
-        height = isHeli ? 8.8 : 5.2;
+        dist = isJumbo ? 33 : isHeli ? 23 : this.currentVehicle ? 13.5 : 8.2;
+        height = isJumbo ? 12.5 : isHeli ? 8.8 : 5.2;
         desiredFov = 54;
       }
 
@@ -6834,15 +6875,15 @@ export class SanPalmaEngine {
         baseHeight = 1.92;
         desiredFov = 46;
       } else if (this.cameraMode === 'close') {
-        baseDist = isHeli ? 13.5 : this.currentVehicle ? 6.6 : 3.9;
-        baseHeight = isHeli ? 5.2 : this.currentVehicle ? 2.65 : 2.05;
+        baseDist = isJumbo ? 16.5 : isHeli ? 13.5 : this.currentVehicle ? 6.6 : 3.9;
+        baseHeight = isJumbo ? 6.2 : isHeli ? 5.2 : this.currentVehicle ? 2.65 : 2.05;
       } else if (this.cameraMode === 'far') {
-        baseDist = isHeli ? 24.5 : this.currentVehicle ? 14.5 : 9.2;
-        baseHeight = isHeli ? 9.5 : this.currentVehicle ? 6.0 : 4.3;
+        baseDist = isJumbo ? 34.0 : isHeli ? 24.5 : this.currentVehicle ? 14.5 : 9.2;
+        baseHeight = isJumbo ? 13.0 : isHeli ? 9.5 : this.currentVehicle ? 6.0 : 4.3;
       } else {
         // medium (default)
-        baseDist = isHeli ? 18.5 : this.currentVehicle ? 9.8 : 6.4;
-        baseHeight = isHeli ? 7.0 : this.currentVehicle ? 4.0 : 3.0;
+        baseDist = isJumbo ? 24.5 : isHeli ? 18.5 : this.currentVehicle ? 9.8 : 6.4;
+        baseHeight = isJumbo ? 9.2 : isHeli ? 7.0 : this.currentVehicle ? 4.0 : 3.0;
       }
       if (aiming && this.currentVehicle && !lookBehind) {
         desiredFov = Math.max(42, desiredFov - 10);
@@ -7091,14 +7132,28 @@ export class SanPalmaEngine {
       ctx.lineTo(wx(128), wz(rz));
       ctx.stroke();
     }
-    // Suvan Intl Airport Apron & Runway
+    // Suvan Intl Airport Apron, Cross Taxiways & Dual Super-Runways
     ctx.fillStyle = '#3f3f46';
-    ctx.fillRect(wx(448), wz(-128), 88 * scale, 256 * scale);
+    ctx.fillRect(wx(448), wz(-385), 152 * scale, 530 * scale);
+    ctx.strokeStyle = '#71717a';
+    ctx.lineWidth = 1.6;
+    for (const tz of [-245, -85, 75]) {
+      ctx.beginPath();
+      ctx.moveTo(wx(472), wz(tz));
+      ctx.lineTo(wx(585), wz(tz));
+      ctx.stroke();
+    }
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(wx(510), wz(-115));
-    ctx.lineTo(wx(510), wz(115));
+    ctx.moveTo(wx(524), wz(-370));
+    ctx.lineTo(wx(524), wz(130));
+    ctx.stroke();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(wx(574), wz(-330));
+    ctx.lineTo(wx(574), wz(90));
     ctx.stroke();
     // Railway (x = 156) & Elevated Metro (z = -40)
     ctx.strokeStyle = '#a8a29e';
@@ -7433,7 +7488,9 @@ export class SanPalmaEngine {
       : 0;
     const isHeli = this.currentVehicle?.kind === 'maverick';
     const isPlane =
-      this.currentVehicle?.kind === 'aeroplane' || this.currentVehicle?.kind === 'fighterjet';
+      this.currentVehicle?.kind === 'aeroplane' ||
+      this.currentVehicle?.kind === 'fighterjet' ||
+      this.currentVehicle?.kind === 'jumbojet';
     const isShip = this.currentVehicle?.kind === 'ship';
     const isTrain = this.currentVehicle?.kind === 'train';
     const isMetro = this.currentVehicle?.kind === 'metro';

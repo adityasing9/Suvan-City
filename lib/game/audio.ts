@@ -869,6 +869,14 @@ export class GameAudio {
           turbineBaseHz: 1650, turbineSpanHz: 3100, turbineGain: 0.16,
           gainBase: 0.36, gainSpan: 0.2, exFreqMin: 1200, exFreqSpan: 2600, exGainBase: 0.32, exGainSpan: 0.28,
         },
+        // Suvan AT-400 Jumbo Jet: thunderous 4-engine widebody high-bypass turbofan roar + deep spool rumble!
+        jumbojet: {
+          baseHz: 52, revSpanHz: 115, gearStepHz: 0, gears: 1, harmRatio: 1.503, osc2Mix: 0.72, subMix: 1.0,
+          osc1Type: 'sawtooth', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 480, filterSpan: 2200, filterQ: 2.2, drive: 2.9,
+          lfoHzBase: 14, lfoHzSpan: 18, lfoAmpDepth: 0.08,
+          turbineBaseHz: 620, turbineSpanHz: 1480, turbineGain: 0.145,
+          gainBase: 0.42, gainSpan: 0.22, exFreqMin: 520, exFreqSpan: 1750, exGainBase: 0.34, exGainSpan: 0.32,
+        },
         // Rhino Army Battle Tank: 1500 HP turbine + armored track clank
         tank: {
           baseHz: 52, revSpanHz: 95, gearStepHz: 0, gears: 1, harmRatio: 1.25, osc2Mix: 0.85, subMix: 1.0,

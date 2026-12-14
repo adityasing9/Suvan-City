@@ -48,6 +48,7 @@ interface SmartphoneOverlayProps {
 }
 
 const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
+  { kind: 'jumbojet', name: 'Suvan AT-400 Jumbo Jet', tag: '264 MPH · Max Fuel Burn' },
   { kind: 'fighterjet', name: 'F-22 Suvan Fighter Jet', tag: '240 MPH · Armed Jet' },
   { kind: 'tank', name: 'Rhino Battle Tank', tag: '120mm Cannon · Armor' },
   { kind: 'humvee', name: 'Army Humvee 4x4', tag: '100 MPH · Military' },
@@ -567,7 +568,7 @@ export function SmartphoneOverlay({
               <div className="space-y-1.5">
                 {(
                   [
-                    { id: 'airport', name: 'Suvan Intl Airport', sub: 'Runway, ATC Tower, Jets & Metro' },
+                    { id: 'airport', name: 'Suvan Intl Airport', sub: 'Dual 500m Runways & Jumbo Jet' },
                     { id: 'downtown', name: 'Suvan City (Capital)', sub: 'Capital Hall, Central Park, Hospital & Shops' },
                     { id: 'desert', name: 'Suvan Desert', sub: 'Golden Dunes, Cacti, Camels & Oasis' },
                     { id: 'venturas', name: 'Venturas City', sub: 'East City · Casino Towers & Helipad' },
