@@ -275,7 +275,7 @@ export function QuickstartModal({ hud, onClose, onStartFromTitle }: QuickstartMo
                     <span>Type Anytime or Press</span>
                     <KeyCap>`</KeyCap>
                   </span>
-                  <span>29 Total Cheats</span>
+                  <span>31 Total Cheats</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_CHEATS.map((c) => (

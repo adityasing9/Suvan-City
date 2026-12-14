@@ -9,6 +9,24 @@ export interface ColliderBox {
   maxZ: number;
   maxY: number;
   minY?: number;
+  disabled?: boolean;
+}
+
+export interface DestructibleBuilding {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  maxH: number;
+  group: THREE.Group;
+  rubbleGroup: THREE.Group;
+  colliders: ColliderBox[];
+  health: number;
+  maxHealth: number;
+  destroyed: boolean;
+  collapseProgress: number;
 }
 
 export interface StuntRamp {
@@ -71,6 +89,8 @@ export interface ConstructionSiteData {
   stagesGroup: THREE.Group;
   stageMeshes: THREE.Object3D[];
   craneArm?: THREE.Group;
+  trolley?: THREE.Group;
+  mixerDrum?: THREE.Mesh;
 }
 
 export interface BuildingWorkerSpot {
@@ -80,6 +100,7 @@ export interface BuildingWorkerSpot {
   yaw: number;
   patrolRadius: number;
   buildingName: string;
+  role?: 'worker' | 'dancer';
 }
 
 export interface CableCarSystemData {
@@ -95,6 +116,8 @@ export interface CableCarSystemData {
 export interface WorldData {
   root: THREE.Group;
   colliders: ColliderBox[];
+  destructibleBuildings: DestructibleBuilding[];
+  clubAnimMats: THREE.MeshStandardMaterial[];
   ramps: StuntRamp[];
   sprayZones: PayNSprayZone[];
   stashes: CashStash[];
@@ -183,6 +206,17 @@ export const CINEMA_SPOTS = [
   { id: 'imax', name: 'Suvan Imperial IMAX Cinema', x: -94, z: 24 },
   { id: 'drivein', name: 'Venturas Starlight Drive-In', x: 304, z: 80 },
 ] as const;
+export const TELECOM_SPOTS = [
+  { id: 'jio_capital', brand: 'jio' as const, name: 'Jio Digital Life Store', short: 'JIO', x: -94, z: -102, color: '#2563eb' },
+  { id: 'jio_southport', brand: 'jio' as const, name: 'Jio Plaza 5G Southport', short: 'JIO', x: -95, z: 325, color: '#2563eb' },
+  { id: 'airtel_venturas', brand: 'airtel' as const, name: 'Airtel 5G Store Venturas', short: 'AIR', x: 385, z: -55, color: '#ef4444' },
+  { id: 'airtel_southport', brand: 'airtel' as const, name: 'Airtel Xstream Hub', short: 'AIR', x: -15, z: 405, color: '#ef4444' },
+] as const;
+export const CLUB_SPOTS = [
+  { id: 'club_suvan', name: 'Club Suvan VIP', x: 95, z: -26, yaw: Math.PI },
+  { id: 'club_inferno', name: 'Venturas Inferno Club', x: 304, z: 106, yaw: 0 },
+] as const;
+export const PARTY_HOUSE_POS = { x: 12, z: -228, name: 'Suvan VIP Pool Party House' } as const;
 export const CABLE_CAR_STATIONS = {
   base: { x: 16, z: -422, name: 'Northwood Cableway Base' },
   summit: { x: 22, z: -512, name: 'Mount Suvan Summit Terminal' },
@@ -485,6 +519,8 @@ export function getRampHeightAt(
 export function buildOpenWorld(textures: WorldTextures): WorldData {
   const root = new THREE.Group();
   const colliders: ColliderBox[] = [];
+  const destructibleBuildings: DestructibleBuilding[] = [];
+  const clubAnimMats: THREE.MeshStandardMaterial[] = [];
   const ramps: StuntRamp[] = [];
   const sprayZones: PayNSprayZone[] = [];
   const stashes: CashStash[] = [];
@@ -836,7 +872,36 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     return mat;
   });
 
-  // Helper: Composite Multi-Part Tower / Building (4–6 parts + AABB collider)
+  // Shared rubble geometry/materials for JCB-destructible buildings (Zero runtime alloc!)
+  const rubbleSlabMat = track(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.94 }));
+  const rubbleChunkMat = track(new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.92 }));
+  const rebarSteelMat = track(new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.75, metalness: 0.5 }));
+  const rubbleChunkGeo = track(new THREE.BoxGeometry(2.6, 1.35, 2.2));
+  const rubbleBeamGeo = track(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 5));
+
+  const createBuildingRubble = (cx: number, baseY: number, cz: number, w: number, d: number): THREE.Group => {
+    const rGroup = new THREE.Group();
+    rGroup.position.set(cx, baseY, cz);
+    const pad = new THREE.Mesh(track(new THREE.BoxGeometry(w * 0.92, 0.45, d * 0.92)), rubbleSlabMat);
+    pad.position.y = 0.22;
+    pad.receiveShadow = true;
+    rGroup.add(pad);
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const chunk = new THREE.Mesh(rubbleChunkGeo, rubbleChunkMat);
+      chunk.position.set(Math.cos(ang) * w * 0.22, 0.72 + (i % 2) * 0.35, Math.sin(ang) * d * 0.22);
+      chunk.rotation.set(0.25 * i, ang, 0.18 * (i % 3));
+      const beam = new THREE.Mesh(rubbleBeamGeo, rebarSteelMat);
+      beam.position.set(Math.cos(ang) * w * 0.16, 1.25, Math.sin(ang) * d * 0.16);
+      beam.rotation.set(0.45, ang, -0.35);
+      rGroup.add(chunk, beam);
+    }
+    rGroup.visible = false;
+    root.add(rGroup);
+    return rGroup;
+  };
+
+  // Helper: Composite Multi-Part Tower / Building (Destructible by JCB!)
   const addTowerBuilding = (
     cx: number,
     cz: number,
@@ -900,13 +965,14 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     }
 
     root.add(group);
-    colliders.push({
+    const bCollider: ColliderBox = {
       minX: cx - (w + 0.8) * 0.5,
       maxX: cx + (w + 0.8) * 0.5,
       minZ: cz - (d + 0.8) * 0.5,
       maxZ: cz + (d + 0.8) * 0.5,
       maxY: baseY + h + 2,
-    });
+    };
+    colliders.push(bCollider);
 
     // Populate rooftop builders & exterior steel-scaffold maintenance crews on major towers!
     if (h >= 24) {
@@ -920,32 +986,48 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       });
     }
     if (withHelipad) {
-      // Attach visible 2-tier steel exterior construction scaffold with work deck on tall towers
+      // Attach visible 2-tier steel exterior construction scaffold inside building group so it collapses together!
       const scaffMat = track(new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.55, metalness: 0.45 }));
       const deckMat = track(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.8 }));
-      const deckY = baseY + h * 0.52;
-      const sx = cx;
-      const sz = cz + d * 0.5 + 1.8;
+      const deckY = h * 0.52;
+      const sz = d * 0.5 + 1.8;
       const deck = new THREE.Mesh(track(new THREE.BoxGeometry(w * 0.8, 0.35, 2.8)), deckMat);
-      deck.position.set(sx, deckY, sz);
+      deck.position.set(0, deckY, sz);
       deck.castShadow = true;
       const rail = new THREE.Mesh(track(new THREE.BoxGeometry(w * 0.8, 0.9, 0.12)), scaffMat);
-      rail.position.set(sx, deckY + 0.65, sz + 1.35);
+      rail.position.set(0, deckY + 0.65, sz + 1.35);
       [-w * 0.36, w * 0.36].forEach((px) => {
         const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.16, h * 0.58, 6)), scaffMat);
-        post.position.set(cx + px, baseY + h * 0.29, sz + 1.25);
-        root.add(post);
+        post.position.set(px, h * 0.29, sz + 1.25);
+        group.add(post);
       });
-      root.add(deck, rail);
+      group.add(deck, rail);
       workerSpots.push({
-        x: sx - 1.4,
-        y: deckY + 0.18,
-        z: sz + 0.1,
+        x: cx - 1.4,
+        y: baseY + deckY + 0.18,
+        z: cz + sz + 0.1,
         yaw: Math.PI,
         patrolRadius: w * 0.2,
         buildingName: 'Building Exterior Scaffold',
       });
     }
+
+    destructibleBuildings.push({
+      id: `tower_${Math.round(cx)}_${Math.round(cz)}`,
+      name: withHelipad ? 'Suvan Skyscraper' : 'City Building',
+      x: cx,
+      z: cz,
+      w,
+      d,
+      maxH: h + 6,
+      group,
+      rubbleGroup: createBuildingRubble(cx, baseY, cz, w, d),
+      colliders: [bCollider],
+      health: 100,
+      maxHealth: 100,
+      destroyed: false,
+      collapseProgress: 0,
+    });
   };
 
   // Helper: Composite Grove Street Bungalow (5 parts: foundation, stucco body, pitched roof, porch, columns)
@@ -1008,12 +1090,29 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     group.add(winMesh);
 
     root.add(group);
-    colliders.push({
+    const houseCollider: ColliderBox = {
       minX: cx - 6.8,
       maxX: cx + 6.8,
       minZ: cz - 6.8,
       maxZ: cz + 6.8,
       maxY: baseY + wallH + 3.5,
+    };
+    colliders.push(houseCollider);
+    destructibleBuildings.push({
+      id: `house_${Math.round(cx)}_${Math.round(cz)}`,
+      name: isGroveHouse ? 'Neighborhood House' : 'Stucco Residence',
+      x: cx,
+      z: cz,
+      w,
+      d,
+      maxH: wallH + 4,
+      group,
+      rubbleGroup: createBuildingRubble(cx, baseY, cz, w, d),
+      colliders: [houseCollider],
+      health: 70,
+      maxHealth: 70,
+      destroyed: false,
+      collapseProgress: 0,
     });
   };
 
@@ -1300,7 +1399,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     root.add(group);
   };
 
-  // Helper: Interactive 3D Construction Zone (Gravel Yard, Tower Crane, Rising Multi-Stage Floors, Dirt Mound & Crew Spots)
+  // Helper: Real Multi-Craft 3D Construction Site (Active Tower Crane + Trolley Girder, Rotating Cement Mixer, Rebar, Cones, Barriers & Rising Floors)
   const addConstructionSite = (
     id: string,
     name: string,
@@ -1315,12 +1414,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
 
     const gravelMat = track(new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.96 }));
     const concreteMat = track(new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.82 }));
+    const brickCoreMat = track(new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.88 }));
     const girderMat = track(new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.45, metalness: 0.55 }));
     const glassStageMat = track(
-      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.2, roughness: 0.15, metalness: 0.72 })
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.25, roughness: 0.14, metalness: 0.72 })
     );
-    const craneMat = track(new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4, metalness: 0.45 }));
-    const dirtMat = track(new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.95 }));
+    const craneMat = track(new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.38, metalness: 0.45 }));
+    const dirtMat = track(new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.96 }));
+    const rebarMat = track(new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.6, metalness: 0.68 }));
+    const beaconGlowMat = track(new THREE.MeshStandardMaterial({ color: '#fb923c', emissive: '#f97316', emissiveIntensity: 1.8 }));
     const signTex = track(createSignTexture('CONSTRUCTION SITE', '#18181b', '#facc15', '#f59e0b', 4, 48));
     const signMat = track(new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35 }));
 
@@ -1330,17 +1432,54 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     pad.receiveShadow = true;
     group.add(pad);
 
+    // Perimeter yellow safety jersey barriers & orange safety cones (open front entry for JCB!)
+    [-sizeW * 0.44, sizeW * 0.44].forEach((bx) => {
+      const sideBarrier = new THREE.Mesh(track(new THREE.BoxGeometry(0.65, 1.0, sizeD * 0.78)), girderMat);
+      sideBarrier.position.set(bx, 0.5, 0);
+      sideBarrier.castShadow = true;
+      group.add(sideBarrier);
+    });
+    const backBarrier = new THREE.Mesh(track(new THREE.BoxGeometry(sizeW * 0.88, 1.0, 0.65)), girderMat);
+    backBarrier.position.set(0, 0.5, -sizeD * 0.44);
+    group.add(backBarrier);
+
+    const coneGeo = track(new THREE.ConeGeometry(0.28, 0.78, 8));
+    [[-sizeW * 0.36, sizeD * 0.42], [sizeW * 0.36, sizeD * 0.42], [-sizeW * 0.18, sizeD * 0.42], [sizeW * 0.18, sizeD * 0.42]].forEach(([kx, kz]) => {
+      const cone = new THREE.Mesh(coneGeo, girderMat);
+      cone.position.set(kx, 0.4, kz);
+      group.add(cone);
+    });
+
     const workRing = new THREE.Mesh(
-      track(new THREE.RingGeometry(Math.min(sizeW, sizeD) * 0.36, Math.min(sizeW, sizeD) * 0.41, 28)),
+      track(new THREE.RingGeometry(Math.min(sizeW, sizeD) * 0.36, Math.min(sizeW, sizeD) * 0.42, 28)),
       track(new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
     );
     workRing.rotation.x = -Math.PI / 2;
     workRing.position.y = 0.12;
     group.add(workRing);
 
-    const dirtPile = new THREE.Mesh(track(new THREE.ConeGeometry(2.8, 1.8, 9)), dirtMat);
-    dirtPile.position.set(sizeW * 0.28, 0.85, sizeD * 0.25);
-    group.add(dirtPile);
+    // Real construction material yard: dirt mounds, stacked H-beams, palletized red bricks & rotating concrete mixer
+    const dirtPile = new THREE.Mesh(track(new THREE.ConeGeometry(2.9, 1.85, 9)), dirtMat);
+    dirtPile.position.set(sizeW * 0.28, 0.9, sizeD * 0.25);
+    const dirtPile2 = new THREE.Mesh(track(new THREE.ConeGeometry(1.9, 1.25, 8)), concreteMat);
+    dirtPile2.position.set(sizeW * 0.18, 0.6, sizeD * 0.32);
+    const beamStack = new THREE.Mesh(track(new THREE.BoxGeometry(4.6, 0.65, 1.6)), girderMat);
+    beamStack.position.set(-sizeW * 0.28, 0.38, sizeD * 0.18);
+    const brickPallet = new THREE.Mesh(track(new THREE.BoxGeometry(2.4, 1.2, 2.0)), brickCoreMat);
+    brickPallet.position.set(-sizeW * 0.28, 0.6, sizeD * 0.02);
+    group.add(dirtPile, dirtPile2, beamStack, brickPallet);
+
+    const mixerGroup = new THREE.Group();
+    mixerGroup.position.set(sizeW * 0.26, 0, -sizeD * 0.22);
+    const mixerBase = new THREE.Mesh(track(new THREE.BoxGeometry(2.8, 0.55, 1.9)), concreteMat);
+    mixerBase.position.y = 0.32;
+    const mixerDrum = new THREE.Mesh(track(new THREE.CylinderGeometry(0.95, 1.22, 2.5, 12)), craneMat);
+    mixerDrum.rotation.z = Math.PI * 0.34;
+    mixerDrum.position.set(0.2, 1.45, 0);
+    const mixerBand = new THREE.Mesh(track(new THREE.TorusGeometry(1.08, 0.12, 6, 14)), girderMat);
+    mixerDrum.add(mixerBand);
+    mixerGroup.add(mixerBase, mixerDrum);
+    group.add(mixerGroup);
 
     const siteSign = new THREE.Mesh(track(new THREE.PlaneGeometry(8.5, 2.1)), signMat);
     siteSign.position.set(-sizeW * 0.22, 2.2, sizeD * 0.45);
@@ -1348,25 +1487,36 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     signPost.position.set(-sizeW * 0.22, 1.2, sizeD * 0.45 - 0.14);
     group.add(signPost, siteSign);
 
-    const craneMast = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 22, 1.1)), craneMat);
-    craneMast.position.set(-sizeW * 0.26, 11, -sizeD * 0.24);
+    // Tall Yellow Tower Crane + Moving Trolley Carriage + Hanging I-Beam Girder + Red Aviation Beacon!
+    const craneMast = new THREE.Mesh(track(new THREE.BoxGeometry(1.15, 23, 1.15)), craneMat);
+    craneMast.position.set(-sizeW * 0.26, 11.5, -sizeD * 0.24);
     craneMast.castShadow = true;
+    const craneCab = new THREE.Mesh(track(new THREE.BoxGeometry(1.9, 1.8, 1.9)), girderMat);
+    craneCab.position.set(-sizeW * 0.26, 22.0, -sizeD * 0.24);
     const craneArm = new THREE.Group();
-    craneArm.position.set(-sizeW * 0.26, 22, -sizeD * 0.24);
-    const jib = new THREE.Mesh(track(new THREE.BoxGeometry(16, 0.85, 0.9)), craneMat);
-    jib.position.set(5, 0, 0);
-    const counter = new THREE.Mesh(track(new THREE.BoxGeometry(2.2, 1.6, 1.5)), concreteMat);
-    counter.position.set(-3.2, -0.2, 0);
-    const cable = new THREE.Mesh(track(new THREE.CylinderGeometry(0.06, 0.06, 8, 6)), girderMat);
-    cable.position.set(10, -4, 0);
-    craneArm.add(jib, counter, cable);
-    group.add(craneMast, craneArm);
+    craneArm.position.set(-sizeW * 0.26, 23.2, -sizeD * 0.24);
+    const jib = new THREE.Mesh(track(new THREE.BoxGeometry(16.5, 0.85, 0.95)), craneMat);
+    jib.position.set(5.2, 0, 0);
+    const counter = new THREE.Mesh(track(new THREE.BoxGeometry(2.4, 1.6, 1.6)), concreteMat);
+    counter.position.set(-3.4, -0.2, 0);
+    const mastBeacon = new THREE.Mesh(track(new THREE.SphereGeometry(0.42, 8, 8)), beaconGlowMat);
+    mastBeacon.position.set(0, 1.25, 0);
+    const trolley = new THREE.Group();
+    trolley.position.set(8.5, -0.5, 0);
+    const trolleyCarriage = new THREE.Mesh(track(new THREE.BoxGeometry(1.4, 0.55, 1.2)), girderMat);
+    const cable = new THREE.Mesh(track(new THREE.CylinderGeometry(0.06, 0.06, 8.2, 6)), rebarMat);
+    cable.position.set(0, -4.1, 0);
+    const hoistedGirder = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 0.48, 0.65)), girderMat);
+    hoistedGirder.position.set(0, -8.3, 0);
+    trolley.add(trolleyCarriage, cable, hoistedGirder);
+    craneArm.add(jib, counter, mastBeacon, trolley);
+    group.add(craneMast, craneCab, craneArm);
     colliders.push({
       minX: cx - sizeW * 0.26 - 0.8,
       maxX: cx - sizeW * 0.26 + 0.8,
       minZ: cz - sizeD * 0.24 - 0.8,
       maxZ: cz - sizeD * 0.24 + 0.8,
-      maxY: baseY + 22,
+      maxY: baseY + 23,
     });
 
     const coreW = sizeW * 0.36;
@@ -1376,39 +1526,50 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     group.add(stagesGroup);
     const stageMeshes: THREE.Object3D[] = [];
 
+    // Stage 1: Excavated Foundation Pad + Concrete Footings + Steel Rebar Cages & Corner H-Beams
     const st1 = new THREE.Group();
     const found = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, 1.2, coreD)), concreteMat);
     found.position.y = 0.6;
     st1.add(found);
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([px, pz]) => {
-      const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.55, 5.2, 0.55)), girderMat);
+      const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.55, 5.4, 0.55)), girderMat);
       col.position.set(px * (coreW * 0.44), 3.1, pz * (coreD * 0.44));
-      st1.add(col);
+      const rebar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.14, 6.2, 6)), rebarMat);
+      rebar.position.set(px * (coreW * 0.24), 3.4, pz * (coreD * 0.24));
+      st1.add(col, rebar);
     });
     st1.visible = true;
     stagesGroup.add(st1);
     stageMeshes.push(st1);
 
+    // Stage 2: Poured Concrete Ground Deck + Exterior Yellow Scaffolding Ladder Frame
     const st2 = new THREE.Group();
     const deck1 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, 0.8, coreD)), concreteMat);
     deck1.position.y = 5.6;
-    const walls1 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.9, 4.2, coreD * 0.9)), concreteMat);
-    walls1.position.y = 3.1;
-    st2.add(deck1, walls1);
+    const walls1 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.88, 4.4, coreD * 0.88)), concreteMat);
+    walls1.position.y = 3.2;
+    const extScaff = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 1.08, 0.35, 1.8)), craneMat);
+    extScaff.position.set(0, 5.8, coreD * 0.52);
+    st2.add(deck1, walls1, extScaff);
     st2.visible = false;
     stagesGroup.add(st2);
     stageMeshes.push(st2);
 
+    // Stage 3: Structural Steel 2nd Floor + Red Brick Masonry Shaft + Concrete Slab
     const st3 = new THREE.Group();
-    const floor2 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.92, 5.0, coreD * 0.92)), glassStageMat);
+    const brick2 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.82, 4.8, coreD * 0.82)), brickCoreMat);
+    brick2.position.y = 8.4;
+    const floor2 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.94, 5.0, coreD * 0.94)), girderMat);
     floor2.position.y = 8.4;
+    floor2.scale.set(0.95, 0.25, 0.95);
     const slab2 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, 0.7, coreD)), concreteMat);
     slab2.position.y = 11.1;
-    st3.add(floor2, slab2);
+    st3.add(brick2, floor2, slab2);
     st3.visible = false;
     stagesGroup.add(st3);
     stageMeshes.push(st3);
 
+    // Stage 4: Reflective Glass Curtain Floors + Top Structural Roof Deck
     const st4 = new THREE.Group();
     const floor3 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.88, 5.5, coreD * 0.88)), glassStageMat);
     floor3.position.y = 14.0;
@@ -1419,12 +1580,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     stagesGroup.add(st4);
     stageMeshes.push(st4);
 
+    // Stage 5: Completed Penthouse Crown, Illuminated Roof & Architectural Mast
     const st5 = new THREE.Group();
     const pent = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.76, 4.4, coreD * 0.76)), concreteMat);
     pent.position.y = 19.5;
     const crown = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.84, 0.8, coreD * 0.84)), craneMat);
     crown.position.y = 22.0;
-    st5.add(pent, crown);
+    const spire = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.28, 6.2, 8)), girderMat);
+    spire.position.y = 25.2;
+    st5.add(pent, crown, spire);
     st5.visible = false;
     stagesGroup.add(st5);
     stageMeshes.push(st5);
@@ -1475,6 +1639,157 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       stagesGroup,
       stageMeshes,
       craneArm,
+      trolley,
+      mixerDrum,
+    });
+  };
+
+  // Helper: 5G Telecom Lattice Mast Tower (Jio True 5G / Airtel 5G Plus)
+  const addTelecom5GTower = (cx: number, cz: number, label: string, accentHex: string) => {
+    const g = new THREE.Group();
+    const gy = groundHeightAt(cx, cz);
+    g.position.set(cx, gy, cz);
+    const steelMat = track(new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.72, roughness: 0.35 }));
+    const glowMat = track(
+      new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 1.5, roughness: 0.2 })
+    );
+    const tower = new THREE.Mesh(track(new THREE.CylinderGeometry(0.65, 2.2, 26, 4)), steelMat);
+    tower.position.y = 13;
+    tower.castShadow = true;
+    const dishRing = new THREE.Mesh(track(new THREE.TorusGeometry(1.9, 0.22, 8, 18)), glowMat);
+    dishRing.rotation.x = Math.PI / 2;
+    dishRing.position.y = 22.5;
+    const beacon = new THREE.Mesh(track(new THREE.SphereGeometry(0.55, 8, 8)), glowMat);
+    beacon.position.y = 26.5;
+    const signTex = track(createSignTexture(label, '#09090b', '#ffffff', accentHex, 4, 48));
+    const signMat = track(new THREE.MeshStandardMaterial({ map: signTex, emissive: accentHex, emissiveIntensity: 0.25 }));
+    const bSignF = new THREE.Mesh(track(new THREE.PlaneGeometry(6.8, 1.9)), signMat);
+    bSignF.position.set(0, 17, 1.35);
+    const bSignB = new THREE.Mesh(track(new THREE.PlaneGeometry(6.8, 1.9)), signMat);
+    bSignB.rotation.y = Math.PI;
+    bSignB.position.set(0, 17, -1.35);
+    g.add(tower, dishRing, beacon, bSignF, bSignB);
+    root.add(g);
+    colliders.push({ minX: cx - 1.8, maxX: cx + 1.8, minZ: cz - 1.8, maxZ: cz + 1.8, maxY: gy + 26 });
+  };
+
+  // Helper: Neon Nightclub with Velvet-Rope VIP Entry, Rooftop Disco Prism & Animated Clubgoers
+  const addNightclub = (cx: number, cz: number, yaw: number, name: string, primaryHex: string, secondaryHex: string) => {
+    const g = new THREE.Group();
+    const gy = groundHeightAt(cx, cz);
+    g.position.set(cx, gy, cz);
+    g.rotation.y = yaw;
+    const wallMat = track(new THREE.MeshStandardMaterial({ color: '#09090b', roughness: 0.32, metalness: 0.6 }));
+    const neon1 = track(new THREE.MeshStandardMaterial({ color: primaryHex, emissive: primaryHex, emissiveIntensity: 1.4 }));
+    const neon2 = track(new THREE.MeshStandardMaterial({ color: secondaryHex, emissive: secondaryHex, emissiveIntensity: 1.25 }));
+    clubAnimMats.push(neon1, neon2);
+    const shell = new THREE.Mesh(track(new THREE.BoxGeometry(20, 8.8, 14)), wallMat);
+    shell.position.y = 4.4;
+    shell.castShadow = true;
+    const bandTop = new THREE.Mesh(track(new THREE.BoxGeometry(20.4, 0.42, 14.4)), neon1);
+    bandTop.position.y = 8.4;
+    const bandMid = new THREE.Mesh(track(new THREE.BoxGeometry(20.3, 0.35, 14.3)), neon2);
+    bandMid.position.y = 4.6;
+    const discoPrism = new THREE.Mesh(track(new THREE.OctahedronGeometry(2.6, 0)), neon1);
+    discoPrism.position.set(0, 11.4, 0);
+    const carpet = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(4.4, 7.6)),
+      track(new THREE.MeshStandardMaterial({ color: '#be123c', roughness: 0.78 }))
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.set(0, 0.1, 10.6);
+    const signTex = track(createSignTexture(name, '#09090b', '#ffffff', primaryHex, 4, 46));
+    const sign = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(16, 2.8)),
+      track(new THREE.MeshStandardMaterial({ map: signTex, emissive: primaryHex, emissiveIntensity: 0.35 }))
+    );
+    sign.position.set(0, 6.8, 7.12);
+    const ring = new THREE.Mesh(
+      track(new THREE.RingGeometry(1.7, 2.5, 24)),
+      track(new THREE.MeshBasicMaterial({ color: primaryHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.14, 11.0);
+    g.add(shell, bandTop, bandMid, discoPrism, carpet, sign, ring);
+    root.add(g);
+    colliders.push({ minX: cx - 10.2, maxX: cx + 10.2, minZ: cz - 7.4, maxZ: cz + 7.4, maxY: gy + 9.2 });
+
+    // Clubgoers dancing outside the VIP velvet-rope entrance!
+    const fX = Math.sin(yaw);
+    const fZ = Math.cos(yaw);
+    const rX = Math.cos(yaw);
+    const rZ = -Math.sin(yaw);
+    [-4.2, 4.2, -2.0].forEach((side, idx) => {
+      const dist = idx === 2 ? 9.2 : 8.6;
+      workerSpots.push({
+        x: cx + fX * dist + rX * side,
+        y: gy + 0.1,
+        z: cz + fZ * dist + rZ * side,
+        yaw: yaw + idx * 0.4,
+        patrolRadius: 0,
+        buildingName: name,
+        role: 'dancer',
+      });
+    });
+  };
+
+  // Helper: Luxury Pool Party House Villa (Infinity Pool, DJ Booth, Pulsing Dance Deck & Guests)
+  const addPartyHouse = (cx: number, cz: number, name: string) => {
+    const g = new THREE.Group();
+    const gy = groundHeightAt(cx, cz);
+    g.position.set(cx, gy, cz);
+    const villaMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 }));
+    const deckMat = track(new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.38, metalness: 0.3 }));
+    const pNeon1 = track(new THREE.MeshStandardMaterial({ color: '#a855f7', emissive: '#9333ea', emissiveIntensity: 1.35 }));
+    const pNeon2 = track(new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#06b6d4', emissiveIntensity: 1.25 }));
+    clubAnimMats.push(pNeon1, pNeon2);
+
+    const terrace = new THREE.Mesh(track(new THREE.BoxGeometry(30, 0.35, 24)), deckMat);
+    terrace.position.y = 0.16;
+    terrace.receiveShadow = true;
+    const mansion = new THREE.Mesh(track(new THREE.BoxGeometry(22, 7.6, 11)), villaMat);
+    mansion.position.set(0, 3.95, -5.5);
+    mansion.castShadow = true;
+    const upperRoof = new THREE.Mesh(track(new THREE.BoxGeometry(24, 0.65, 13)), villaMat);
+    upperRoof.position.set(0, 8.05, -5.0);
+    const glassBalcony = new THREE.Mesh(track(new THREE.BoxGeometry(19, 3.2, 0.28)), glassLobbyMat);
+    glassBalcony.position.set(0, 5.2, 0.05);
+    const pool = new THREE.Mesh(track(new THREE.BoxGeometry(14, 0.25, 7.5)), pNeon2);
+    pool.position.set(-4.5, 0.25, 5.2);
+    const djBooth = new THREE.Mesh(track(new THREE.BoxGeometry(4.5, 2.4, 2.5)), pNeon1);
+    djBooth.position.set(8.5, 1.35, 3.5);
+    const signTex = track(createSignTexture('PARTY HOUSE • SUVAN VIP', '#1e1b4b', '#fde047', '#ec4899', 4, 44));
+    const sign = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(18, 2.8)),
+      track(new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ec4899', emissiveIntensity: 0.3 }))
+    );
+    sign.position.set(0, 9.6, 1.52);
+    const partyRing = new THREE.Mesh(
+      track(new THREE.RingGeometry(1.8, 2.6, 24)),
+      track(new THREE.MeshBasicMaterial({ color: '#c026d3', transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    partyRing.rotation.x = -Math.PI / 2;
+    partyRing.position.set(4.5, 0.36, 9.2);
+    g.add(terrace, mansion, upperRoof, glassBalcony, pool, djBooth, sign, partyRing);
+    root.add(g);
+    colliders.push({ minX: cx - 11.2, maxX: cx + 11.2, minZ: cz - 11.2, maxZ: cz - 0.1, maxY: gy + 8.6 });
+
+    [
+      [5.5, 6.2],
+      [8.2, 6.8],
+      [6.4, 8.4],
+      [10.2, 4.8],
+      [-0.5, 8.8],
+    ].forEach(([dx, dz], idx) => {
+      workerSpots.push({
+        x: cx + dx,
+        y: gy + 0.34,
+        z: cz + dz,
+        yaw: idx * 1.1,
+        patrolRadius: 0,
+        buildingName: name,
+        role: 'dancer',
+      });
     });
   };
 
@@ -1536,9 +1851,9 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         continue;
       }
 
-      // Block (-80, -80): Suvan Capital General Hospital
+      // Block (-80, -80): Suvan Capital General Hospital + Jio Digital Life Store
       if (bx === -80 && bz === -80) {
-        addTowerBuilding(-94, -94, 14, 14, 26, 2, false);
+        addShowroomOrHub(-94, -94, Math.PI, 'JIO DIGITAL LIFE', '#1e3a8a', '#ffffff', '#ef4444', 50);
         const hospMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 }));
         const crossMat = track(
           new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 0.85 })
@@ -1688,12 +2003,14 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       const h2 = isNorth ? 32 + ((seed * 3) % 16) : 16 + ((seed * 5) % 14);
       const h3 = 14 + ((seed * 7) % 16);
 
+      // Block (80, 0): Club Suvan VIP Nightclub + Capital Construction + Petrol Pump
       addTowerBuilding(bx - 16, bz - 15, 15, 14, h1, (seed + 0) % facadeMats.length, h1 > 34);
-      addTowerBuilding(bx + 15, bz - 15, 14, 15, h2, (seed + 1) % facadeMats.length, h2 > 34);
       if (bx === 80 && bz === 0) {
+        addNightclub(95, -15, Math.PI, 'CLUB SUVAN VIP', '#ec4899', '#38bdf8');
         addConstructionSite('capital_tower', 'Capital High-Rise Site', 66, 14, 18, 18);
         addPetrolPumpStation(95, 16);
       } else {
+        addTowerBuilding(bx + 15, bz - 15, 14, 15, h2, (seed + 1) % facadeMats.length, h2 > 34);
         addTowerBuilding(bx - 15, bz + 15, 15, 14, h3, (seed + 2) % facadeMats.length, false);
         addTowerBuilding(bx + 15, bz + 15, 14, 14, 18 + (seed % 14), (seed + 3) % facadeMats.length, false);
       }
@@ -1988,10 +2305,10 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         return;
       }
 
-      // Leave NE block (400, -80) corner open for Venturas Helipad
+      // Leave NE block (400, -80) corner open for Venturas Helipad + Airtel 5G Store
       if (bx === 400 && bz === -80) {
         addTowerBuilding(385, -95, 15, 14, 32, 1, true);
-        addTowerBuilding(385, -65, 15, 15, 24, 3, false);
+        addShowroomOrHub(385, -65, 0, 'AIRTEL 5G STORE', '#7f1d1d', '#ffffff', '#f8fafc', 50);
         return;
       }
 
@@ -2042,6 +2359,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         addTowerBuilding(bx - 15, bz + 15, 15, 14, 20 + ((seed * 5) % 16), (seed + 2) % facadeMats.length, false);
       }
       if (bx === 320 && bz === 80) {
+        addNightclub(304, 95, 0, 'VENTURAS INFERNO', '#a855f7', '#f59e0b');
         addPetrolPumpStation(335, 95);
       } else {
         addTowerBuilding(bx + 15, bz + 15, 14, 15, 22 + ((seed * 7) % 18), (seed + 3) % facadeMats.length, false);
@@ -2540,11 +2858,13 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       if (bx === -80 && bz === 300) {
         addTowerBuilding(-95, 285, 16, 15, 20, 3, false);
         addTowerBuilding(-65, 285, 15, 14, 24, 1, false);
+        addShowroomOrHub(-95, 315, 0, 'JIO PLAZA 5G', '#1e3a8a', '#ffffff', '#ef4444', 56);
         addPayNSpray(-65, 315, 0, "Southport Pay 'n' Spray");
         return;
       }
       if (bx === 0 && bz === 380) {
         addTowerBuilding(-15, 365, 15, 14, 26, 2, false);
+        addShowroomOrHub(-15, 395, 0, 'AIRTEL XSTREAM HUB', '#991b1b', '#ffffff', '#f8fafc', 48);
         return;
       }
       if (bx === 0 && bz === 300) {
@@ -2870,6 +3190,13 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   addAdvertisingBillboard(448, -68, -Math.PI * 0.5, 'SUVAN AIR • AT-400 JUMBO', '#0f172a', '#ffffff', '#38bdf8', 46);
   addAdvertisingBillboard(56, -270, Math.PI * 0.25, 'BIGFOOT • CONQUER PEAKS', '#450a0a', '#fef08a', '#ef4444', 46);
   addAdvertisingBillboard(-56, 268, 0, 'JCB 3DX • CITY BUILDERS', '#18181b', '#facc15', '#f59e0b', 48);
+  addAdvertisingBillboard(108, 60, -Math.PI * 0.5, 'JIO TRUE 5G • FASTEST FIBER', '#1e3a8a', '#ffffff', '#ef4444', 44);
+  addAdvertisingBillboard(268, -28, Math.PI * 0.5, 'AIRTEL XSTREAM • 5G PLUS', '#991b1b', '#ffffff', '#f8fafc', 44);
+
+  // 3J. 5G TELECOM LATTICE TOWERS (JIO & AIRTEL) & SUVAN VIP POOL PARTY HOUSE
+  addTelecom5GTower(104, -64, 'JIO TRUE 5G', '#2563eb');
+  addTelecom5GTower(426, -64, 'AIRTEL 5G+', '#ef4444');
+  addPartyHouse(PARTY_HOUSE_POS.x, PARTY_HOUSE_POS.z, PARTY_HOUSE_POS.name);
 
   // 4. SANTA PLAYA WOODEN PIER & LIFEGUARD TOWER (West Coast)
   const pierGroup = new THREE.Group();
@@ -3159,7 +3486,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   }
   // Northwood Valley perimeter & Mountain Pass canyon shoulders (clear of z = -200 Hill Range Road)
   for (let z = -255; z <= -155; z += 24) {
-    if (Math.abs(z + 200) > 18) {
+    if (Math.abs(z + 200) > 18 && Math.hypot(14 - PARTY_HOUSE_POS.x, z - PARTY_HOUSE_POS.z) > 22) {
       pinePositions.push({ x: 14, z });
     }
     if (Math.abs(z + 10 + 200) > 18) {
@@ -3854,6 +4181,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   return {
     root,
     colliders,
+    destructibleBuildings,
+    clubAnimMats,
     ramps,
     sprayZones,
     stashes,

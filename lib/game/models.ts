@@ -151,7 +151,9 @@ export interface VehicleVisual {
   tailRotor?: THREE.Group;
   propeller?: THREE.Group;
   frontArmPivot?: THREE.Group;
+  frontBucketPivot?: THREE.Group;
   backhoePivot?: THREE.Group;
+  backhoeDipperPivot?: THREE.Group;
   riderSlot?: THREE.Group;
 }
 
@@ -349,6 +351,18 @@ export const CHEAT_CODES: CheatDefinition[] = [
     aliases: ['MONSTER', 'BIGFOOT', 'MT', 'MONSTERTRUCK'],
     label: 'Spawn Bigfoot 4x4 Monster Truck',
     description: 'Drops a lifted 8.8L Bigfoot 4x4 Monster Truck engineered for Mount Suvan!',
+  },
+  {
+    code: 'JIO',
+    aliases: ['JIO', 'JIO5G', 'RELIANCE', 'JIOFIBER'],
+    label: 'Spawn Jio True 5G Express Van',
+    description: 'Drops a Royal Blue Jio True 5G Fiber & Telecom EV van right ahead.',
+  },
+  {
+    code: 'AIRTEL',
+    aliases: ['AIRTEL', 'AIRTEL5G', 'XSTREAM', 'BHARTI'],
+    label: 'Spawn Airtel 5G Plus Fleet Van',
+    description: 'Drops a Red Airtel 5G Plus Xstream telecom service van right ahead.',
   },
 ];
 
@@ -936,6 +950,30 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 280,
     isLuxury: true,
     fuelBurnRate: 0.44,
+  },
+  jio: {
+    name: 'Jio True 5G Express Van',
+    kind: 'jio',
+    color: 0x1d4ed8,
+    maxSpeed: 42,
+    accel: 31,
+    turnRate: 2.55,
+    length: 4.5,
+    width: 2.02,
+    maxHealth: 135,
+    fuelBurnRate: 0.09,
+  },
+  airtel: {
+    name: 'Airtel 5G Plus Fleet Van',
+    kind: 'airtel',
+    color: 0xdc2626,
+    maxSpeed: 43,
+    accel: 32,
+    turnRate: 2.6,
+    length: 4.5,
+    width: 2.02,
+    maxHealth: 135,
+    fuelBurnRate: 0.14,
   },
 };
 
@@ -1808,7 +1846,15 @@ export function createVehicleVisual(
   if (kind === 'milktanker' || kind === 'oiltanker') {
     return createTankerTruckVisual(kind === 'oiltanker', customColor, contactShadowTex);
   }
-  if (kind === 'zepto' || kind === 'blinkit' || kind === 'bigbasket' || kind === 'amazon' || kind === 'flipkart') {
+  if (
+    kind === 'zepto' ||
+    kind === 'blinkit' ||
+    kind === 'bigbasket' ||
+    kind === 'amazon' ||
+    kind === 'flipkart' ||
+    kind === 'jio' ||
+    kind === 'airtel'
+  ) {
     return createDeliveryCourierVisual(kind, customColor, contactShadowTex);
   }
   if (kind === 'tata' || kind === 'mahindra') {
@@ -3212,7 +3258,7 @@ function createTankerTruckVisual(
 }
 
 function createDeliveryCourierVisual(
-  kind: 'zepto' | 'blinkit' | 'bigbasket' | 'amazon' | 'flipkart',
+  kind: 'zepto' | 'blinkit' | 'bigbasket' | 'amazon' | 'flipkart' | 'jio' | 'airtel',
   customColor: number | undefined,
   contactShadowTex: THREE.Texture
 ): VehicleVisual {
@@ -3229,9 +3275,11 @@ function createDeliveryCourierVisual(
     bigbasket: { label: 'BIGBASKET FRESH', bg: '#3f6212', fg: '#ffffff', accent: '#a3e635', box: '#f8fafc', font: 48 },
     amazon: { label: 'AMAZON PRIME', bg: '#1e3a8a', fg: '#ffffff', accent: '#38bdf8', box: '#334155', font: 54 },
     flipkart: { label: 'FLIPKART EKART', bg: '#1d4ed8', fg: '#fde047', accent: '#fbbf24', box: '#1e40af', font: 48 },
+    jio: { label: 'JIO TRUE 5G', bg: '#1e3a8a', fg: '#ffffff', accent: '#ef4444', box: '#1d4ed8', font: 58 },
+    airtel: { label: 'AIRTEL 5G PLUS', bg: '#991b1b', fg: '#ffffff', accent: '#f8fafc', box: '#dc2626', font: 50 },
   };
   const cfg = brandThemes[kind];
-  const isCompact = kind === 'zepto' || kind === 'blinkit';
+  const isCompact = kind === 'zepto' || kind === 'blinkit' || kind === 'jio' || kind === 'airtel';
 
   const spec = VEHICLE_SPECS[kind];
   const paintMat = new THREE.MeshPhysicalMaterial({
@@ -3288,6 +3336,14 @@ function createDeliveryCourierVisual(
   const roofPod = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 0.95), accentMat);
   roofPod.position.set(0, 0.46 + boxH + 0.12, 0.2);
   bodyTilt.add(roofPod);
+  if (kind === 'jio' || kind === 'airtel') {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), darkTrimMat);
+    mast.position.set(0, 0.46 + boxH + 0.56, -0.75);
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.16, 0.24, 14), accentMat);
+    dish.rotation.x = Math.PI * 0.36;
+    dish.position.set(0, 0.46 + boxH + 0.92, -0.72);
+    bodyTilt.add(mast, dish);
+  }
 
   const bumper = new THREE.Mesh(new THREE.BoxGeometry(boxW - 0.06, 0.28, 0.24), darkTrimMat);
   bumper.position.set(0, 0.42, bodyLen * 0.5 + 0.04);
@@ -3573,13 +3629,16 @@ function createJcbVisual(
     piston.position.set(ax, 0.15, 0.65);
     frontArmPivot.add(arm, piston);
   });
+  const frontBucketPivot = new THREE.Group();
+  frontBucketPivot.position.set(0, -0.68, 2.08);
   const frontBucket = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.68, 0.85), darkTrimMat);
-  frontBucket.position.set(0, -0.68, 2.12);
+  frontBucket.position.set(0, 0, 0.06);
   frontBucket.rotation.x = 0.22;
   frontBucket.castShadow = true;
   const bucketEdge = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.1, 0.2), chromeMat);
-  bucketEdge.position.set(0, -0.96, 2.5);
-  frontArmPivot.add(frontBucket, bucketEdge);
+  bucketEdge.position.set(0, -0.28, 0.44);
+  frontBucketPivot.add(frontBucket, bucketEdge);
+  frontArmPivot.add(frontBucketPivot);
   bodyTilt.add(frontArmPivot);
 
   // Articulated Rear Backhoe Boom, Dipper Stick & Toothed Digging Bucket + Outriggers
@@ -3597,14 +3656,17 @@ function createJcbVisual(
   const boom = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.85, 0.34), paintMat);
   boom.position.set(0, 0.82, -0.35);
   boom.rotation.x = -0.38;
+  const backhoeDipperPivot = new THREE.Group();
+  backhoeDipperPivot.position.set(0, 1.56, -0.72);
   const dipper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.55, 0.28), darkTrimMat);
-  dipper.position.set(0, 0.85, -1.05);
+  dipper.position.set(0, -0.68, -0.35);
   dipper.rotation.x = 0.48;
-  const digBucket = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.68), darkTrimMat);
-  digBucket.position.set(0, 0.1, -1.42);
+  const digBucket = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.72), darkTrimMat);
+  digBucket.position.set(0, -1.42, -0.72);
   digBucket.rotation.x = -0.25;
   digBucket.castShadow = true;
-  backhoePivot.add(boom, dipper, digBucket);
+  backhoeDipperPivot.add(dipper, digBucket);
+  backhoePivot.add(boom, backhoeDipperPivot);
   bodyTilt.add(backhoePivot);
 
   [-0.56, 0.56].forEach((lx) => {
@@ -3652,7 +3714,9 @@ function createJcbVisual(
     frontWheelPivots,
     wheelMeshes,
     frontArmPivot,
+    frontBucketPivot,
     backhoePivot,
+    backhoeDipperPivot,
   };
 }
 

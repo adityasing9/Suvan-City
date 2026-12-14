@@ -928,6 +928,20 @@ export class GameAudio {
           turbineBaseHz: 720, turbineSpanHz: 1400, turbineGain: 0.065,
           gainBase: 0.24, gainSpan: 0.14, exFreqMin: 560, exFreqSpan: 1100, exGainBase: 0.09, exGainSpan: 0.11,
         },
+        // Jio True 5G Express Van: high-efficiency 5G EV inverter hum + frequency sweep
+        jio: {
+          baseHz: 215, revSpanHz: 425, gearStepHz: 0, gears: 1, harmRatio: 1.498, osc2Mix: 0.62, subMix: 0.2,
+          osc1Type: 'sine', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 960, filterSpan: 2200, filterQ: 1.7, drive: 1.1,
+          turbineBaseHz: 840, turbineSpanHz: 1520, turbineGain: 0.072,
+          gainBase: 0.26, gainSpan: 0.15, exFreqMin: 610, exFreqSpan: 1180, exGainBase: 0.1, exGainSpan: 0.12,
+        },
+        // Airtel 5G Plus Fleet Van: punchy turbo-diesel 5G service Sprinter with blow-off
+        airtel: {
+          baseHz: 94, revSpanHz: 195, gearStepHz: 22, gears: 6, harmRatio: 1.503, osc2Mix: 0.65, subMix: 0.58,
+          osc1Type: 'sawtooth', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 540, filterSpan: 1480, filterQ: 2.8, drive: 2.4,
+          lfoHzBase: 17, lfoHzSpan: 25, turbineBaseHz: 1340, turbineSpanHz: 1620, turbineGain: 0.06, turboBlowOff: true,
+          gainBase: 0.33, gainSpan: 0.16, exFreqMin: 330, exFreqSpan: 760, exGainBase: 0.16, exGainSpan: 0.14,
+        },
         // Blinkit Express Courier Van: peppy 3-cylinder turbo courier buzz
         blinkit: {
           baseHz: 108, revSpanHz: 210, gearStepHz: 24, gears: 5, harmRatio: 1.5, osc2Mix: 0.68, subMix: 0.44,

@@ -55,6 +55,8 @@ const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
   { kind: 'mahindra', name: 'Mahindra Thar 4x4 ROXX', tag: '124 MPH · 4x4 Showroom' },
   { kind: 'jcb', name: 'JCB 3DX Backhoe Excavator', tag: '66 MPH · Build & Dig' },
   { kind: 'zepto', name: 'Zepto 10-Min Delivery Van', tag: '116 MPH · Express EV' },
+  { kind: 'jio', name: 'Jio True 5G Express Van', tag: '115 MPH · Telecom 5G EV' },
+  { kind: 'airtel', name: 'Airtel 5G Plus Fleet Van', tag: '118 MPH · Turbo 5G Van' },
   { kind: 'blinkit', name: 'Blinkit Express Courier', tag: '118 MPH · 10-Min Van' },
   { kind: 'bigbasket', name: 'BigBasket Fresh Truck', tag: '99 MPH · Grocery Reefer' },
   { kind: 'amazon', name: 'Amazon Prime Courier Van', tag: '107 MPH · Parcel Sprinter' },

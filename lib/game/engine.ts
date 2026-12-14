@@ -60,8 +60,10 @@ import {
   buildOpenWorld,
   CABLE_CAR_STATIONS,
   CINEMA_SPOTS,
+  CLUB_SPOTS,
   ColliderBox,
   CONSTRUCTION_SITE_COORDS,
+  DestructibleBuilding,
   getDistrictAt,
   getRampHeightAt,
   groundHeightAt,
@@ -70,6 +72,7 @@ import {
   isOnPavedRoad,
   LAKES,
   METRO_STATIONS,
+  PARTY_HOUSE_POS,
   PLAYABLE_MAX_X,
   PLAYABLE_MAX_Z,
   PLAYABLE_MIN_X,
@@ -88,6 +91,7 @@ import {
   NORTHWOOD_ROAD_Z,
   SHOP_SPOTS,
   SHOWROOM_SPOTS,
+  TELECOM_SPOTS,
   TRAIN_STATIONS,
   WATER_LEVEL_OCEAN,
   WATER_LEVEL_RIVER,
@@ -157,6 +161,7 @@ interface VehicleEntity {
   rotorSpeed: number;
   officersDeployed?: number;
   jcbWorkAnim?: number;
+  jcbActionMode?: 'front' | 'backhoe';
 }
 
 interface BuildingWorkerEntity {
@@ -167,6 +172,7 @@ interface BuildingWorkerEntity {
   yaw: number;
   patrolRadius: number;
   phase: number;
+  role: 'worker' | 'dancer';
 }
 
 interface PedestrianEntity {
@@ -877,6 +883,19 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('monstertruck', 40, -340, 0xe11d48);
     this.spawnTrafficVehicle('monstertruck', 40, -240, 0x16a34a);
 
+    // Jio True 5G & Airtel 5G Plus Telecom Vans at Showrooms + Active City Traffic
+    this.spawnVehicle('jio', -94, -108, Math.PI, 'parked');
+    this.spawnVehicle('jio', -95, 329, 0, 'parked');
+    this.spawnVehicle('airtel', 385, -51, 0, 'parked');
+    this.spawnVehicle('airtel', -15, 409, 0, 'parked');
+    this.spawnTrafficVehicle('jio', 40, -20);
+    this.spawnTrafficVehicle('airtel', 360, -20);
+
+    // VIP Luxury Rides outside Clubs & Party House
+    this.spawnVehicle('infernus', 95, -31, Math.PI, 'parked', 0xf8fafc);
+    this.spawnVehicle('ferrari', 304, 111, 0, 'parked');
+    this.spawnVehicle('diablo', 12, -214, Math.PI * 0.5, 'parked', 0xa855f7);
+
     // Scenic Lake Cruisers ready on Northwood Mirror Lake & Vinewood Emerald Lake
     this.spawnVehicle('ship', 108, -478, Math.PI * 0.25, 'parked', 0x0ea5e9);
     this.spawnVehicle('ship', 98, -236, -Math.PI * 0.25, 'parked', 0x14b8a6);
@@ -1086,16 +1105,18 @@ export class SanPalmaEngine {
       });
     }
 
-    // Spawn Hard-Hat Construction Workers on Building Rooftops, Scaffolds & Active Construction Sites
+    // Spawn Hard-Hat Construction Workers & Neon Club / Party House Dancers
     const skinTones = [0x8c593b, 0xc68860, 0x7a4b32, 0xd99b72];
+    const dancerShirts = [0xec4899, 0x38bdf8, 0xfacc15, 0xa855f7, 0x22c55e];
     this.world.workerSpots.forEach((ws, idx) => {
+      const isDancer = ws.role === 'dancer';
       const vis = createStylizedCharacterVisual({
-        archetype: 'construction_worker',
-        shirtColor: 0xf97316,
-        pantsColor: 0x1e3a5f,
+        archetype: isDancer ? (idx % 2 === 0 ? 'woman_glam' : 'man_streetwear') : 'construction_worker',
+        shirtColor: isDancer ? dancerShirts[idx % dancerShirts.length] : 0xf97316,
+        pantsColor: isDancer ? 0x0f172a : 0x1e3a5f,
         skinColor: skinTones[idx % skinTones.length],
         hairColor: 0x1a1410,
-        shoeColor: 0x451a03,
+        shoeColor: isDancer ? 0xf8fafc : 0x451a03,
         contactShadowTex: this.textures.contactShadow,
       });
       vis.root.position.set(ws.x, ws.y, ws.z);
@@ -1109,6 +1130,7 @@ export class SanPalmaEngine {
         yaw: ws.yaw,
         patrolRadius: ws.patrolRadius,
         phase: idx * 1.15,
+        role: isDancer ? 'dancer' : 'worker',
       });
     });
 
@@ -1674,6 +1696,9 @@ export class SanPalmaEngine {
 
     if (e.button === 2) {
       e.preventDefault();
+      if (this.currentVehicle?.kind === 'jcb' && this.fireCooldown <= 0) {
+        this.performJcbConstruction(this.currentVehicle, 'backhoe');
+      }
       if (this.cameraMode === 'cinematic') {
         this.cinematicShotIndex = (this.cinematicShotIndex + 1) % 4;
         this.cinematicShotTimer = 0;
@@ -2145,6 +2170,10 @@ export class SanPalmaEngine {
       spawnAhead('jcb', 7.8);
     } else if (match.code === 'MONSTER') {
       spawnAhead('monstertruck', 8.4);
+    } else if (match.code === 'JIO') {
+      spawnAhead('jio', 7.2);
+    } else if (match.code === 'AIRTEL') {
+      spawnAhead('airtel', 7.2);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -3321,9 +3350,9 @@ export class SanPalmaEngine {
       return;
     }
 
-    // JCB 3DX Excavator Scoop, Grade & Building Construction Action (Left Click / J / X)
+    // JCB 3DX Excavator Front Loader Construct & Building Demolition (Left Click / J)
     if (inVeh && this.currentVehicle?.kind === 'jcb') {
-      this.performJcbConstruction(this.currentVehicle);
+      this.performJcbConstruction(this.currentVehicle, 'front');
       return;
     }
 
@@ -4066,6 +4095,17 @@ export class SanPalmaEngine {
     for (const st of this.world.stashes) dynamicRoots.add(st.mesh);
     for (const pk of this.world.pickups) dynamicRoots.add(pk.mesh);
     for (const hy of this.world.hydrants) dynamicRoots.add(hy.mesh);
+    dynamicRoots.add(this.world.cableCar.cabin);
+    for (const cs of this.world.constructionSites) {
+      dynamicRoots.add(cs.stagesGroup);
+      if (cs.craneArm) dynamicRoots.add(cs.craneArm);
+      if (cs.trolley) dynamicRoots.add(cs.trolley);
+      if (cs.mixerDrum) dynamicRoots.add(cs.mixerDrum);
+    }
+    for (const b of this.world.destructibleBuildings) {
+      dynamicRoots.add(b.group);
+      dynamicRoots.add(b.rubbleGroup);
+    }
 
     this.world.root.updateMatrixWorld(true);
     this.world.root.traverse((obj) => {
@@ -4095,6 +4135,7 @@ export class SanPalmaEngine {
     const testList = (list: ColliderBox[]) => {
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
+        if (c.disabled) continue;
         if (actorY > c.maxY) continue;
         if (c.minY !== undefined && actorY + actorHeight < c.minY) continue;
         const closestX = Math.max(c.minX, Math.min(rx, c.maxX));
@@ -4318,7 +4359,7 @@ export class SanPalmaEngine {
         this.showBanner({
           kind: 'info',
           title: 'JCB 3DX EXCAVATOR',
-          subtitle: 'Drive to a Construction Site & press Click / J / X to dig & build floors!',
+          subtitle: 'L-Click/J Front Bulldoze & Demolish Buildings · X/R-Click Backhoe Dig · Space Dozer!',
         });
       } else if (best.kind === 'voodoo') {
         this.showBanner({
@@ -5505,10 +5546,10 @@ export class SanPalmaEngine {
       this.audio.playHorn();
     }
 
-    // San Andreas Hydraulics Bounce (X key — cars/lowriders, or JCB Excavator Dig/Build!)
+    // San Andreas Hydraulics Bounce (X key — cars/lowriders, or JCB Rear Backhoe Dig & Wreck!)
     if (this.justPressed.has('KeyX') && !v.airborne && !spec.isBike) {
       if (v.kind === 'jcb') {
-        this.performJcbConstruction(v);
+        this.performJcbConstruction(v, 'backhoe');
       } else {
         v.hydraulicVel = spec.hasHydraulics ? 5.8 : 3.2;
         this.audio.playHydraulics();
@@ -5658,6 +5699,9 @@ export class SanPalmaEngine {
       v.x = col.x;
       v.z = col.z;
       v.speed *= -0.28;
+      if (v.kind === 'jcb' && impactSpd >= 4.5) {
+        this.damageDestructibleBuildingNear(v, v.x + fwdX * 4.0, v.z + fwdZ * 4.0, 34);
+      }
       if (impactSpd > 8) {
         this.onVehicleCollision(v, impactSpd);
       }
@@ -5788,7 +5832,7 @@ export class SanPalmaEngine {
       this.spawnBurst(v.x, v.y + 1.0, v.z, 0x292524, 12, 4.5);
     }
 
-    const dmgScale = v.kind === 'tractor' || v.kind === 'kuruma' ? 0.25 : 0.7;
+    const dmgScale = v.kind === 'jcb' ? 0.08 : v.kind === 'tractor' || v.kind === 'kuruma' ? 0.25 : 0.7;
     v.health = Math.max(0, v.health - impactSpd * dmgScale);
     if (v === this.currentVehicle && v.health <= 0) {
       this.triggerWasted('Vehicle Wrecked');
@@ -5848,21 +5892,36 @@ export class SanPalmaEngine {
     }
 
     if (v.kind === 'jcb' && (v.visual.frontArmPivot || v.visual.backhoePivot)) {
+      const brakingDozer = v === this.currentVehicle && this.heldKeys.has('Space');
       if (v.jcbWorkAnim && v.jcbWorkAnim > 0) {
         v.jcbWorkAnim = Math.max(0, v.jcbWorkAnim - dt * 1.35);
         const swing = Math.sin(v.jcbWorkAnim * Math.PI * 2);
+        const isRear = v.jcbActionMode === 'backhoe';
         if (v.visual.frontArmPivot) {
-          v.visual.frontArmPivot.rotation.x = -0.35 + swing * 0.42;
+          v.visual.frontArmPivot.rotation.x = isRear ? 0.1 : -0.35 + swing * 0.45;
+        }
+        if (v.visual.frontBucketPivot) {
+          v.visual.frontBucketPivot.rotation.x = isRear ? 0 : swing * 0.65;
         }
         if (v.visual.backhoePivot) {
-          v.visual.backhoePivot.rotation.x = swing * 0.55;
+          v.visual.backhoePivot.rotation.x = isRear ? swing * 0.6 : 0.15;
+        }
+        if (v.visual.backhoeDipperPivot) {
+          v.visual.backhoeDipperPivot.rotation.x = isRear ? -0.35 + swing * 0.65 : 0;
         }
       } else {
+        const restFront = brakingDozer ? -0.22 : 0;
         if (v.visual.frontArmPivot) {
-          v.visual.frontArmPivot.rotation.x = THREE.MathUtils.damp(v.visual.frontArmPivot.rotation.x, 0, 6, dt);
+          v.visual.frontArmPivot.rotation.x = THREE.MathUtils.damp(v.visual.frontArmPivot.rotation.x, restFront, 6, dt);
+        }
+        if (v.visual.frontBucketPivot) {
+          v.visual.frontBucketPivot.rotation.x = THREE.MathUtils.damp(v.visual.frontBucketPivot.rotation.x, brakingDozer ? 0.28 : 0, 6, dt);
         }
         if (v.visual.backhoePivot) {
           v.visual.backhoePivot.rotation.x = THREE.MathUtils.damp(v.visual.backhoePivot.rotation.x, 0, 6, dt);
+        }
+        if (v.visual.backhoeDipperPivot) {
+          v.visual.backhoeDipperPivot.rotation.x = THREE.MathUtils.damp(v.visual.backhoeDipperPivot.rotation.x, 0, 6, dt);
         }
       }
     }
@@ -6333,21 +6392,98 @@ export class SanPalmaEngine {
     }
   }
 
-  private performJcbConstruction(v: VehicleEntity): void {
-    this.fireCooldown = 0.65;
+  private damageDestructibleBuildingNear(
+    v: VehicleEntity,
+    hitX: number,
+    hitZ: number,
+    damage: number
+  ): DestructibleBuilding | null {
+    let target: DestructibleBuilding | null = null;
+    let bestDist = Infinity;
+    for (const b of this.world.destructibleBuildings) {
+      if (b.destroyed) continue;
+      const inFootprint =
+        Math.abs(hitX - b.x) <= b.w * 0.5 + 8.5 && Math.abs(hitZ - b.z) <= b.d * 0.5 + 8.5;
+      const centerDist = Math.hypot(v.x - b.x, v.z - b.z);
+      if (inFootprint || centerDist <= Math.max(b.w, b.d) * 0.55 + 8.0) {
+        if (centerDist < bestDist) {
+          bestDist = centerDist;
+          target = b;
+        }
+      }
+    }
+    if (!target) return null;
+
+    target.health = Math.max(0, target.health - damage);
+    const by = groundHeightAt(target.x, target.z);
+    this.spawnBurst(hitX, by + 2.5, hitZ, 0x94a3b8, 20, 8);
+    this.spawnBurst(hitX, by + 3.2, hitZ, 0xfbbf24, 12, 7);
+    this.shakeIntensity = Math.max(this.shakeIntensity, 0.55);
+
+    if (target.health > 0) {
+      target.group.rotation.z = (Math.random() - 0.5) * 0.05;
+      this.showBanner({
+        kind: 'info',
+        title: `DEMOLISHING ${target.name.toUpperCase()} · ${Math.round((target.health / target.maxHealth) * 100)}%`,
+        subtitle: 'Keep smashing with JCB Front Loader (Click/J) or Backhoe (X/R-Click)!',
+      });
+    } else {
+      target.destroyed = true;
+      target.collapseProgress = 0.01;
+      target.rubbleGroup.visible = true;
+      for (const col of target.colliders) {
+        col.disabled = true;
+      }
+      this.save.cash += 750;
+      this.save.respect += 40;
+      persistSaveData(this.save);
+      this.crashSlowMoTimer = 0.45;
+      this.shakeIntensity = Math.max(this.shakeIntensity, 1.15);
+      this.audio.playImpact(1.0);
+      this.spawnBurst(target.x, by + 5, target.z, 0x78716c, 36, 12);
+      this.spawnBurst(target.x, by + 6, target.z, 0xf97316, 20, 10);
+      if (!this.neverWanted) {
+        this.raiseWantedLevel(Math.min(5, Math.max(1, this.wantedLevel + 1)));
+      }
+      this.showBanner({
+        kind: 'mission_passed',
+        title: `BUILDING DEMOLISHED! · ${target.name.toUpperCase()}`,
+        subtitle: 'Structure collapsed into rubble · +$750 Demolition Bonus & +40 Respect',
+      });
+    }
+    this.emitHud();
+    return target;
+  }
+
+  private performJcbConstruction(v: VehicleEntity, mode: 'front' | 'backhoe' = 'front'): void {
+    this.fireCooldown = 0.55;
+    v.jcbActionMode = mode;
     v.jcbWorkAnim = 1.0;
     this.audio.unlock();
-    this.audio.playImpact(0.65);
-    this.shakeIntensity = Math.max(this.shakeIntensity, 0.25);
+    this.audio.playImpact(0.7);
+    this.shakeIntensity = Math.max(this.shakeIntensity, 0.3);
 
-    const bx = v.x + Math.sin(v.yaw) * 3.4;
-    const bz = v.z + Math.cos(v.yaw) * 3.4;
+    const reachSign = mode === 'front' ? 1 : -1;
+    const bx = v.x + Math.sin(v.yaw) * 3.8 * reachSign;
+    const bz = v.z + Math.cos(v.yaw) * 3.8 * reachSign;
     const by = groundHeightAt(bx, bz);
     this.spawnBurst(bx, by + 0.55, bz, 0xa17c52, 16, 6);
     this.spawnBurst(bx, by + 0.9, bz, 0xfacc15, 8, 5);
 
+    // Push & crush any nearby vehicles hit by JCB loader bucket or rear backhoe!
+    for (const ov of this.vehicles) {
+      if (ov === v || ov.kind === 'train' || ov.kind === 'metro') continue;
+      if (Math.hypot(ov.x - bx, ov.z - bz) < 4.5) {
+        ov.health = Math.max(0, ov.health - 45);
+        ov.x += Math.sin(v.yaw) * 1.4 * reachSign;
+        ov.z += Math.cos(v.yaw) * 1.4 * reachSign;
+        this.spawnBurst(ov.x, ov.y + 1.0, ov.z, 0xfbbf24, 14, 7);
+      }
+    }
+
+    // Priority 1: Build active Multi-Craft Construction Sites (when inside/adjacent to site zone)
     for (const cs of this.world.constructionSites) {
-      if (Math.hypot(v.x - cs.x, v.z - cs.z) <= cs.radius + 8) {
+      if (Math.hypot(v.x - cs.x, v.z - cs.z) <= cs.radius + 9) {
         if (cs.progress < 100) {
           cs.progress = Math.min(100, cs.progress + 20);
           const stageCount = Math.max(1, Math.ceil((cs.progress / 100) * cs.stageMeshes.length));
@@ -6373,27 +6509,25 @@ export class SanPalmaEngine {
                 ? `Skyline tower finished! +$${bonusCash.toLocaleString()} & +${bonusRespect} Respect`
                 : `${cs.name} rising · +$${bonusCash} & +${bonusRespect} Respect`,
           });
-        } else {
-          this.save.cash += 120;
-          persistSaveData(this.save);
-          this.showBanner({
-            kind: 'info',
-            title: `${cs.name.toUpperCase()} FINISHED`,
-            subtitle: 'Site grading cleanup bonus +$120 · Visit another Construction Site!',
-          });
+          this.emitHud();
+          return;
         }
-        this.emitHud();
-        return;
       }
     }
 
-    // Outside active site: still digs earth / clears rubble cleanly for $80 excavation fee
+    // Priority 2: Demolish ANY nearby Tower or House Building across Suvan City!
+    const demolished = this.damageDestructibleBuildingNear(v, bx, bz, 36);
+    if (demolished) {
+      return;
+    }
+
+    // Priority 3: Excavate road / earth / trench cleanly for $80 earthwork contract
     this.save.cash += 80;
     persistSaveData(this.save);
     this.showBanner({
       kind: 'info',
-      title: 'JCB EARTHWORK EXCAVATED',
-      subtitle: 'Take the JCB to any yellow JCB Construction Site to construct buildings · +$80',
+      title: mode === 'front' ? 'JCB LOADER EXCAVATION' : 'JCB BACKHOE TRENCH DIG',
+      subtitle: 'Smash any Building to demolish it, or visit a yellow Construction Site · +$80',
     });
     this.emitHud();
   }
@@ -6455,12 +6589,39 @@ export class SanPalmaEngine {
       animateCharacterVisual(this.playerVisual, 0, false, false, this.weapon, 0, this.elapsedSec);
     }
 
-    // Rotate overhead tower cranes & check JCB proximity prompt
+    // Rotate overhead tower cranes, slide trolleys, spin concrete mixers & check JCB proximity prompt
     for (const cs of this.world.constructionSites) {
       if (cs.craneArm) {
-        cs.craneArm.rotation.y += dt * 0.22;
+        cs.craneArm.rotation.y += dt * 0.25;
+      }
+      if (cs.trolley) {
+        cs.trolley.position.x = 7.2 + Math.sin(this.elapsedSec * 0.55) * 3.2;
+      }
+      if (cs.mixerDrum) {
+        cs.mixerDrum.rotation.y += dt * 3.2;
       }
     }
+
+    // Animate progressive collapse for JCB-demolished buildings into rubble
+    for (const b of this.world.destructibleBuildings) {
+      if (b.destroyed && b.collapseProgress < 1) {
+        b.collapseProgress = Math.min(1, b.collapseProgress + dt * 0.72);
+        b.group.position.y -= dt * (b.maxH * 0.78);
+        b.group.rotation.z += dt * 0.16;
+        if (Math.random() < 0.45) {
+          this.spawnBurst(b.x + (Math.random() - 0.5) * b.w * 0.6, groundHeightAt(b.x, b.z) + 2, b.z + (Math.random() - 0.5) * b.d * 0.6, 0x94a3b8, 3, 6);
+        }
+        if (b.collapseProgress >= 1) {
+          b.group.visible = false;
+        }
+      }
+    }
+
+    // Pulse Nightclub & Party House neon trim emissive lighting
+    for (let i = 0; i < this.world.clubAnimMats.length; i++) {
+      this.world.clubAnimMats[i].emissiveIntensity = 0.85 + Math.sin(this.elapsedSec * 6.5 + i * 1.4) * 0.65;
+    }
+
     if (this.jcbHintCooldown > 0) this.jcbHintCooldown -= dt;
     if (this.currentVehicle?.kind === 'jcb' && this.jcbHintCooldown <= 0) {
       for (const cs of this.world.constructionSites) {
@@ -6469,23 +6630,34 @@ export class SanPalmaEngine {
           this.showBanner({
             kind: 'info',
             title: `${cs.name.toUpperCase()} · ${cs.progress}%`,
-            subtitle: 'Press Left Click / J / X to excavate & build the next floor!',
+            subtitle: 'Press L-Click / J (Front Loader) or X / R-Click (Backhoe) to build!',
           });
           break;
         }
       }
     }
 
-    // Animate hard-hat workers on rooftops, exterior scaffolds & construction decks (culled beyond 175m)
+    // Animate hard-hat workers on rooftops/sites AND neon dancers at Nightclubs/Party House (culled beyond 175m)
     for (let i = 0; i < this.buildingWorkers.length; i++) {
       const w = this.buildingWorkers[i];
-      const far = Math.abs(w.baseX - ax) > 175 || Math.abs(w.baseZ - az) > 175;
+      const onDemolished =
+        w.role !== 'dancer' &&
+        this.world.destructibleBuildings.some(
+          (b) => b.destroyed && Math.abs(w.baseX - b.x) < b.w && Math.abs(w.baseZ - b.z) < b.d
+        );
+      const far = onDemolished || Math.abs(w.baseX - ax) > 175 || Math.abs(w.baseZ - az) > 175;
       if (w.visual.root.visible === far) {
         w.visual.root.visible = !far;
       }
       if (far) continue;
 
       w.phase += dt;
+      if (w.role === 'dancer') {
+        w.visual.root.rotation.y = w.yaw + Math.sin(w.phase * 2.2) * 0.7;
+        animateCharacterVisual(w.visual, w.phase * 7.2, true, true, 'fists', 0, this.elapsedSec + i, 'tipsy');
+        continue;
+      }
+
       const cycle = w.phase % 7.0;
       const isWorking = cycle > 2.8;
       if (!isWorking && w.patrolRadius > 0.2) {
@@ -7641,6 +7813,20 @@ export class SanPalmaEngine {
     for (const cin of CINEMA_SPOTS) {
       ctx.fillRect(wx(cin.x) - 3.5, wz(cin.z) - 3.5, 7, 7);
     }
+    for (const ts of TELECOM_SPOTS) {
+      ctx.fillStyle = ts.color;
+      ctx.fillRect(wx(ts.x) - 3, wz(ts.z) - 3, 6, 6);
+    }
+    ctx.fillStyle = '#ec4899';
+    for (const cl of CLUB_SPOTS) {
+      ctx.beginPath();
+      ctx.arc(wx(cl.x), wz(cl.z), 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#a855f7';
+    ctx.beginPath();
+    ctx.arc(wx(PARTY_HOUSE_POS.x), wz(PARTY_HOUSE_POS.z), 4.8, 0, Math.PI * 2);
+    ctx.fill();
 
     // GTA V LSPD Rotating Red/Blue Police Vision Cones!
     if (this.wantedLevel > 0) {
@@ -7934,6 +8120,31 @@ export class SanPalmaEngine {
           }
         }
       }
+      if (!nearGirlfriendPrompt) {
+        for (const cl of CLUB_SPOTS) {
+          if (Math.hypot(ax - cl.x, az - cl.z) < 7.5) {
+            nearGirlfriendPrompt = `Press E · ${cl.name} ($25 VIP Party · +35 HP, +40 Special & +25 Respect)`;
+            break;
+          }
+        }
+      }
+      if (
+        !nearGirlfriendPrompt &&
+        Math.hypot(ax - (PARTY_HOUSE_POS.x + 4.5), az - (PARTY_HOUSE_POS.z + 9.2)) < 9.5
+      ) {
+        nearGirlfriendPrompt = `Press E · ${PARTY_HOUSE_POS.name} ($30 Pool Party · +50 HP, +50 Special & +40 Respect)`;
+      }
+      if (!nearGirlfriendPrompt) {
+        for (const tel of TELECOM_SPOTS) {
+          if (Math.hypot(ax - tel.x, az - tel.z) < 7.5) {
+            nearGirlfriendPrompt = `Press E · ${tel.name} ($15 5G Boost · +45 Special Ability)`;
+            break;
+          }
+        }
+      }
+    }
+    if (!nearVehiclePrompt && this.currentVehicle?.kind === 'jcb' && this.mode === 'playing') {
+      nearVehiclePrompt = 'JCB 3DX · L-Click/J Front Build & Demolish · X/R-Click Backhoe Dig · Space Dozer Brake';
     }
 
     let activeDateSnapshot: ActiveDateState | null = null;
@@ -8180,6 +8391,98 @@ export class SanPalmaEngine {
                 kind: 'info',
                 title: 'NOW SHOWING · SUVAN CINEMA',
                 subtitle: `${cin.name} (-$20 · +30 HP & +25 Respect)`,
+              });
+              this.emitHud();
+            }
+            interacted = true;
+            break;
+          }
+        }
+      }
+      if (!interacted) {
+        for (const cl of CLUB_SPOTS) {
+          if (Math.hypot(ax - cl.x, az - cl.z) < 7.5) {
+            if (this.save.cash < 25) {
+              this.showBanner({
+                kind: 'info',
+                title: 'INSUFFICIENT FUNDS',
+                subtitle: `${cl.name} VIP cover requires $25`,
+              });
+            } else {
+              this.save.cash -= 25;
+              this.save.respect += 25;
+              this.health = Math.min(100, this.health + 35);
+              this.specialMeter = Math.min(100, this.specialMeter + 40);
+              persistSaveData(this.save);
+              this.audio.playPickup();
+              this.spawnBurst(ax, ay + 1.5, az, 0xec4899, 26, 7.5);
+              if (!this.currentVehicle) {
+                this.playerRomancePose = 'tipsy';
+                this.playerRomanceTimer = 2.6;
+              }
+              this.showBanner({
+                kind: 'romance',
+                title: `VIP PARTY · ${cl.name.toUpperCase()}`,
+                subtitle: '-$25 VIP Lounge · +35 HP, +40 Special & +25 Respect',
+              });
+              this.emitHud();
+            }
+            interacted = true;
+            break;
+          }
+        }
+      }
+      if (
+        !interacted &&
+        Math.hypot(ax - (PARTY_HOUSE_POS.x + 4.5), az - (PARTY_HOUSE_POS.z + 9.2)) < 9.5
+      ) {
+        if (this.save.cash < 30) {
+          this.showBanner({
+            kind: 'info',
+            title: 'INSUFFICIENT FUNDS',
+            subtitle: `${PARTY_HOUSE_POS.name} entry requires $30`,
+          });
+        } else {
+          this.save.cash -= 30;
+          this.save.respect += 40;
+          this.health = Math.min(100, this.health + 50);
+          this.specialMeter = Math.min(100, this.specialMeter + 50);
+          persistSaveData(this.save);
+          this.audio.playRomanceChime();
+          this.spawnBurst(ax, ay + 1.8, az, 0xa855f7, 32, 8.5);
+          if (!this.currentVehicle) {
+            this.playerRomancePose = 'tipsy';
+            this.playerRomanceTimer = 3.0;
+          }
+          this.showBanner({
+            kind: 'romance',
+            title: 'SUVAN VIP POOL PARTY!',
+            subtitle: `${PARTY_HOUSE_POS.name} (-$30 · +50 HP, +50 Special & +40 Respect)`,
+          });
+          this.emitHud();
+        }
+        interacted = true;
+      }
+      if (!interacted) {
+        for (const tel of TELECOM_SPOTS) {
+          if (Math.hypot(ax - tel.x, az - tel.z) < 7.5) {
+            if (this.save.cash < 15) {
+              this.showBanner({
+                kind: 'info',
+                title: 'INSUFFICIENT FUNDS',
+                subtitle: `${tel.name} 5G Recharge requires $15`,
+              });
+            } else {
+              this.save.cash -= 15;
+              this.specialMeter = Math.min(100, this.specialMeter + 45);
+              this.nitro = 100;
+              persistSaveData(this.save);
+              this.audio.playPhoneBeep();
+              this.spawnBurst(ax, ay + 1.4, az, tel.brand === 'jio' ? 0x2563eb : 0xef4444, 18, 6);
+              this.showBanner({
+                kind: 'info',
+                title: tel.brand === 'jio' ? 'JIO TRUE 5G RECHARGE' : 'AIRTEL 5G PLUS RECHARGE',
+                subtitle: `${tel.name} (-$15 · +45 Special Ability & 100% Boost)`,
               });
               this.emitHud();
             }

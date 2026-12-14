@@ -91,7 +91,9 @@ export type VehicleKind =
   | 'tata'
   | 'mahindra'
   | 'jcb'
-  | 'monstertruck';
+  | 'monstertruck'
+  | 'jio'
+  | 'airtel';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 

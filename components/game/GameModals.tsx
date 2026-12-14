@@ -11,12 +11,14 @@ import {
   ARMY_BASE_POS,
   CABLE_CAR_STATIONS,
   CINEMA_SPOTS,
+  CLUB_SPOTS,
   CONSTRUCTION_SITE_COORDS,
   HOSPITAL_POS,
   LAKES,
   METRO_STATIONS,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
+  PARTY_HOUSE_POS,
   PETROL_PUMPS,
   POLICE_STATION_POS,
   ROAD_X,
@@ -25,6 +27,7 @@ import {
   SHOWROOM_SPOTS,
   SOUTHPORT_ROAD_X,
   SOUTHPORT_ROAD_Z,
+  TELECOM_SPOTS,
   TRAIN_STATIONS,
   VENTURAS_ROAD_X,
   VENTURAS_ROAD_Z,
@@ -547,6 +550,28 @@ export function MissionDrawer({
                     </text>
                   </g>
                 ))}
+                {TELECOM_SPOTS.map((tel) => (
+                  <g key={`tel-${tel.id}`} transform={`translate(${mapX(tel.x)}, ${mapY(tel.z)})`}>
+                    <rect x="-5.5" y="-4" width="11" height="8" rx="1.5" fill={tel.color} stroke="#ffffff" strokeWidth="1" />
+                    <text y="2" fill="#ffffff" fontSize="4.6" fontWeight="900" textAnchor="middle">
+                      {tel.short}
+                    </text>
+                  </g>
+                ))}
+                {CLUB_SPOTS.map((cl) => (
+                  <g key={`cl-${cl.id}`} transform={`translate(${mapX(cl.x)}, ${mapY(cl.z)})`}>
+                    <circle r="5.2" fill="#ec4899" stroke="#ffffff" strokeWidth="1.1" />
+                    <text y="2" fill="#ffffff" fontSize="5" fontWeight="900" textAnchor="middle">
+                      C
+                    </text>
+                  </g>
+                ))}
+                <g transform={`translate(${mapX(PARTY_HOUSE_POS.x)}, ${mapY(PARTY_HOUSE_POS.z)})`}>
+                  <circle r="6" fill="#9333ea" stroke="#fde047" strokeWidth="1.3" />
+                  <text y="2.2" fill="#fde047" fontSize="6" fontWeight="900" textAnchor="middle">
+                    P
+                  </text>
+                </g>
                 <text x={mapX(360)} y={mapY(-4)} fill="#fde68a" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   VENTURAS
                 </text>
