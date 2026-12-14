@@ -134,6 +134,8 @@ interface VehicleEntity {
   steerAngle: number;
   health: number;
   maxHealth: number;
+  fuel: number;
+  lowFuelWarned?: boolean;
   airborne: boolean;
   airStartX: number;
   airStartZ: number;
@@ -327,7 +329,6 @@ export class SanPalmaEngine {
   private unlockedWeapons: WeaponId[] = ['fists', 'pistol', 'smg', 'shotgun', 'rifle', 'rpg'];
   private fireCooldown = 0;
   private nitro = 100;
-  private fuel = 100;
   private speedLimitPct = 100;
   private cruiseControl = false;
   private lastRefuelAt = -10;
@@ -1247,6 +1248,8 @@ export class SanPalmaEngine {
       steerAngle: 0,
       health: spec.maxHealth,
       maxHealth: spec.maxHealth,
+      fuel: 100,
+      lowFuelWarned: false,
       airborne: false,
       airStartX: x,
       airStartZ: z,
@@ -1965,6 +1968,8 @@ export class SanPalmaEngine {
       this.armor = 100;
       if (this.currentVehicle) {
         this.currentVehicle.health = this.currentVehicle.maxHealth;
+        this.currentVehicle.fuel = 100;
+        this.currentVehicle.lowFuelWarned = false;
       }
       this.save.cash += 250000;
       persistSaveData(this.save);
@@ -4811,6 +4816,33 @@ export class SanPalmaEngine {
     }
   }
 
+  private consumeVehicleFuel(
+    v: VehicleEntity,
+    throttleAmount: number,
+    boostFactor: number,
+    dt: number
+  ): number {
+    const spec = VEHICLE_SPECS[v.kind];
+    if (spec.fuelBurnRate <= 0) return 1.0;
+
+    const loadFactor = Math.max(0.08, Math.min(1.0, Math.abs(throttleAmount)));
+    const drainPerSec = spec.fuelBurnRate * loadFactor * boostFactor;
+    v.fuel = Math.max(0, v.fuel - drainPerSec * dt);
+
+    if (v.fuel <= 15 && !v.lowFuelWarned) {
+      v.lowFuelWarned = true;
+      this.showBanner({
+        kind: 'info',
+        title: `LOW FUEL · ${v.name.toUpperCase()}`,
+        subtitle: `${Math.round(v.fuel)}% remaining · Pull into any Petrol Pump or type HESOYAM`,
+      });
+    } else if (v.fuel > 25) {
+      v.lowFuelWarned = false;
+    }
+
+    return v.fuel > 0 ? 1.0 : spec.isAirplane || spec.isHelicopter || spec.isBoat ? 0.42 : 0.35;
+  }
+
   private updatePlayerAirplane(v: VehicleEntity, dt: number): void {
     const spec = VEHICLE_SPECS[v.kind];
     const throttle =
@@ -4826,11 +4858,15 @@ export class SanPalmaEngine {
       this.heldKeys.has('ControlLeft');
 
     const isJet = v.kind === 'fighterjet';
-    const targetSpeed = throttle > 0 ? spec.maxSpeed : throttle < 0 ? 0 : Math.max(0, v.speed * 0.92);
+    const groundY = Math.max(0.05, groundHeightAt(v.x, v.z));
+    const load = throttle > 0 || climb ? 1.0 : v.y > groundY + 0.5 ? 0.45 : 0.08;
+    const fuelMult = this.consumeVehicleFuel(v, load, isJet && (climb || throttle > 0) ? 1.35 : 1.0, dt);
+
+    const targetSpeed =
+      throttle > 0 ? spec.maxSpeed * fuelMult : throttle < 0 ? 0 : Math.max(0, v.speed * 0.92);
     v.speed = THREE.MathUtils.damp(v.speed, targetSpeed, throttle !== 0 ? (isJet ? 2.8 : 1.9) : 0.9, dt);
     v.rotorSpeed = 16 + (v.speed / spec.maxSpeed) * 28;
 
-    const groundY = Math.max(0.05, groundHeightAt(v.x, v.z));
     const canFly = isJet ? (climb || v.speed > 6 || v.y > groundY + 0.5) : v.speed > 9;
     const climbRate = isJet ? 26 : 15;
     const diveRate = isJet ? -22 : -12;
@@ -4894,10 +4930,17 @@ export class SanPalmaEngine {
       this.audio.playHorn();
     }
 
+    const fuelMult = this.consumeVehicleFuel(
+      v,
+      throttle !== 0 ? Math.abs(throttle) : Math.abs(v.speed) > 1 ? 0.35 : 0.08,
+      1.0,
+      dt
+    );
+
     if (brake) {
       v.speed = THREE.MathUtils.damp(v.speed, 0, 5.5, dt);
     } else if (throttle !== 0) {
-      v.speed = THREE.MathUtils.damp(v.speed, throttle * spec.maxSpeed, 2.2, dt);
+      v.speed = THREE.MathUtils.damp(v.speed, throttle * spec.maxSpeed * fuelMult, 2.2, dt);
     } else {
       v.speed = THREE.MathUtils.damp(v.speed, 0, 0.9, dt);
     }
@@ -4947,7 +4990,14 @@ export class SanPalmaEngine {
       (this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft') ? 1 : 0) -
       (this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight') ? 1 : 0);
 
-    v.speed = THREE.MathUtils.damp(v.speed, throttle * spec.maxSpeed, throttle !== 0 ? 2.4 : 1.5, dt);
+    const fuelMult = this.consumeVehicleFuel(v, throttle !== 0 ? Math.abs(throttle) : 0.08, 1.0, dt);
+
+    v.speed = THREE.MathUtils.damp(
+      v.speed,
+      throttle * spec.maxSpeed * fuelMult,
+      throttle !== 0 ? 2.4 : 1.5,
+      dt
+    );
     v.yaw += steerInput * spec.turnRate * dt * THREE.MathUtils.clamp(Math.abs(v.speed) / 8 + 0.35, 0.35, 1);
 
     const nx = THREE.MathUtils.clamp(v.x + Math.sin(v.yaw) * v.speed * dt, PLAYABLE_MIN_X - 40, PLAYABLE_MAX_X);
@@ -5020,6 +5070,10 @@ export class SanPalmaEngine {
     v.rotorSpeed = THREE.MathUtils.damp(v.rotorSpeed, 24, 3.5, dt);
 
     const groundY = Math.max(0.25, groundHeightAt(v.x, v.z) + 0.25);
+    const heliAirborneCheck = v.y > groundY + 0.6;
+    const heliLoad = heliAirborneCheck ? (ascend || throttle !== 0 ? 1.0 : 0.55) : 0.12;
+    const fuelMult = this.consumeVehicleFuel(v, heliLoad, ascend ? 1.3 : 1.0, dt);
+
     const targetVy = ascend ? 13.5 : descend ? -12.0 : 0;
     v.vy = THREE.MathUtils.damp(v.vy, targetVy, 5, dt);
     v.y = THREE.MathUtils.clamp(v.y + v.vy * dt, groundY, 78);
@@ -5028,7 +5082,7 @@ export class SanPalmaEngine {
 
     if (airborne) {
       v.yaw += turnInput * spec.turnRate * dt;
-      const targetSpd = throttle * spec.maxSpeed;
+      const targetSpd = throttle * spec.maxSpeed * fuelMult;
       v.speed = THREE.MathUtils.damp(v.speed, targetSpd, 2.8, dt);
 
       v.x += Math.sin(v.yaw) * v.speed * dt;
@@ -5148,7 +5202,7 @@ export class SanPalmaEngine {
     const effectiveThrottle = throttle !== 0 ? throttle : this.cruiseControl ? 0.85 : 0;
     const wantsNitro =
       (this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight')) && effectiveThrottle > 0;
-    const nitro = wantsNitro && this.nitro > 2 && this.fuel > 1;
+    const nitro = wantsNitro && this.nitro > 2 && v.fuel > 1;
 
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
     if (this.justPressed.has('Digit1')) this.setWeapon('fists');
@@ -5207,11 +5261,13 @@ export class SanPalmaEngine {
         : v.kind === 'cycle'
           ? 0.72
           : 0.45;
-    if (v.kind !== 'cycle') {
-      const drain = (effectiveThrottle !== 0 ? 0.14 : 0.02) * (nitro ? 1.8 : 1.0);
-      this.fuel = Math.max(0, this.fuel - drain * dt);
-    }
-    const fuelMult = this.fuel > 0 || v.kind === 'cycle' ? 1.0 : 0.35;
+    const strain = (onRoad ? 1.0 : isOffRoadRig ? 1.12 : 1.2) * (nitro ? 1.85 : 1.0);
+    const fuelMult = this.consumeVehicleFuel(
+      v,
+      effectiveThrottle !== 0 ? Math.abs(effectiveThrottle) : 0.08,
+      strain,
+      dt
+    );
     const speedLimitMult = this.speedLimitPct / 100;
     const nitroBoost = v.kind === 'tractor' ? 1.14 : v.kind === 'rancher' ? 1.2 : 1.32;
     const maxSpd = spec.maxSpeed * offRoadMult * speedLimitMult * fuelMult * (nitro ? nitroBoost : 1.0);
@@ -5249,11 +5305,12 @@ export class SanPalmaEngine {
       }
 
       // Auto-Refuel & Recharge Nitro when driving into any Petrol Pump Station bay!
-      if (this.elapsedSec - this.lastRefuelAt > 2.0 && (this.fuel < 99 || this.nitro < 99)) {
+      if (this.elapsedSec - this.lastRefuelAt > 2.0 && (v.fuel < 99 || this.nitro < 99)) {
         for (const pp of PETROL_PUMPS) {
           if (Math.hypot(v.x - pp.x, v.z - pp.z) < 7.5) {
             this.lastRefuelAt = this.elapsedSec;
-            this.fuel = 100;
+            v.fuel = 100;
+            v.lowFuelWarned = false;
             this.nitro = 100;
             v.health = Math.min(v.maxHealth, v.health + 20);
             this.audio.playPickup();
@@ -6077,6 +6134,8 @@ export class SanPalmaEngine {
 
           if (this.currentVehicle) {
             this.currentVehicle.health = this.currentVehicle.maxHealth;
+            this.currentVehicle.fuel = 100;
+            this.currentVehicle.lowFuelWarned = false;
             const newColor = SPRAY_COLORS[Math.floor(Math.random() * SPRAY_COLORS.length)];
             this.currentVehicle.visual.paintMat.color.setHex(newColor);
           }
@@ -7423,7 +7482,7 @@ export class SanPalmaEngine {
       speedMph,
       altitudeFt: altFt,
       nitroPct: Math.round(this.nitro),
-      fuelPct: Math.round(this.fuel),
+      fuelPct: this.currentVehicle ? Math.round(this.currentVehicle.fuel) : 100,
       speedLimitPct: this.speedLimitPct,
       cruiseControl: this.cruiseControl,
       missionsMode: this.missionsMode,
@@ -7512,7 +7571,17 @@ export class SanPalmaEngine {
       if (!interacted) {
         for (const pp of PETROL_PUMPS) {
           if (Math.hypot(ax - pp.x, az - pp.z) < 7.2) {
-            this.fuel = 100;
+            if (this.currentVehicle) {
+              this.currentVehicle.fuel = 100;
+              this.currentVehicle.lowFuelWarned = false;
+            } else {
+              for (const v of this.vehicles) {
+                if (Math.hypot(v.x - pp.x, v.z - pp.z) < 10) {
+                  v.fuel = 100;
+                  v.lowFuelWarned = false;
+                }
+              }
+            }
             this.nitro = 100;
             this.audio.playPickup();
             this.showBanner({

@@ -169,6 +169,7 @@ export interface VehicleSpec {
   isBike?: boolean;
   isLuxury?: boolean;
   hasHydraulics?: boolean;
+  fuelBurnRate: number; // % tank consumed per second at full load (0 for cycle & electric metro)
 }
 
 export const CHEAT_CODES: CheatDefinition[] = [
@@ -287,6 +288,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.5,
     width: 2.05,
     maxHealth: 100,
+    fuelBurnRate: 0.13,
   },
   voodoo: {
     name: 'Voodoo Lowrider',
@@ -299,6 +301,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.15,
     maxHealth: 110,
     hasHydraulics: true,
+    fuelBurnRate: 0.16,
   },
   banshee: {
     name: 'Banshee 900R',
@@ -311,6 +314,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.08,
     maxHealth: 90,
     isLuxury: true,
+    fuelBurnRate: 0.28,
   },
   infernus: {
     name: 'Infernus GT Luxury',
@@ -323,6 +327,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.22,
     maxHealth: 135,
     isLuxury: true,
+    fuelBurnRate: 0.52,
   },
   comet: {
     name: 'Comet SR Turbo',
@@ -335,6 +340,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.12,
     maxHealth: 115,
     isLuxury: true,
+    fuelBurnRate: 0.27,
   },
   kuruma: {
     name: 'Armored Kuruma',
@@ -346,6 +352,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.62,
     width: 2.14,
     maxHealth: 260,
+    fuelBurnRate: 0.18,
   },
   dominator: {
     name: 'Dominator GTX',
@@ -358,6 +365,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.18,
     maxHealth: 145,
     isLuxury: true,
+    fuelBurnRate: 0.36,
   },
   tractor: {
     name: 'Swaraj 855 Indian Tractor',
@@ -369,6 +377,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.1,
     width: 2.24,
     maxHealth: 260,
+    fuelBurnRate: 0.17,
   },
   nrg500: {
     name: 'NRG-500 Superbike',
@@ -382,6 +391,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 75,
     isBike: true,
     isLuxury: true,
+    fuelBurnRate: 0.14,
   },
   sanchez: {
     name: 'Sanchez Street Bike',
@@ -394,6 +404,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 0.86,
     maxHealth: 85,
     isBike: true,
+    fuelBurnRate: 0.09,
   },
   cruiser: {
     name: 'LSPD Interceptor',
@@ -405,6 +416,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.65,
     width: 2.08,
     maxHealth: 120,
+    fuelBurnRate: 0.21,
   },
   rancher: {
     name: 'Canyon Rancher',
@@ -416,6 +428,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.85,
     width: 2.2,
     maxHealth: 145,
+    fuelBurnRate: 0.22,
   },
   taxi: {
     name: 'Suvan City Cab',
@@ -427,6 +440,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.5,
     width: 2.02,
     maxHealth: 100,
+    fuelBurnRate: 0.11,
   },
   maverick: {
     name: 'Maverick Chopper',
@@ -439,6 +453,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.4,
     maxHealth: 160,
     isHelicopter: true,
+    fuelBurnRate: 0.58,
   },
   aeroplane: {
     name: 'Pacific Prop Jet',
@@ -451,6 +466,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 7.8,
     maxHealth: 170,
     isAirplane: true,
+    fuelBurnRate: 0.64,
   },
   ship: {
     name: 'Harbor Cruiser',
@@ -463,6 +479,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.6,
     maxHealth: 180,
     isBoat: true,
+    fuelBurnRate: 0.32,
   },
   truck: {
     name: 'Hauler Semi Truck',
@@ -474,6 +491,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 6.8,
     width: 2.45,
     maxHealth: 240,
+    fuelBurnRate: 0.34,
   },
   cycle: {
     name: 'BMX Cruiser',
@@ -486,6 +504,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 0.72,
     maxHealth: 65,
     isBike: true,
+    fuelBurnRate: 0,
   },
   train: {
     name: 'Suvan Freight Express',
@@ -498,6 +517,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 3.2,
     maxHealth: 999,
     isRail: true,
+    fuelBurnRate: 0.24,
   },
   metro: {
     name: 'Sky Metro Monorail',
@@ -510,6 +530,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 3.0,
     maxHealth: 999,
     isRail: true,
+    fuelBurnRate: 0,
   },
   cuda: {
     name: "1971 Hemi 'Cuda",
@@ -523,6 +544,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 135,
     isLuxury: true,
     hasHydraulics: true,
+    fuelBurnRate: 0.35,
   },
   ferrari: {
     name: 'Ferrari Daytona SP3',
@@ -535,6 +557,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.05,
     maxHealth: 130,
     isLuxury: true,
+    fuelBurnRate: 0.50,
   },
   bus: {
     name: 'Brisbane LightTram Bus',
@@ -546,6 +569,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 11.5,
     width: 2.55,
     maxHealth: 280,
+    fuelBurnRate: 0.26,
   },
   aston: {
     name: 'Aston Martin Vantage GTE',
@@ -558,6 +582,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.05,
     maxHealth: 135,
     isLuxury: true,
+    fuelBurnRate: 0.42,
   },
   c63: {
     name: 'Mercedes C63 LBWorks',
@@ -570,6 +595,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.05,
     maxHealth: 135,
     isLuxury: true,
+    fuelBurnRate: 0.38,
   },
   kamaz: {
     name: 'Red Bull Kamaz Dakar Truck',
@@ -582,6 +608,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.5,
     maxHealth: 260,
     isLuxury: true,
+    fuelBurnRate: 0.40,
   },
   hellcat: {
     name: 'Dodge Challenger Hellcat',
@@ -595,6 +622,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 140,
     isLuxury: true,
     hasHydraulics: true,
+    fuelBurnRate: 0.46,
   },
   muscle: {
     name: 'Classic Source Coupe',
@@ -606,6 +634,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.6,
     width: 2.0,
     maxHealth: 130,
+    fuelBurnRate: 0.30,
   },
   diablo: {
     name: 'Lamborghini Diablo GT',
@@ -618,6 +647,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.05,
     maxHealth: 130,
     isLuxury: true,
+    fuelBurnRate: 0.48,
   },
   fighterjet: {
     name: 'F-22 Suvan Fighter Jet',
@@ -631,6 +661,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 260,
     isAirplane: true,
     isLuxury: true,
+    fuelBurnRate: 1.10,
   },
   tank: {
     name: 'Rhino Battle Tank',
@@ -642,6 +673,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 6.4,
     width: 3.1,
     maxHealth: 500,
+    fuelBurnRate: 0.78,
   },
   humvee: {
     name: 'Army Humvee 4x4',
@@ -653,6 +685,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 4.8,
     width: 2.25,
     maxHealth: 220,
+    fuelBurnRate: 0.44,
   },
   ambulance: {
     name: 'Suvan EMS Ambulance',
@@ -664,6 +697,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     length: 5.5,
     width: 2.25,
     maxHealth: 220,
+    fuelBurnRate: 0.20,
   },
   elita: {
     name: 'Elita-1 Superbike',
@@ -677,6 +711,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 115,
     isBike: true,
     isLuxury: true,
+    fuelBurnRate: 0.15,
   },
 };
 

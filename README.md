@@ -102,7 +102,7 @@ Spanning `-235..555` X and `-470..450` Z (`-195..548` X, `-465..445` Z playable 
 - **Spawn Separation & Traffic AI:** Minimum spawn/inter-vehicle spacing prevents overlapping piles; parked emergency and military vehicles await at Police HQ, Hospital, Army Base, and Airport runways.
 - **Road vs. Off-Road & Fuel Physics:**
   - Off-road rigs (`tractor`, `rancher`, `sanchez`, `kamaz`, `humvee`, `tank`) keep `90%` speed off-road; `cycle` keeps `72%`; street cars drop to `45%` off-road to reward paved roads and dirt trails.
-  - Fuel drains over distance (higher under Nitro) and caps speed at `35%` when empty; drive into any **Petrol Pump** bay (auto-refuels Fuel & Nitro to `100%` + restores `20` vehicle HP) or press **`E`** nearby (cycles excluded).
+  - Per-vehicle petrol tanks (`v.fuel`) and unique **per-vehicle consumption rates** (`fuelBurnRate`: bikes & compact street cars sip fuel `0.09`–`0.14%/s`, heavy trucks/supercars burn `0.30`–`0.52%/s`, Rhino Tank & F-22 Fighter Jet burn `0.78`–`1.10%/s`, while BMX Bicycle & Electric Sky Metro use `0%`), with Nitro/off-road multipliers and `35%` limp speed when empty; refuel at any **Petrol Pump** bay or press **`E`** nearby.
 - **Speed Limiter & Cruise Control:** Press **`-` / `+`** (or use the bottom-right HUD buttons) to adjust your top speed limit `%`, and press **`L`** to engage/release steady **Cruise Control**.
 
 <details>
