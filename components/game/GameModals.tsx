@@ -9,6 +9,7 @@ import { ShareButton } from './ShareButton';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
 import {
   ARMY_BASE_POS,
+  CONSTRUCTION_SITE_COORDS,
   HOSPITAL_POS,
   METRO_STATIONS,
   NORTHWOOD_ROAD_X,
@@ -480,6 +481,23 @@ export function MissionDrawer({
                     />
                     <text y="2.2" fill={sr.color} fontSize="4.8" fontWeight="800" textAnchor="middle">
                       {sr.short}
+                    </text>
+                  </g>
+                ))}
+                {CONSTRUCTION_SITE_COORDS.map((cs) => (
+                  <g key={`cs-${cs.id}`} transform={`translate(${mapX(cs.x)}, ${mapY(cs.z)})`}>
+                    <rect
+                      x="-6.5"
+                      y="-4.5"
+                      width="13"
+                      height="9"
+                      rx="1.5"
+                      fill="#facc15"
+                      stroke="#18181b"
+                      strokeWidth="1.2"
+                    />
+                    <text y="2.2" fill="#18181b" fontSize="5" fontWeight="900" textAnchor="middle">
+                      {cs.short}
                     </text>
                   </g>
                 ))}

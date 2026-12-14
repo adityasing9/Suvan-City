@@ -972,6 +972,14 @@ export class GameAudio {
           turbineBaseHz: 1280, turbineSpanHz: 1750, turbineGain: 0.065, turboBlowOff: true,
           gainBase: 0.36, gainSpan: 0.17, exFreqMin: 250, exFreqSpan: 690, exGainBase: 0.19, exGainSpan: 0.16,
         },
+        // JCB 3DX Backhoe Excavator: Perkins 4.4L heavy yellow-iron diesel chug + hydraulic pump whine!
+        jcb: {
+          baseHz: 60, revSpanHz: 96, gearStepHz: 0, gears: 1, harmRatio: 1.498, osc2Mix: 0.84, subMix: 0.96,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 410, filterSpan: 860, filterQ: 3.1, drive: 3.9,
+          lfoType: 'square', lfoHzBase: 10, lfoHzSpan: 15, lfoAmpDepth: 0.16,
+          turbineBaseHz: 940, turbineSpanHz: 1120, turbineGain: 0.065,
+          gainBase: 0.4, gainSpan: 0.17, exFreqMin: 230, exFreqSpan: 560, exGainBase: 0.23, exGainSpan: 0.16,
+        },
         // Freight Express Locomotive: heavy prime mover + clack-clack track pulse!
         train: {
           baseHz: 62, revSpanHz: 68, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.65, subMix: 0.95,

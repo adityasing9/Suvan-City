@@ -13,7 +13,8 @@ export type CharacterArchetype =
   | 'man_exec'
   | 'man_streetwear'
   | 'man_coastal'
-  | 'man_skater';
+  | 'man_skater'
+  | 'construction_worker';
 
 export interface CharacterVisual {
   root: THREE.Group;
@@ -54,7 +55,8 @@ export type RomancePose =
   | 'kiss'
   | 'tipsy'
   | 'carry_holder'
-  | 'carried';
+  | 'carried'
+  | 'work';
 
 interface SharedCharGeos {
   cranium: THREE.SphereGeometry;
@@ -520,6 +522,31 @@ function buildPoliceCap(): THREE.Group {
   return g;
 }
 
+function buildConstructionHardHat(): THREE.Group {
+  const g = new THREE.Group();
+  const hatMat = new THREE.MeshStandardMaterial({
+    color: '#facc15',
+    roughness: 0.25,
+    metalness: 0.15,
+  });
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: '#f97316',
+    roughness: 0.35,
+  });
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.165, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    hatMat
+  );
+  dome.position.set(0, 0.068, 0);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.045, 0.28), stripeMat);
+  ridge.position.set(0, 0.195, 0);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.02, 14), hatMat);
+  brim.scale.set(1.0, 1.0, 1.18);
+  brim.position.set(0, 0.064, 0.02);
+  g.add(dome, ridge, brim);
+  return g;
+}
+
 export interface CreateCharacterOptions {
   shirtColor: number;
   pantsColor: number;
@@ -854,6 +881,28 @@ export function createStylizedCharacterVisual(opts: CreateCharacterOptions): Cha
     );
     marker.position.set(0, 2.24, 0);
     bodyGroup.add(marker);
+  } else if (archetype === 'construction_worker') {
+    // Building Construction Worker: OSHA safety helmet + reflective vest stripes + tool belt
+    headGroup.add(buildConstructionHardHat());
+    const hiVisMat = new THREE.MeshStandardMaterial({
+      color: '#f97316',
+      emissive: '#ea580c',
+      emissiveIntensity: 0.25,
+      roughness: 0.5,
+    });
+    const reflectMat = new THREE.MeshStandardMaterial({
+      color: '#bef264',
+      emissive: '#a3e635',
+      emissiveIntensity: 0.35,
+      roughness: 0.28,
+    });
+    const vestChest = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.44, 0.26), hiVisMat);
+    vestChest.position.set(0, 1.14, 0);
+    const reflectStrip1 = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.055, 0.275), reflectMat);
+    reflectStrip1.position.set(0, 1.04, 0);
+    const reflectStrip2 = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.055, 0.275), reflectMat);
+    reflectStrip2.position.set(0, 1.24, 0);
+    bodyGroup.add(vestChest, reflectStrip1, reflectStrip2);
   } else if (isEnemy) {
     // Rival Gang Enforcer: purple street headband + bandana + dark shades + tactical diamond marker
     const hair = buildMarcusHairAndBeard(hairMat);
@@ -1548,6 +1597,19 @@ export function animateCharacterVisual(
     vis.rightForearm.rotation.x = -0.62 - Math.abs(talkWave) * 0.22;
     vis.leftArm.rotation.x = -0.45 - talkWave * 0.14;
     vis.leftForearm.rotation.x = -0.55 + talkWave * 0.15;
+    return;
+  }
+
+  if (romancePose === 'work') {
+    // Active building construction motion: rhythmic hammering / fastening / welding check!
+    const hammer = Math.sin(elapsedSec * 7.2);
+    vis.bodyGroup.rotation.x = 0.09 + Math.max(0, hammer) * 0.05;
+    vis.headGroup.rotation.x = 0.14;
+    vis.headGroup.rotation.y = Math.sin(elapsedSec * 1.6) * 0.18;
+    vis.rightArm.rotation.x = -1.15 + hammer * 0.65;
+    vis.rightForearm.rotation.x = -0.55 + hammer * 0.35;
+    vis.leftArm.rotation.x = -0.68 - hammer * 0.14;
+    vis.leftForearm.rotation.x = -0.45;
     return;
   }
 

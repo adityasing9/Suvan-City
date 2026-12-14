@@ -150,6 +150,8 @@ export interface VehicleVisual {
   mainRotor?: THREE.Group;
   tailRotor?: THREE.Group;
   propeller?: THREE.Group;
+  frontArmPivot?: THREE.Group;
+  backhoePivot?: THREE.Group;
   riderSlot?: THREE.Group;
 }
 
@@ -335,6 +337,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     aliases: ['MAHINDRA', 'THAR', 'SCORPIO', 'ROXX'],
     label: 'Spawn Mahindra Thar 4x4',
     description: 'Drops a Napoli Red Mahindra Thar 4x4 off-road SUV right ahead.',
+  },
+  {
+    code: 'JCB',
+    aliases: ['JCB', 'EXCAVATOR', 'DIGGER', 'BACKHOE', 'BUILDER'],
+    label: 'Spawn JCB 3DX Excavator',
+    description: 'Drops a yellow JCB 3DX Backhoe Loader right ahead to perform construction!',
   },
 ];
 
@@ -897,6 +905,18 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     maxHealth: 195,
     isLuxury: true,
     fuelBurnRate: 0.28,
+  },
+  jcb: {
+    name: 'JCB 3DX Backhoe Excavator',
+    kind: 'jcb',
+    color: 0xf59e0b,
+    maxSpeed: 24,
+    accel: 18,
+    turnRate: 2.3,
+    length: 5.4,
+    width: 2.25,
+    maxHealth: 260,
+    fuelBurnRate: 0.36,
   },
 };
 
@@ -1774,6 +1794,9 @@ export function createVehicleVisual(
   }
   if (kind === 'tata' || kind === 'mahindra') {
     return createIndianSuvVisual(kind, customColor, contactShadowTex);
+  }
+  if (kind === 'jcb') {
+    return createJcbVisual(customColor, contactShadowTex);
   }
   if (kind === 'cycle') {
     return createCycleVisual(customColor, contactShadowTex);
@@ -3286,6 +3309,167 @@ function createDeliveryCourierVisual(
   root.add(shadow);
 
   return { root, bodyTilt, paintMat, brakeLightMat, headlightMat, frontWheelPivots, wheelMeshes };
+}
+
+function createJcbVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? VEHICLE_SPECS.jcb.color,
+    roughness: 0.34,
+    metalness: 0.35,
+    clearcoat: 0.6,
+  });
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: '#fb923c',
+    emissive: '#f97316',
+    emissiveIntensity: 1.6,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#fffbeb',
+    emissive: '#fde68a',
+    emissiveIntensity: 1.0,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.45,
+  });
+  const decalMat = new THREE.MeshStandardMaterial({
+    map: getBrandSignTex('brand_jcb', 'JCB 3DX', '#f59e0b', '#09090b', '#18181b', 64),
+    roughness: 0.32,
+  });
+
+  // Heavy lower tractor frame, diesel engine hood, glazed ROPS cab & beacon
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.56, 3.85), darkTrimMat);
+  chassis.position.set(0, 0.72, 0);
+  bodyTilt.add(chassis);
+
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.92, 1.55), paintMat);
+  hood.position.set(0, 1.44, 0.95);
+  hood.castShadow = true;
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.7, 0.12), darkTrimMat);
+  grille.position.set(0, 1.4, 1.74);
+  const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.95, 8), darkTrimMat);
+  stack.position.set(0.45, 2.25, 1.15);
+  bodyTilt.add(hood, grille, stack);
+
+  [-0.52, 0.52].forEach((sx) => {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.44), decalMat);
+    sign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+    sign.position.set(sx > 0 ? 0.78 : -0.78, 1.48, 0.95);
+    bodyTilt.add(sign);
+  });
+
+  const cabFrame = new THREE.Mesh(new THREE.BoxGeometry(1.62, 1.48, 1.5), darkTrimMat);
+  cabFrame.position.set(0, 2.1, -0.45);
+  cabFrame.castShadow = true;
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.12, 1.28), glassMat);
+  cabGlass.position.set(0, 2.12, -0.45);
+  const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.2, 1.66), paintMat);
+  cabRoof.position.set(0, 2.9, -0.45);
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.22, 10), beaconMat);
+  beacon.position.set(0, 3.1, -0.45);
+  bodyTilt.add(cabFrame, cabGlass, cabRoof, beacon);
+
+  // Articulated Front Loader Arms & Bulldozer Bucket (rotates during excavation/grading!)
+  const frontArmPivot = new THREE.Group();
+  frontArmPivot.position.set(0, 1.35, 0.45);
+  [-0.9, 0.9].forEach((ax) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 2.1), paintMat);
+    arm.position.set(ax, -0.15, 0.95);
+    arm.rotation.x = 0.34;
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 8), chromeMat);
+    piston.rotation.x = Math.PI * 0.42;
+    piston.position.set(ax, 0.15, 0.65);
+    frontArmPivot.add(arm, piston);
+  });
+  const frontBucket = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.68, 0.85), darkTrimMat);
+  frontBucket.position.set(0, -0.68, 2.12);
+  frontBucket.rotation.x = 0.22;
+  frontBucket.castShadow = true;
+  const bucketEdge = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.1, 0.2), chromeMat);
+  bucketEdge.position.set(0, -0.96, 2.5);
+  frontArmPivot.add(frontBucket, bucketEdge);
+  bodyTilt.add(frontArmPivot);
+
+  // Articulated Rear Backhoe Boom, Dipper Stick & Toothed Digging Bucket + Outriggers
+  [-0.86, 0.86].forEach((ox) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.22), paintMat);
+    leg.position.set(ox, 0.56, -1.78);
+    leg.rotation.z = ox < 0 ? 0.18 : -0.18;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.34), darkTrimMat);
+    foot.position.set(ox * 1.12, 0.22, -1.78);
+    bodyTilt.add(leg, foot);
+  });
+
+  const backhoePivot = new THREE.Group();
+  backhoePivot.position.set(0, 1.15, -1.88);
+  const boom = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.85, 0.34), paintMat);
+  boom.position.set(0, 0.82, -0.35);
+  boom.rotation.x = -0.38;
+  const dipper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.55, 0.28), darkTrimMat);
+  dipper.position.set(0, 0.85, -1.05);
+  dipper.rotation.x = 0.48;
+  const digBucket = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.68), darkTrimMat);
+  digBucket.position.set(0, 0.1, -1.42);
+  digBucket.rotation.x = -0.25;
+  digBucket.castShadow = true;
+  backhoePivot.add(boom, dipper, digBucket);
+  bodyTilt.add(backhoePivot);
+
+  [-0.56, 0.56].forEach((lx) => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.06), headlightMat);
+    hl.position.set(lx, 2.75, 0.34);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.06), brakeLightMat);
+    tl.position.set(lx, 1.05, -1.94);
+    bodyTilt.add(hl, tl);
+  });
+
+  // Front steerable loader wheels & large rear tractor lug drive wheels
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-0.98, 0.44, 1.25, true, 1.05],
+    [0.98, 0.44, 1.25, true, 1.05],
+    [-1.02, 0.62, -1.02, false, 1.48],
+    [1.02, 0.62, -1.02, false, 1.48],
+  ].forEach(([wx, wy, wz, isFront, scl]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const wg = new THREE.Group();
+    wg.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, paintMat));
+    wg.scale.setScalar(scl as number);
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 6.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.48, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+    frontArmPivot,
+    backhoePivot,
+  };
 }
 
 function createIndianSuvVisual(

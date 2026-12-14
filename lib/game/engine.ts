@@ -59,6 +59,7 @@ import {
   ARMY_BASE_POS,
   buildOpenWorld,
   ColliderBox,
+  CONSTRUCTION_SITE_COORDS,
   getDistrictAt,
   getRampHeightAt,
   groundHeightAt,
@@ -152,6 +153,17 @@ interface VehicleEntity {
   hydraulicVel: number;
   rotorSpeed: number;
   officersDeployed?: number;
+  jcbWorkAnim?: number;
+}
+
+interface BuildingWorkerEntity {
+  visual: CharacterVisual;
+  baseX: number;
+  y: number;
+  baseZ: number;
+  yaw: number;
+  patrolRadius: number;
+  phase: number;
 }
 
 interface PedestrianEntity {
@@ -370,6 +382,8 @@ export class SanPalmaEngine {
   private currentVehicle: VehicleEntity | null = null;
   private nextVehicleId = 1;
   private peds: PedestrianEntity[] = [];
+  private buildingWorkers: BuildingWorkerEntity[] = [];
+  private jcbHintCooldown = 0;
   private cashDrops: CashDrop[] = [];
   private cashDropGeo!: THREE.BoxGeometry;
   private cashDropMat!: THREE.MeshStandardMaterial;
@@ -842,6 +856,13 @@ export class SanPalmaEngine {
     this.spawnVehicle('milktanker', -14, 325, Math.PI, 'parked');
     this.spawnVehicle('milktanker', -116, -342, Math.PI * 0.5, 'parked');
 
+    // JCB 3DX Excavators stationed at all 4 Construction Sites + active highway mover
+    this.spawnVehicle('jcb', 56, 22, -Math.PI * 0.25, 'parked');
+    this.spawnVehicle('jcb', 306, -68, Math.PI * 0.2, 'parked');
+    this.spawnVehicle('jcb', -66, 368, Math.PI * 0.25, 'parked');
+    this.spawnVehicle('jcb', 66, -388, Math.PI * 0.2, 'parked');
+    this.spawnTrafficVehicle('jcb', 40, 20);
+
     // Moving Delivery, Courier, Tanker, Tata & Mahindra Fleet across Cities & Highways
     this.spawnTrafficVehicle('zepto', -40, 20);
     this.spawnTrafficVehicle('blinkit', 40, -10);
@@ -1046,6 +1067,32 @@ export class SanPalmaEngine {
         tumbleAngle: 0,
       });
     }
+
+    // Spawn Hard-Hat Construction Workers on Building Rooftops, Scaffolds & Active Construction Sites
+    const skinTones = [0x8c593b, 0xc68860, 0x7a4b32, 0xd99b72];
+    this.world.workerSpots.forEach((ws, idx) => {
+      const vis = createStylizedCharacterVisual({
+        archetype: 'construction_worker',
+        shirtColor: 0xf97316,
+        pantsColor: 0x1e3a5f,
+        skinColor: skinTones[idx % skinTones.length],
+        hairColor: 0x1a1410,
+        shoeColor: 0x451a03,
+        contactShadowTex: this.textures.contactShadow,
+      });
+      vis.root.position.set(ws.x, ws.y, ws.z);
+      vis.root.rotation.y = ws.yaw;
+      this.scene.add(vis.root);
+      this.buildingWorkers.push({
+        visual: vis,
+        baseX: ws.x,
+        y: ws.y,
+        baseZ: ws.z,
+        yaw: ws.yaw,
+        patrolRadius: ws.patrolRadius,
+        phase: idx * 1.15,
+      });
+    });
 
     // Spawn 3 Bespoke Suvan City Girlfriends with Floating Rose Heart Crystals
     for (const profile of GIRLFRIENDS) {
@@ -2074,6 +2121,8 @@ export class SanPalmaEngine {
       spawnAhead('tata', 7.5);
     } else if (match.code === 'MAHINDRA') {
       spawnAhead('mahindra', 7.2);
+    } else if (match.code === 'JCB') {
+      spawnAhead('jcb', 7.8);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -3229,6 +3278,12 @@ export class SanPalmaEngine {
       return;
     }
 
+    // JCB 3DX Excavator Scoop, Grade & Building Construction Action (Left Click / J / X)
+    if (inVeh && this.currentVehicle?.kind === 'jcb') {
+      this.performJcbConstruction(this.currentVehicle);
+      return;
+    }
+
     // On-foot melee fists punch (hits rival enemies AND pedestrians!)
     if (!inVeh && this.weapon === 'fists') {
       this.audio.stopPlayerGunshot(true);
@@ -4165,6 +4220,12 @@ export class SanPalmaEngine {
           kind: 'info',
           title: 'SWARAJ 855 INDIAN TRACTOR',
           subtitle: 'Desi Diesel Torque · Heavy Steel Bullbar · Shift Boost · H Horn',
+        });
+      } else if (best.kind === 'jcb') {
+        this.showBanner({
+          kind: 'info',
+          title: 'JCB 3DX EXCAVATOR',
+          subtitle: 'Drive to a Construction Site & press Click / J / X to dig & build floors!',
         });
       } else if (best.kind === 'voodoo') {
         this.showBanner({
@@ -5345,11 +5406,15 @@ export class SanPalmaEngine {
       this.audio.playHorn();
     }
 
-    // San Andreas Hydraulics Bounce (X key — cars/lowriders only)
+    // San Andreas Hydraulics Bounce (X key — cars/lowriders, or JCB Excavator Dig/Build!)
     if (this.justPressed.has('KeyX') && !v.airborne && !spec.isBike) {
-      v.hydraulicVel = spec.hasHydraulics ? 5.8 : 3.2;
-      this.audio.playHydraulics();
-      this.spawnBurst(v.x, v.y + 0.25, v.z, 0xfef08a, 4);
+      if (v.kind === 'jcb') {
+        this.performJcbConstruction(v);
+      } else {
+        v.hydraulicVel = spec.hasHydraulics ? 5.8 : 3.2;
+        this.audio.playHydraulics();
+        this.spawnBurst(v.x, v.y + 0.25, v.z, 0xfef08a, 4);
+      }
     }
     if (v.hydraulicOffset > 0 || v.hydraulicVel !== 0) {
       v.hydraulicVel -= 18 * dt;
@@ -5369,7 +5434,8 @@ export class SanPalmaEngine {
       v.kind === 'humvee' ||
       v.kind === 'tank' ||
       v.kind === 'tata' ||
-      v.kind === 'mahindra';
+      v.kind === 'mahindra' ||
+      v.kind === 'jcb';
     const offRoadMult = onRoad
       ? 1.0
       : isOffRoadRig
@@ -5678,6 +5744,26 @@ export class SanPalmaEngine {
     }
     for (const p of v.visual.frontWheelPivots) {
       p.rotation.y = v.steerAngle;
+    }
+
+    if (v.kind === 'jcb' && (v.visual.frontArmPivot || v.visual.backhoePivot)) {
+      if (v.jcbWorkAnim && v.jcbWorkAnim > 0) {
+        v.jcbWorkAnim = Math.max(0, v.jcbWorkAnim - dt * 1.35);
+        const swing = Math.sin(v.jcbWorkAnim * Math.PI * 2);
+        if (v.visual.frontArmPivot) {
+          v.visual.frontArmPivot.rotation.x = -0.35 + swing * 0.42;
+        }
+        if (v.visual.backhoePivot) {
+          v.visual.backhoePivot.rotation.x = swing * 0.55;
+        }
+      } else {
+        if (v.visual.frontArmPivot) {
+          v.visual.frontArmPivot.rotation.x = THREE.MathUtils.damp(v.visual.frontArmPivot.rotation.x, 0, 6, dt);
+        }
+        if (v.visual.backhoePivot) {
+          v.visual.backhoePivot.rotation.x = THREE.MathUtils.damp(v.visual.backhoePivot.rotation.x, 0, 6, dt);
+        }
+      }
     }
 
     if (v.visual.sirenRedMat && v.visual.sirenBlueMat) {
@@ -6143,6 +6229,125 @@ export class SanPalmaEngine {
         0,
         this.elapsedSec + p.walkPhase
       );
+    }
+  }
+
+  private performJcbConstruction(v: VehicleEntity): void {
+    this.fireCooldown = 0.65;
+    v.jcbWorkAnim = 1.0;
+    this.audio.unlock();
+    this.audio.playImpact(0.65);
+    this.shakeIntensity = Math.max(this.shakeIntensity, 0.25);
+
+    const bx = v.x + Math.sin(v.yaw) * 3.4;
+    const bz = v.z + Math.cos(v.yaw) * 3.4;
+    const by = groundHeightAt(bx, bz);
+    this.spawnBurst(bx, by + 0.55, bz, 0xa17c52, 16, 6);
+    this.spawnBurst(bx, by + 0.9, bz, 0xfacc15, 8, 5);
+
+    for (const cs of this.world.constructionSites) {
+      if (Math.hypot(v.x - cs.x, v.z - cs.z) <= cs.radius + 8) {
+        if (cs.progress < 100) {
+          cs.progress = Math.min(100, cs.progress + 20);
+          const stageCount = Math.max(1, Math.ceil((cs.progress / 100) * cs.stageMeshes.length));
+          cs.stageMeshes.forEach((m, idx) => {
+            m.visible = idx < stageCount;
+          });
+          this.spawnBurst(cs.x, groundHeightAt(cs.x, cs.z) + stageCount * 3.2, cs.z, 0xfbbf24, 24, 9);
+          const bonusCash = cs.progress >= 100 ? 2500 : 450;
+          const bonusRespect = cs.progress >= 100 ? 120 : 25;
+          this.save.cash += bonusCash;
+          this.save.respect += bonusRespect;
+          persistSaveData(this.save);
+          if (cs.progress >= 100) {
+            this.audio.playMissionPassed();
+          } else {
+            this.audio.playPickup();
+          }
+          this.showBanner({
+            kind: cs.progress >= 100 ? 'mission_passed' : 'info',
+            title: cs.progress >= 100 ? `BUILDING COMPLETE · ${cs.name.toUpperCase()}` : `CONSTRUCTION · ${cs.progress}%`,
+            subtitle:
+              cs.progress >= 100
+                ? `Skyline tower finished! +$${bonusCash.toLocaleString()} & +${bonusRespect} Respect`
+                : `${cs.name} rising · +$${bonusCash} & +${bonusRespect} Respect`,
+          });
+        } else {
+          this.save.cash += 120;
+          persistSaveData(this.save);
+          this.showBanner({
+            kind: 'info',
+            title: `${cs.name.toUpperCase()} FINISHED`,
+            subtitle: 'Site grading cleanup bonus +$120 · Visit another Construction Site!',
+          });
+        }
+        this.emitHud();
+        return;
+      }
+    }
+
+    // Outside active site: still digs earth / clears rubble cleanly for $80 excavation fee
+    this.save.cash += 80;
+    persistSaveData(this.save);
+    this.showBanner({
+      kind: 'info',
+      title: 'JCB EARTHWORK EXCAVATED',
+      subtitle: 'Take the JCB to any yellow JCB Construction Site to construct buildings · +$80',
+    });
+    this.emitHud();
+  }
+
+  private updateConstructionAndWorkers(dt: number): void {
+    const ax = this.getActorX();
+    const az = this.getActorZ();
+
+    // Rotate overhead tower cranes & check JCB proximity prompt
+    for (const cs of this.world.constructionSites) {
+      if (cs.craneArm) {
+        cs.craneArm.rotation.y += dt * 0.22;
+      }
+    }
+    if (this.jcbHintCooldown > 0) this.jcbHintCooldown -= dt;
+    if (this.currentVehicle?.kind === 'jcb' && this.jcbHintCooldown <= 0) {
+      for (const cs of this.world.constructionSites) {
+        if (cs.progress < 100 && Math.hypot(ax - cs.x, az - cs.z) < cs.radius + 4) {
+          this.jcbHintCooldown = 7.5;
+          this.showBanner({
+            kind: 'info',
+            title: `${cs.name.toUpperCase()} · ${cs.progress}%`,
+            subtitle: 'Press Left Click / J / X to excavate & build the next floor!',
+          });
+          break;
+        }
+      }
+    }
+
+    // Animate hard-hat workers on rooftops, exterior scaffolds & construction decks (culled beyond 175m)
+    for (let i = 0; i < this.buildingWorkers.length; i++) {
+      const w = this.buildingWorkers[i];
+      const far = Math.abs(w.baseX - ax) > 175 || Math.abs(w.baseZ - az) > 175;
+      if (w.visual.root.visible === far) {
+        w.visual.root.visible = !far;
+      }
+      if (far) continue;
+
+      w.phase += dt;
+      const cycle = w.phase % 7.0;
+      const isWorking = cycle > 2.8;
+      if (!isWorking && w.patrolRadius > 0.2) {
+        const offset = Math.sin(w.phase * 0.75) * w.patrolRadius;
+        const wxPos = w.baseX + Math.sin(w.yaw + Math.PI * 0.5) * offset;
+        const wzPos = w.baseZ + Math.cos(w.yaw + Math.PI * 0.5) * offset;
+        w.visual.root.position.set(wxPos, w.y, wzPos);
+        w.visual.root.rotation.y = w.yaw + (Math.cos(w.phase * 0.75) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+        animateCharacterVisual(w.visual, w.phase * 4.2, true, false, 'fists', 0, this.elapsedSec + i);
+      } else {
+        w.visual.root.rotation.y = w.yaw;
+        animateCharacterVisual(w.visual, 0, false, false, 'fists', 0, this.elapsedSec + i, 'work');
+        if (Math.random() < 0.015) {
+          this.spawnBurst(w.visual.root.position.x, w.y + 1.35, w.visual.root.position.z, 0xfbbf24, 2, 2.5);
+        }
+      }
     }
   }
 
@@ -7250,6 +7455,10 @@ export class SanPalmaEngine {
       ctx.fillStyle = sr.color;
       ctx.fillRect(wx(sr.x) - 3, wz(sr.z) - 3, 6, 6);
     }
+    ctx.fillStyle = '#facc15';
+    for (const cs of CONSTRUCTION_SITE_COORDS) {
+      ctx.fillRect(wx(cs.x) - 3.5, wz(cs.z) - 3.5, 7, 7);
+    }
 
     // GTA V LSPD Rotating Red/Blue Police Vision Cones!
     if (this.wantedLevel > 0) {
@@ -8050,6 +8259,7 @@ export class SanPalmaEngine {
 
           this.updateTrafficAndPolice(dt);
           this.updatePedestrians(dt);
+          this.updateConstructionAndWorkers(dt);
           this.updateGirlfriends(dt);
           this.updateEnemiesAndProjectiles(dt);
           this.updateHydrantsAndPickups(dt);
@@ -8081,6 +8291,7 @@ export class SanPalmaEngine {
     } else if (this.mode === 'title') {
       this.updateTrafficAndPolice(dt);
       this.updatePedestrians(dt);
+      this.updateConstructionAndWorkers(dt);
     } else {
       this.audio.silenceContinuous();
     }

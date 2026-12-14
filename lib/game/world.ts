@@ -61,6 +61,27 @@ export interface SkyUniforms {
   uStarIntensity: { value: number };
 }
 
+export interface ConstructionSiteData {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  radius: number;
+  progress: number; // 0..100
+  stagesGroup: THREE.Group;
+  stageMeshes: THREE.Object3D[];
+  craneArm?: THREE.Group;
+}
+
+export interface BuildingWorkerSpot {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  patrolRadius: number;
+  buildingName: string;
+}
+
 export interface WorldData {
   root: THREE.Group;
   colliders: ColliderBox[];
@@ -69,6 +90,8 @@ export interface WorldData {
   stashes: CashStash[];
   hydrants: HydrantProp[];
   pickups: StreetPickup[];
+  constructionSites: ConstructionSiteData[];
+  workerSpots: BuildingWorkerSpot[];
   skyUniforms: SkyUniforms;
   oceanUniforms: { uTime: { value: number } };
   emissiveBuildingMats: THREE.MeshStandardMaterial[];
@@ -133,6 +156,12 @@ export const SHOWROOM_SPOTS = [
   { id: 'express', name: 'Quick-Commerce Hub', short: 'Z/B', x: 15, z: 92, color: '#a855f7' },
   { id: 'ecommerce', name: 'Venturas Logistics & Auto Mall', short: 'HUB', x: 400, z: 0, color: '#facc15' },
   { id: 'tankers', name: 'Oil & Dairy Tanker Depot', short: 'TNK', x: 0, z: 300, color: '#f97316' },
+] as const;
+export const CONSTRUCTION_SITE_COORDS = [
+  { id: 'capital_tower', name: 'Capital High-Rise Site', short: 'JCB', x: 66, z: 14 },
+  { id: 'venturas_tech', name: 'Venturas Tech Tower Site', short: 'JCB', x: 320, z: -80 },
+  { id: 'southport_cargo', name: 'Southport Terminal Site', short: 'JCB', x: -80, z: 380 },
+  { id: 'northwood_resort', name: 'Northwood Resort Site', short: 'JCB', x: 80, z: -400 },
 ] as const;
 export const ROAD_WIDTH = 24;
 export const WATER_LEVEL_OCEAN = -2.25;
@@ -393,6 +422,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   const ramps: StuntRamp[] = [];
   const sprayZones: PayNSprayZone[] = [];
   const stashes: CashStash[] = [];
+  const constructionSites: ConstructionSiteData[] = [];
+  const workerSpots: BuildingWorkerSpot[] = [];
   const emissiveBuildingMats: THREE.MeshStandardMaterial[] = [];
   const streetLampMats: THREE.MeshStandardMaterial[] = [];
   const disposables: { dispose: () => void }[] = [];
@@ -809,6 +840,45 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       maxZ: cz + (d + 0.8) * 0.5,
       maxY: baseY + h + 2,
     });
+
+    // Populate rooftop builders & exterior steel-scaffold maintenance crews on major towers!
+    if (h >= 24) {
+      workerSpots.push({
+        x: cx - w * 0.22,
+        y: baseY + h + 0.72,
+        z: cz + d * 0.22,
+        yaw: 0.4,
+        patrolRadius: Math.min(3.5, w * 0.18),
+        buildingName: 'City High-Rise Roof',
+      });
+    }
+    if (withHelipad) {
+      // Attach visible 2-tier steel exterior construction scaffold with work deck on tall towers
+      const scaffMat = track(new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.55, metalness: 0.45 }));
+      const deckMat = track(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.8 }));
+      const deckY = baseY + h * 0.52;
+      const sx = cx;
+      const sz = cz + d * 0.5 + 1.8;
+      const deck = new THREE.Mesh(track(new THREE.BoxGeometry(w * 0.8, 0.35, 2.8)), deckMat);
+      deck.position.set(sx, deckY, sz);
+      deck.castShadow = true;
+      const rail = new THREE.Mesh(track(new THREE.BoxGeometry(w * 0.8, 0.9, 0.12)), scaffMat);
+      rail.position.set(sx, deckY + 0.65, sz + 1.35);
+      [-w * 0.36, w * 0.36].forEach((px) => {
+        const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.16, h * 0.58, 6)), scaffMat);
+        post.position.set(cx + px, baseY + h * 0.29, sz + 1.25);
+        root.add(post);
+      });
+      root.add(deck, rail);
+      workerSpots.push({
+        x: sx - 1.4,
+        y: deckY + 0.18,
+        z: sz + 0.1,
+        yaw: Math.PI,
+        patrolRadius: w * 0.2,
+        buildingName: 'Building Exterior Scaffold',
+      });
+    }
   };
 
   // Helper: Composite Grove Street Bungalow (5 parts: foundation, stucco body, pitched roof, porch, columns)
@@ -1163,6 +1233,184 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     root.add(group);
   };
 
+  // Helper: Interactive 3D Construction Zone (Gravel Yard, Tower Crane, Rising Multi-Stage Floors, Dirt Mound & Crew Spots)
+  const addConstructionSite = (
+    id: string,
+    name: string,
+    cx: number,
+    cz: number,
+    sizeW: number,
+    sizeD: number
+  ) => {
+    const group = new THREE.Group();
+    const baseY = groundHeightAt(cx, cz);
+    group.position.set(cx, baseY, cz);
+
+    const gravelMat = track(new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.96 }));
+    const concreteMat = track(new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.82 }));
+    const girderMat = track(new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.45, metalness: 0.55 }));
+    const glassStageMat = track(
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.2, roughness: 0.15, metalness: 0.72 })
+    );
+    const craneMat = track(new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4, metalness: 0.45 }));
+    const dirtMat = track(new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.95 }));
+    const signTex = track(createSignTexture('CONSTRUCTION SITE', '#18181b', '#facc15', '#f59e0b', 4, 48));
+    const signMat = track(new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35 }));
+
+    const pad = new THREE.Mesh(track(new THREE.PlaneGeometry(sizeW, sizeD)), gravelMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.08;
+    pad.receiveShadow = true;
+    group.add(pad);
+
+    const workRing = new THREE.Mesh(
+      track(new THREE.RingGeometry(Math.min(sizeW, sizeD) * 0.36, Math.min(sizeW, sizeD) * 0.41, 28)),
+      track(new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    workRing.rotation.x = -Math.PI / 2;
+    workRing.position.y = 0.12;
+    group.add(workRing);
+
+    const dirtPile = new THREE.Mesh(track(new THREE.ConeGeometry(2.8, 1.8, 9)), dirtMat);
+    dirtPile.position.set(sizeW * 0.28, 0.85, sizeD * 0.25);
+    group.add(dirtPile);
+
+    const siteSign = new THREE.Mesh(track(new THREE.PlaneGeometry(8.5, 2.1)), signMat);
+    siteSign.position.set(-sizeW * 0.22, 2.2, sizeD * 0.45);
+    const signPost = new THREE.Mesh(track(new THREE.BoxGeometry(8.6, 2.2, 0.25)), girderMat);
+    signPost.position.set(-sizeW * 0.22, 1.2, sizeD * 0.45 - 0.14);
+    group.add(signPost, siteSign);
+
+    const craneMast = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 22, 1.1)), craneMat);
+    craneMast.position.set(-sizeW * 0.26, 11, -sizeD * 0.24);
+    craneMast.castShadow = true;
+    const craneArm = new THREE.Group();
+    craneArm.position.set(-sizeW * 0.26, 22, -sizeD * 0.24);
+    const jib = new THREE.Mesh(track(new THREE.BoxGeometry(16, 0.85, 0.9)), craneMat);
+    jib.position.set(5, 0, 0);
+    const counter = new THREE.Mesh(track(new THREE.BoxGeometry(2.2, 1.6, 1.5)), concreteMat);
+    counter.position.set(-3.2, -0.2, 0);
+    const cable = new THREE.Mesh(track(new THREE.CylinderGeometry(0.06, 0.06, 8, 6)), girderMat);
+    cable.position.set(10, -4, 0);
+    craneArm.add(jib, counter, cable);
+    group.add(craneMast, craneArm);
+    colliders.push({
+      minX: cx - sizeW * 0.26 - 0.8,
+      maxX: cx - sizeW * 0.26 + 0.8,
+      minZ: cz - sizeD * 0.24 - 0.8,
+      maxZ: cz - sizeD * 0.24 + 0.8,
+      maxY: baseY + 22,
+    });
+
+    const coreW = sizeW * 0.36;
+    const coreD = sizeD * 0.36;
+    const stagesGroup = new THREE.Group();
+    stagesGroup.position.set(0, 0, -sizeD * 0.08);
+    group.add(stagesGroup);
+    const stageMeshes: THREE.Object3D[] = [];
+
+    const st1 = new THREE.Group();
+    const found = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, 1.2, coreD)), concreteMat);
+    found.position.y = 0.6;
+    st1.add(found);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.55, 5.2, 0.55)), girderMat);
+      col.position.set(px * (coreW * 0.44), 3.1, pz * (coreD * 0.44));
+      st1.add(col);
+    });
+    st1.visible = true;
+    stagesGroup.add(st1);
+    stageMeshes.push(st1);
+
+    const st2 = new THREE.Group();
+    const deck1 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, 0.8, coreD)), concreteMat);
+    deck1.position.y = 5.6;
+    const walls1 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.9, 4.2, coreD * 0.9)), concreteMat);
+    walls1.position.y = 3.1;
+    st2.add(deck1, walls1);
+    st2.visible = false;
+    stagesGroup.add(st2);
+    stageMeshes.push(st2);
+
+    const st3 = new THREE.Group();
+    const floor2 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.92, 5.0, coreD * 0.92)), glassStageMat);
+    floor2.position.y = 8.4;
+    const slab2 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, 0.7, coreD)), concreteMat);
+    slab2.position.y = 11.1;
+    st3.add(floor2, slab2);
+    st3.visible = false;
+    stagesGroup.add(st3);
+    stageMeshes.push(st3);
+
+    const st4 = new THREE.Group();
+    const floor3 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.88, 5.5, coreD * 0.88)), glassStageMat);
+    floor3.position.y = 14.0;
+    const slab3 = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.96, 0.7, coreD * 0.96)), concreteMat);
+    slab3.position.y = 17.0;
+    st4.add(floor3, slab3);
+    st4.visible = false;
+    stagesGroup.add(st4);
+    stageMeshes.push(st4);
+
+    const st5 = new THREE.Group();
+    const pent = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.76, 4.4, coreD * 0.76)), concreteMat);
+    pent.position.y = 19.5;
+    const crown = new THREE.Mesh(track(new THREE.BoxGeometry(coreW * 0.84, 0.8, coreD * 0.84)), craneMat);
+    crown.position.y = 22.0;
+    st5.add(pent, crown);
+    st5.visible = false;
+    stagesGroup.add(st5);
+    stageMeshes.push(st5);
+
+    root.add(group);
+    colliders.push({
+      minX: cx - coreW * 0.5,
+      maxX: cx + coreW * 0.5,
+      minZ: cz - sizeD * 0.08 - coreD * 0.5,
+      maxZ: cz - sizeD * 0.08 + coreD * 0.5,
+      maxY: baseY + 6,
+    });
+
+    workerSpots.push(
+      {
+        x: cx - sizeW * 0.25,
+        y: baseY + 0.1,
+        z: cz + sizeD * 0.26,
+        yaw: 0.6,
+        patrolRadius: 2.2,
+        buildingName: name,
+      },
+      {
+        x: cx + sizeW * 0.24,
+        y: baseY + 0.1,
+        z: cz - sizeD * 0.18,
+        yaw: -1.1,
+        patrolRadius: 2.0,
+        buildingName: name,
+      },
+      {
+        x: cx + coreW * 0.12,
+        y: baseY + 1.22,
+        z: cz - sizeD * 0.08,
+        yaw: 2.2,
+        patrolRadius: 1.5,
+        buildingName: `${name} Deck`,
+      }
+    );
+
+    constructionSites.push({
+      id,
+      name,
+      x: cx,
+      z: cz,
+      radius: Math.max(sizeW, sizeD) * 0.65,
+      progress: 0,
+      stagesGroup,
+      stageMeshes,
+      craneArm,
+    });
+  };
+
   // Populate the 3x3 City Blocks between roads (-80, 0, +80)
   const blockCenters = [-80, 0, 80];
   for (let bxIdx = 0; bxIdx < blockCenters.length; bxIdx++) {
@@ -1366,10 +1614,11 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
 
       addTowerBuilding(bx - 16, bz - 15, 15, 14, h1, (seed + 0) % facadeMats.length, h1 > 34);
       addTowerBuilding(bx + 15, bz - 15, 14, 15, h2, (seed + 1) % facadeMats.length, h2 > 34);
-      addTowerBuilding(bx - 15, bz + 15, 15, 14, h3, (seed + 2) % facadeMats.length, false);
       if (bx === 80 && bz === 0) {
+        addConstructionSite('capital_tower', 'Capital High-Rise Site', 66, 14, 18, 18);
         addPetrolPumpStation(95, 16);
       } else {
+        addTowerBuilding(bx - 15, bz + 15, 15, 14, h3, (seed + 2) % facadeMats.length, false);
         addTowerBuilding(bx + 15, bz + 15, 14, 14, 18 + (seed % 14), (seed + 3) % facadeMats.length, false);
       }
     }
@@ -1676,6 +1925,11 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         addShowroomOrHub(415, -14, Math.PI, 'AMAZON • BIGBASKET', '#0f172a', '#e0f2fe', '#65a30d', 42);
         addShowroomOrHub(385, 14, 0, 'FLIPKART EKART', '#1e3a8a', '#fef08a', '#fbbf24', 50);
         addShowroomOrHub(415, 14, 0, 'TATA • MAHINDRA', '#09090b', '#f8fafc', '#38bdf8', 50);
+        return;
+      }
+      // Block (320, -80): Venturas Tech Tower Construction Zone
+      if (bx === 320 && bz === -80) {
+        addConstructionSite('venturas_tech', 'Venturas Tech Tower Site', 320, -80, 42, 42);
         return;
       }
 
@@ -2193,6 +2447,10 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         addTankerDepot(0, 300);
         return;
       }
+      if (bx === -80 && bz === 380) {
+        addConstructionSite('southport_cargo', 'Southport Terminal Site', -80, 380, 40, 40);
+        return;
+      }
       const seed = (bxIdx + 2) * 13 + (bzIdx + 4) * 19;
       addTowerBuilding(bx - 15, bz - 15, 15, 15, 16 + (seed % 18), seed % facadeMats.length, false);
       addTowerBuilding(bx + 15, bz - 15, 15, 14, 22 + ((seed * 3) % 14), (seed + 1) % facadeMats.length, true);
@@ -2297,6 +2555,10 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       if (bx === 0 && bz === -400) {
         addBungalow(15, -385, 0, true);
         addPetrolPumpStation(-15, -385);
+        return;
+      }
+      if (bx === 80 && bz === -400) {
+        addConstructionSite('northwood_resort', 'Northwood Resort Site', 80, -400, 38, 38);
         return;
       }
       const seed = (bxIdx + 7) * 11 + (bzIdx + 2) * 13;
@@ -3295,6 +3557,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     stashes,
     hydrants,
     pickups,
+    constructionSites,
+    workerSpots,
     skyUniforms,
     oceanUniforms,
     emissiveBuildingMats,
