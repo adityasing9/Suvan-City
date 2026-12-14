@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSignTexture } from './textures';
 import {
   CharacterVisual,
   createStylizedCharacterVisual,
@@ -280,6 +281,60 @@ export const CHEAT_CODES: CheatDefinition[] = [
     aliases: ['JUMBO', 'AT400', 'CONCORDE', 'AIRLINER', 'BIGJET'],
     label: 'Spawn Suvan AT-400 Jumbo Jet',
     description: 'Drops the massive 4-engine widebody Jumbo Jet airliner (highest fuel burn) ahead.',
+  },
+  {
+    code: 'MILKTANK',
+    aliases: ['MILKTANK', 'MILKTANKER', 'MILK', 'DAIRY', 'AMUL'],
+    label: 'Spawn Dairy Milk Tanker',
+    description: 'Drops a pressurized stainless-steel Dairy Milk Tanker truck right ahead.',
+  },
+  {
+    code: 'OILTANK',
+    aliases: ['OILTANK', 'OILTANKER', 'OIL', 'FUELTRUCK', 'PETROLTRUCK'],
+    label: 'Spawn Oil Fuel Tanker',
+    description: 'Drops a heavy-duty Fuel Oil Tanker hauler truck right ahead.',
+  },
+  {
+    code: 'ZEPTO',
+    aliases: ['ZEPTO', '10MIN'],
+    label: 'Spawn Zepto 10-Min Van',
+    description: 'Drops a purple-and-pink Zepto 10-minute rapid delivery van ahead.',
+  },
+  {
+    code: 'BLINKIT',
+    aliases: ['BLINKIT'],
+    label: 'Spawn Blinkit Courier Van',
+    description: 'Drops a yellow-and-black Blinkit 10-minute express courier van ahead.',
+  },
+  {
+    code: 'BIGBASKET',
+    aliases: ['BIGBASKET', 'BB', 'GROCERY'],
+    label: 'Spawn BigBasket Fresh Truck',
+    description: 'Drops a refrigerated green BigBasket grocery delivery truck ahead.',
+  },
+  {
+    code: 'AMAZON',
+    aliases: ['AMAZON', 'PRIME', 'COURIER', 'DELIVERY'],
+    label: 'Spawn Amazon Prime Courier Van',
+    description: 'Drops a Prime high-roof parcel courier van loaded with packages ahead.',
+  },
+  {
+    code: 'FLIPKART',
+    aliases: ['FLIPKART', 'EKART', 'PARCEL'],
+    label: 'Spawn Flipkart Ekart Truck',
+    description: 'Drops a cobalt-and-yellow Flipkart Ekart parcel courier truck ahead.',
+  },
+  {
+    code: 'TATA',
+    aliases: ['TATA', 'SAFARI', 'HARRIER', 'NEXON'],
+    label: 'Spawn Tata Safari Dark SUV',
+    description: 'Drops the showroom-spec Tata Safari Dark flagship SUV right ahead.',
+  },
+  {
+    code: 'MAHINDRA',
+    aliases: ['MAHINDRA', 'THAR', 'SCORPIO', 'ROXX'],
+    label: 'Spawn Mahindra Thar 4x4',
+    description: 'Drops a Napoli Red Mahindra Thar 4x4 off-road SUV right ahead.',
   },
 ];
 
@@ -732,6 +787,116 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     isAirplane: true,
     isLuxury: true,
     fuelBurnRate: 1.85,
+  },
+  milktanker: {
+    name: 'Suvan Dairy Milk Tanker',
+    kind: 'milktanker',
+    color: 0xf8fafc,
+    maxSpeed: 31,
+    accel: 14,
+    turnRate: 1.65,
+    length: 8.6,
+    width: 2.55,
+    maxHealth: 210,
+    fuelBurnRate: 0.42,
+  },
+  oiltanker: {
+    name: 'Bharat Fuel Oil Tanker',
+    kind: 'oiltanker',
+    color: 0xdc2626,
+    maxSpeed: 30,
+    accel: 13,
+    turnRate: 1.55,
+    length: 9.0,
+    width: 2.6,
+    maxHealth: 240,
+    fuelBurnRate: 0.56,
+  },
+  zepto: {
+    name: 'Zepto 10-Min Delivery Van',
+    kind: 'zepto',
+    color: 0x6d28d9,
+    maxSpeed: 42,
+    accel: 30,
+    turnRate: 2.75,
+    length: 4.25,
+    width: 1.88,
+    maxHealth: 110,
+    fuelBurnRate: 0.08,
+  },
+  blinkit: {
+    name: 'Blinkit Express Courier',
+    kind: 'blinkit',
+    color: 0xfacc15,
+    maxSpeed: 43,
+    accel: 31,
+    turnRate: 2.8,
+    length: 4.3,
+    width: 1.88,
+    maxHealth: 110,
+    fuelBurnRate: 0.12,
+  },
+  bigbasket: {
+    name: 'BigBasket Fresh Truck',
+    kind: 'bigbasket',
+    color: 0x65a30d,
+    maxSpeed: 36,
+    accel: 22,
+    turnRate: 2.1,
+    length: 5.4,
+    width: 2.15,
+    maxHealth: 155,
+    fuelBurnRate: 0.24,
+  },
+  amazon: {
+    name: 'Amazon Prime Courier Van',
+    kind: 'amazon',
+    color: 0x1e3a8a,
+    maxSpeed: 39,
+    accel: 25,
+    turnRate: 2.2,
+    length: 5.65,
+    width: 2.1,
+    maxHealth: 160,
+    fuelBurnRate: 0.22,
+  },
+  flipkart: {
+    name: 'Flipkart Ekart Express',
+    kind: 'flipkart',
+    color: 0x2563eb,
+    maxSpeed: 37,
+    accel: 23,
+    turnRate: 2.05,
+    length: 5.8,
+    width: 2.2,
+    maxHealth: 165,
+    fuelBurnRate: 0.26,
+  },
+  tata: {
+    name: 'Tata Safari Dark SUV',
+    kind: 'tata',
+    color: 0x0f172a,
+    maxSpeed: 47,
+    accel: 30,
+    turnRate: 2.55,
+    length: 4.75,
+    width: 2.08,
+    maxHealth: 175,
+    isLuxury: true,
+    fuelBurnRate: 0.25,
+  },
+  mahindra: {
+    name: 'Mahindra Thar 4x4 ROXX',
+    kind: 'mahindra',
+    color: 0xb91c1c,
+    maxSpeed: 45,
+    accel: 31,
+    turnRate: 2.65,
+    length: 4.35,
+    width: 2.08,
+    maxHealth: 195,
+    isLuxury: true,
+    fuelBurnRate: 0.28,
   },
 };
 
@@ -1600,6 +1765,15 @@ export function createVehicleVisual(
   }
   if (kind === 'truck') {
     return createTruckVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'milktanker' || kind === 'oiltanker') {
+    return createTankerTruckVisual(kind === 'oiltanker', customColor, contactShadowTex);
+  }
+  if (kind === 'zepto' || kind === 'blinkit' || kind === 'bigbasket' || kind === 'amazon' || kind === 'flipkart') {
+    return createDeliveryCourierVisual(kind, customColor, contactShadowTex);
+  }
+  if (kind === 'tata' || kind === 'mahindra') {
+    return createIndianSuvVisual(kind, customColor, contactShadowTex);
   }
   if (kind === 'cycle') {
     return createCycleVisual(customColor, contactShadowTex);
@@ -2837,6 +3011,415 @@ function createTruckVisual(
     frontWheelPivots,
     wheelMeshes,
   };
+}
+
+const brandSignTexCache = new Map<string, THREE.CanvasTexture>();
+function getBrandSignTex(
+  key: string,
+  text: string,
+  bgHex: string,
+  fgHex: string,
+  accentHex: string,
+  fontPx = 62
+): THREE.CanvasTexture {
+  const existing = brandSignTexCache.get(key);
+  if (existing) return existing;
+  const tex = createSignTexture(text, bgHex, fgHex, accentHex, 4, fontPx);
+  brandSignTexCache.set(key, tex);
+  return tex;
+}
+
+function createTankerTruckVisual(
+  isOil: boolean,
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const spec = VEHICLE_SPECS[isOil ? 'oiltanker' : 'milktanker'];
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? spec.color,
+    roughness: 0.28,
+    metalness: 0.5,
+    clearcoat: 0.9,
+  });
+  const tankShellMat = new THREE.MeshPhysicalMaterial({
+    color: isOil ? '#dc2626' : '#f1f5f9',
+    roughness: 0.16,
+    metalness: isOil ? 0.45 : 0.85,
+    clearcoat: 1.0,
+  });
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: isOil ? '#facc15' : '#0284c7',
+    roughness: 0.3,
+    metalness: 0.35,
+  });
+  const hazardMat = new THREE.MeshStandardMaterial({
+    color: isOil ? '#f97316' : '#38bdf8',
+    emissive: isOil ? '#ea580c' : '#0284c7',
+    emissiveIntensity: 0.75,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#fff9e6', emissive: '#ffebb3', emissiveIntensity: 0.9 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.4 });
+  const placardMat = new THREE.MeshStandardMaterial({
+    map: getBrandSignTex(
+      isOil ? 'oil_placard' : 'milk_placard',
+      isOil ? 'FUEL OIL TANKER' : 'PURE DAIRY MILK',
+      isOil ? '#991b1b' : '#0284c7',
+      isOil ? '#fef08a' : '#ffffff',
+      isOil ? '#f59e0b' : '#e0f2fe',
+      50
+    ),
+    roughness: 0.32,
+  });
+
+  // Heavy chassis frame rails & cab-over tractor unit
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.46, 8.2), darkTrimMat);
+  chassis.position.set(0, 0.58, -0.15);
+  bodyTilt.add(chassis);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.34, 2.25, 2.2), paintMat);
+  cab.position.set(0, 1.92, 2.85);
+  cab.castShadow = true;
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.86, 0.14), glassMat);
+  windshield.position.set(0, 2.34, 3.94);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.78, 0.12), chromeMat);
+  grille.position.set(0, 1.32, 3.96);
+  const cabBeacon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.36), hazardMat);
+  cabBeacon.position.set(0, 3.16, 2.9);
+  bodyTilt.add(windshield, grille, cabBeacon);
+
+  // Dual vertical chrome exhaust stacks behind cab
+  [-1.08, 1.08].forEach((sx) => {
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 8), chromeMat);
+    stack.position.set(sx, 2.45, 1.62);
+    bodyTilt.add(stack);
+  });
+
+  // Pressurized cylindrical tank + dome endcaps + chrome stiffening rings + brand placard panels
+  const tankCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.16, 5.4, 18), tankShellMat);
+  tankCyl.rotation.x = Math.PI / 2;
+  tankCyl.position.set(0, 2.02, -1.35);
+  tankCyl.castShadow = true;
+  const frontDome = new THREE.Mesh(new THREE.SphereGeometry(1.14, 14, 10), tankShellMat);
+  frontDome.scale.set(1, 1, 0.45);
+  frontDome.position.set(0, 2.02, 1.35);
+  const rearDome = new THREE.Mesh(new THREE.SphereGeometry(1.14, 14, 10), tankShellMat);
+  rearDome.scale.set(1, 1, 0.45);
+  rearDome.position.set(0, 2.02, -4.05);
+  bodyTilt.add(tankCyl, frontDome, rearDome);
+
+  [-3.2, -1.35, 0.5].forEach((rz) => {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.055, 8, 20), rz === -1.35 ? stripeMat : chromeMat);
+    band.position.set(0, 2.02, rz);
+    bodyTilt.add(band);
+  });
+
+  // Top fill hatch walkway & side tank placards
+  const topHatch = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 4.4), chromeMat);
+  topHatch.position.set(0, 3.24, -1.35);
+  const valveBox = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 0.36), darkTrimMat);
+  valveBox.position.set(0, 0.95, -4.18);
+  bodyTilt.add(topHatch, valveBox);
+
+  [-1, 1].forEach((side) => {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.88), placardMat);
+    sign.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    sign.position.set(side * 1.2, 2.05, -1.35);
+    bodyTilt.add(sign);
+  });
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.16, 0.44, 2.95, true],
+    [1.16, 0.44, 2.95, true],
+    [-1.16, 0.44, -1.1, false],
+    [1.16, 0.44, -1.1, false],
+    [-1.16, 0.44, -2.35, false],
+    [1.16, 0.44, -2.35, false],
+    [-1.16, 0.44, -3.55, false],
+    [1.16, 0.44, -3.55, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const wg = new THREE.Group();
+    wg.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, chromeMat));
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 9.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.48, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return { root, bodyTilt, paintMat, brakeLightMat, headlightMat, frontWheelPivots, wheelMeshes };
+}
+
+function createDeliveryCourierVisual(
+  kind: 'zepto' | 'blinkit' | 'bigbasket' | 'amazon' | 'flipkart',
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const brandThemes: Record<
+    typeof kind,
+    { label: string; bg: string; fg: string; accent: string; box: string; font: number }
+  > = {
+    zepto: { label: 'ZEPTO 10 MIN', bg: '#4c1d95', fg: '#ffffff', accent: '#ec4899', box: '#5b21b6', font: 58 },
+    blinkit: { label: 'BLINKIT EXPRESS', bg: '#facc15', fg: '#18181b', accent: '#16a34a', box: '#eab308', font: 50 },
+    bigbasket: { label: 'BIGBASKET FRESH', bg: '#3f6212', fg: '#ffffff', accent: '#a3e635', box: '#f8fafc', font: 48 },
+    amazon: { label: 'AMAZON PRIME', bg: '#1e3a8a', fg: '#ffffff', accent: '#38bdf8', box: '#334155', font: 54 },
+    flipkart: { label: 'FLIPKART EKART', bg: '#1d4ed8', fg: '#fde047', accent: '#fbbf24', box: '#1e40af', font: 48 },
+  };
+  const cfg = brandThemes[kind];
+  const isCompact = kind === 'zepto' || kind === 'blinkit';
+
+  const spec = VEHICLE_SPECS[kind];
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? spec.color,
+    roughness: 0.25,
+    metalness: 0.35,
+    clearcoat: 0.9,
+  });
+  const cargoMat = new THREE.MeshStandardMaterial({ color: cfg.box, roughness: 0.42, metalness: 0.15 });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: cfg.accent,
+    emissive: cfg.accent,
+    emissiveIntensity: 0.45,
+  });
+  const signMat = new THREE.MeshStandardMaterial({
+    map: getBrandSignTex(`brand_${kind}`, cfg.label, cfg.bg, cfg.fg, cfg.accent, cfg.font),
+    roughness: 0.28,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({ color: '#fffbeb', emissive: '#fde68a', emissiveIntensity: 0.9 });
+  const brakeLightMat = new THREE.MeshStandardMaterial({ color: '#991b1b', emissive: '#ef4444', emissiveIntensity: 0.4 });
+
+  const bodyLen = isCompact ? 4.1 : 5.45;
+  const boxH = isCompact ? 1.55 : 2.15;
+  const boxW = isCompact ? 1.84 : 2.08;
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(boxW - 0.08, 1.35, 1.45), paintMat);
+  cab.position.set(0, 1.05, bodyLen * 0.5 - 0.72);
+  cab.castShadow = true;
+  bodyTilt.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(boxW - 0.24, 0.58, 0.12), glassMat);
+  windshield.position.set(0, 1.32, bodyLen * 0.5 - 0.02);
+  windshield.rotation.x = -0.18;
+  bodyTilt.add(windshield);
+
+  const cargoLen = bodyLen - 1.35;
+  const cargoBox = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, cargoLen), cargoMat);
+  cargoBox.position.set(0, 0.46 + boxH * 0.5, -0.7);
+  cargoBox.castShadow = true;
+  bodyTilt.add(cargoBox);
+
+  const accentStripe = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.05, 0.16, bodyLen - 0.25), accentMat);
+  accentStripe.position.set(0, 0.68, -0.05);
+  bodyTilt.add(accentStripe);
+
+  // Backlit brand decals on both flanks & roof express courier pod
+  [-1, 1].forEach((side) => {
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(cargoLen - 0.3, boxH * 0.55), signMat);
+    decal.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    decal.position.set(side * (boxW * 0.5 + 0.02), 0.52 + boxH * 0.52, -0.7);
+    bodyTilt.add(decal);
+  });
+
+  const roofPod = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 0.95), accentMat);
+  roofPod.position.set(0, 0.46 + boxH + 0.12, 0.2);
+  bodyTilt.add(roofPod);
+
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(boxW - 0.06, 0.28, 0.24), darkTrimMat);
+  bumper.position.set(0, 0.42, bodyLen * 0.5 + 0.04);
+  bodyTilt.add(bumper);
+
+  [-0.65, 0.65].forEach((lx) => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.06), headlightMat);
+    hl.position.set(lx, 0.72, bodyLen * 0.5 + 0.02);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.06), brakeLightMat);
+    tl.position.set(lx, 0.82, -bodyLen * 0.5 + 0.02);
+    bodyTilt.add(hl, tl);
+  });
+
+  const wzF = bodyLen * 0.5 - 0.75;
+  const wzR = -bodyLen * 0.5 + 0.85;
+  const wxOff = boxW * 0.5 - 0.02;
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-wxOff, 0.4, wzF, true],
+    [wxOff, 0.4, wzF, true],
+    [-wxOff, 0.4, wzR, false],
+    [wxOff, 0.4, wzR, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const wg = new THREE.Group();
+    wg.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(boxW + 1.0, bodyLen + 1.0),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.46, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return { root, bodyTilt, paintMat, brakeLightMat, headlightMat, frontWheelPivots, wheelMeshes };
+}
+
+function createIndianSuvVisual(
+  kind: 'tata' | 'mahindra',
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const isThar = kind === 'mahindra';
+  const spec = VEHICLE_SPECS[kind];
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? spec.color,
+    roughness: 0.16,
+    metalness: 0.62,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+  });
+  const roofMat = new THREE.MeshStandardMaterial({
+    color: isThar ? '#18181b' : '#0f172a',
+    roughness: 0.65,
+    metalness: 0.2,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    emissive: '#e0f2fe',
+    emissiveIntensity: 1.25,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: '#991b1b',
+    emissive: '#ef4444',
+    emissiveIntensity: 0.45,
+  });
+
+  const bodyLen = isThar ? 4.2 : 4.65;
+  const bodyW = 1.98;
+
+  // Rugged ladder frame / SUV lower stance + muscular body & glasshouse
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(bodyW - 0.1, 0.36, bodyLen - 0.15), darkTrimMat);
+  chassis.position.set(0, 0.56, 0);
+  bodyTilt.add(chassis);
+
+  const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(bodyW, 0.72, bodyLen), paintMat);
+  lowerBody.position.set(0, 1.02, 0);
+  lowerBody.castShadow = true;
+  bodyTilt.add(lowerBody);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(isThar ? bodyW - 0.24 : bodyW - 0.22, isThar ? 0.82 : 0.74, isThar ? 2.3 : 2.75),
+    isThar ? roofMat : paintMat
+  );
+  cabin.position.set(0, 1.72, -0.45);
+  cabin.castShadow = true;
+  bodyTilt.add(cabin);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(bodyW - 0.32, 0.64, 0.1), glassMat);
+  windshield.position.set(0, 1.66, isThar ? 0.68 : 0.92);
+  windshield.rotation.x = isThar ? -0.16 : -0.44;
+  bodyTilt.add(windshield);
+
+  if (isThar) {
+    // Mahindra Thar signature 7-slot vertical chrome grille, round LED halos, flared fenders, spare tire & roof bar
+    for (let s = -3; s <= 3; s++) {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.08), chromeMat);
+      slot.position.set(s * 0.16, 1.05, bodyLen * 0.5 + 0.04);
+      bodyTilt.add(slot);
+    }
+    [-0.68, 0.68].forEach((lx) => {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), headlightMat);
+      lamp.rotation.x = Math.PI / 2;
+      lamp.position.set(lx, 1.05, bodyLen * 0.5 + 0.03);
+      bodyTilt.add(lamp);
+    });
+    const roofLed = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.12, 0.14), headlightMat);
+    roofLed.position.set(0, 2.2, 0.64);
+    const spareTire = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 14), tireMat);
+    spareTire.rotation.x = Math.PI / 2;
+    spareTire.position.set(0, 1.15, -bodyLen * 0.5 - 0.14);
+    bodyTilt.add(roofLed, spareTire);
+  } else {
+    // Tata Safari flagship Humanity Line chrome grille, connected LED DRL bar & roof rails
+    const humanityLine = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 0.08), chromeMat);
+    humanityLine.position.set(0, 1.12, bodyLen * 0.5 + 0.03);
+    const drlBar = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 0.06), headlightMat);
+    drlBar.position.set(0, 1.24, bodyLen * 0.5 + 0.03);
+    const panoRoof = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.06, 1.85), glassMat);
+    panoRoof.position.set(0, 2.1, -0.5);
+    bodyTilt.add(humanityLine, drlBar, panoRoof);
+    [-0.78, 0.78].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 2.1), chromeMat);
+      rail.position.set(rx, 2.14, -0.45);
+      bodyTilt.add(rail);
+    });
+  }
+
+  // Rear LED tail lamps
+  [-0.74, 0.74].forEach((tx) => {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.06), brakeLightMat);
+    tl.position.set(tx, 1.06, -bodyLen * 0.5 - 0.02);
+    bodyTilt.add(tl);
+  });
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  const wzF = isThar ? 1.42 : 1.56;
+  const wzR = isThar ? -1.42 : -1.56;
+  [
+    [-0.98, 0.46, wzF, true],
+    [0.98, 0.46, wzF, true],
+    [-0.98, 0.46, wzR, false],
+    [0.98, 0.46, wzR, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const wg = new THREE.Group();
+    wg.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, chromeMat));
+    wg.scale.setScalar(isThar ? 1.12 : 1.06);
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(bodyW + 1.1, bodyLen + 1.1),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.48, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return { root, bodyTilt, paintMat, brakeLightMat, headlightMat, frontWheelPivots, wheelMeshes };
 }
 
 function createCycleVisual(

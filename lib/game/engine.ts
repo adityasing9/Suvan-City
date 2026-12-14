@@ -83,6 +83,7 @@ import {
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
   SHOP_SPOTS,
+  SHOWROOM_SPOTS,
   TRAIN_STATIONS,
   WATER_LEVEL_OCEAN,
   WATER_LEVEL_RIVER,
@@ -823,6 +824,34 @@ export class SanPalmaEngine {
     this.spawnTrafficVehicle('ferrari', 352, 38);
     this.spawnTrafficVehicle('ferrari', 440, -14);
     this.spawnTrafficVehicle('ferrari', 44, -354);
+
+    // Showrooms & Brand Fulfillment Display Rides (Downtown Mall, Venturas Hub & Southport Tanker Terminal)
+    this.spawnVehicle('tata', -15, 55, Math.PI, 'parked');
+    this.spawnVehicle('mahindra', 15, 55, Math.PI, 'parked');
+    this.spawnVehicle('ferrari', -15, 105, 0, 'parked');
+    this.spawnVehicle('zepto', 15, 105, 0, 'parked');
+
+    this.spawnVehicle('blinkit', 385, -26, Math.PI, 'parked');
+    this.spawnVehicle('amazon', 415, -26, Math.PI, 'parked');
+    this.spawnVehicle('flipkart', 385, 26, 0, 'parked');
+    this.spawnVehicle('bigbasket', 427, 2, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('mahindra', 415, 26, 0, 'parked');
+
+    this.spawnVehicle('oiltanker', 14, 275, 0, 'parked');
+    this.spawnVehicle('oiltanker', 107, 16, Math.PI * 0.5, 'parked');
+    this.spawnVehicle('milktanker', -14, 325, Math.PI, 'parked');
+    this.spawnVehicle('milktanker', -116, -342, Math.PI * 0.5, 'parked');
+
+    // Moving Delivery, Courier, Tanker, Tata & Mahindra Fleet across Cities & Highways
+    this.spawnTrafficVehicle('zepto', -40, 20);
+    this.spawnTrafficVehicle('blinkit', 40, -10);
+    this.spawnTrafficVehicle('bigbasket', 360, -60);
+    this.spawnTrafficVehicle('amazon', -80, 40);
+    this.spawnTrafficVehicle('flipkart', 280, 60);
+    this.spawnTrafficVehicle('milktanker', 40, -280);
+    this.spawnTrafficVehicle('oiltanker', -40, 295);
+    this.spawnTrafficVehicle('tata', 80, 40);
+    this.spawnTrafficVehicle('mahindra', 360, 120);
 
     // 2 of each custom GLB vehicle across Suvan Capital, Venturas, Southport, Northwood & Villages (all moving!)
     this.spawnTrafficVehicle('bus', 36, -32);
@@ -1818,7 +1847,9 @@ export class SanPalmaEngine {
         ? 15.5
         : kind === 'maverick' || kind === 'aeroplane' || kind === 'fighterjet'
           ? 11.0
-          : 7.2;
+          : kind === 'milktanker' || kind === 'oiltanker'
+            ? 9.2
+            : 7.2;
     const tx = THREE.MathUtils.clamp(ax + Math.sin(yaw) * dist, PLAYABLE_MIN_X + 8, PLAYABLE_MAX_X - 8);
     const tz = THREE.MathUtils.clamp(az + Math.cos(yaw) * dist, PLAYABLE_MIN_Z + 8, PLAYABLE_MAX_Z - 8);
     const safe = this.resolveCircleVsColliders(tx, tz, kind === 'jumbojet' ? 4.2 : 2.4, this.world.colliders);
@@ -2022,6 +2053,24 @@ export class SanPalmaEngine {
       spawnAhead('kamaz', 8.5);
     } else if (match.code === 'JUMBO') {
       spawnAhead('jumbojet', 15.5, 0xf8fafc);
+    } else if (match.code === 'MILKTANK') {
+      spawnAhead('milktanker', 9.5);
+    } else if (match.code === 'OILTANK') {
+      spawnAhead('oiltanker', 9.5);
+    } else if (match.code === 'ZEPTO') {
+      spawnAhead('zepto', 7.2);
+    } else if (match.code === 'BLINKIT') {
+      spawnAhead('blinkit', 7.2);
+    } else if (match.code === 'BIGBASKET') {
+      spawnAhead('bigbasket', 7.8);
+    } else if (match.code === 'AMAZON') {
+      spawnAhead('amazon', 7.8);
+    } else if (match.code === 'FLIPKART') {
+      spawnAhead('flipkart', 8.0);
+    } else if (match.code === 'TATA') {
+      spawnAhead('tata', 7.5);
+    } else if (match.code === 'MAHINDRA') {
+      spawnAhead('mahindra', 7.2);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -5311,7 +5360,9 @@ export class SanPalmaEngine {
       v.kind === 'sanchez' ||
       v.kind === 'kamaz' ||
       v.kind === 'humvee' ||
-      v.kind === 'tank';
+      v.kind === 'tank' ||
+      v.kind === 'tata' ||
+      v.kind === 'mahindra';
     const offRoadMult = onRoad
       ? 1.0
       : isOffRoadRig
@@ -7187,6 +7238,10 @@ export class SanPalmaEngine {
     ctx.fillStyle = '#f59e0b';
     for (const pp of PETROL_PUMPS) {
       ctx.fillRect(wx(pp.x) - 3.5, wz(pp.z) - 3.5, 7, 7);
+    }
+    for (const sr of SHOWROOM_SPOTS) {
+      ctx.fillStyle = sr.color;
+      ctx.fillRect(wx(sr.x) - 3, wz(sr.z) - 3, 6, 6);
     }
 
     // GTA V LSPD Rotating Red/Blue Police Vision Cones!

@@ -18,6 +18,7 @@ import {
   ROAD_X,
   ROAD_Z,
   SHOP_SPOTS,
+  SHOWROOM_SPOTS,
   SOUTHPORT_ROAD_X,
   SOUTHPORT_ROAD_Z,
   TRAIN_STATIONS,
@@ -34,12 +35,12 @@ interface MissionDrawerProps {
 }
 
 const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
-  { id: 'downtown', name: 'Suvan City (Capital)', vibe: 'Capital City Hall, Central Park, Hospital & Shops' },
+  { id: 'downtown', name: 'Suvan City (Capital)', vibe: 'Capital Hall, Tata & Mahindra Showrooms, Hospital' },
   { id: 'grove', name: 'Grove Cul-de-Sac', vibe: 'Safe House, Indian Tractor & Riya' },
   { id: 'beach', name: 'Santa Playa Beach', vibe: 'Sunset Pier, Marina & Maverick Helipad' },
   { id: 'hills', name: 'Vinewood Hills', vibe: 'Suvan City Sign & Ananya' },
   { id: 'highway', name: 'Inter-City Bridge', vibe: 'Eastport Channel Suspension Span' },
-  { id: 'venturas', name: 'Venturas City', vibe: 'East City · Casino Towers & Helipad' },
+  { id: 'venturas', name: 'Venturas City', vibe: 'East City · Showrooms, Courier Hubs & Casino Towers' },
   { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
   { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Forest & Waterfalls' },
   { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Dual 500m Runways, Jumbo Jet & Fuel Bay' },
@@ -464,6 +465,23 @@ export function MissionDrawer({
                     stroke="#0f172a"
                     strokeWidth="1"
                   />
+                ))}
+                {SHOWROOM_SPOTS.map((sr) => (
+                  <g key={`sr-${sr.id}`} transform={`translate(${mapX(sr.x)}, ${mapY(sr.z)})`}>
+                    <rect
+                      x="-6.5"
+                      y="-4.5"
+                      width="13"
+                      height="9"
+                      rx="1.5"
+                      fill="#09090b"
+                      stroke={sr.color}
+                      strokeWidth="1.2"
+                    />
+                    <text y="2.2" fill={sr.color} fontSize="4.8" fontWeight="800" textAnchor="middle">
+                      {sr.short}
+                    </text>
+                  </g>
                 ))}
                 <text x={mapX(360)} y={mapY(-4)} fill="#fde68a" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   VENTURAS

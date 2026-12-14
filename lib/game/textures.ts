@@ -315,12 +315,13 @@ function createFacadeEmissive(anisotropy: number): THREE.CanvasTexture {
   return finalizeColorTex(canvas, anisotropy, 1, 1);
 }
 
-function createSignTexture(
+export function createSignTexture(
   text: string,
   bg: string,
   fg: string,
   accent: string,
-  anisotropy: number
+  anisotropy = 4,
+  fontPx = 64
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -335,7 +336,7 @@ function createSignTexture(
   ctx.strokeRect(8, 8, 496, 112);
 
   ctx.fillStyle = fg;
-  ctx.font = '800 64px "Barlow Condensed", Impact, sans-serif';
+  ctx.font = `800 ${fontPx}px "Barlow Condensed", Impact, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 256, 68);

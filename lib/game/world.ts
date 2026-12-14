@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DistrictId, Vec2 } from './types';
-import { WorldTextures } from './textures';
+import { WorldTextures, createSignTexture } from './textures';
 
 export interface ColliderBox {
   minX: number;
@@ -126,6 +126,14 @@ export const SHOP_SPOTS: ShopSpot[] = [
   { id: 'ammu', name: 'Ammu-Nation Store', x: -22, z: 58, cost: 250, desc: '+150 Ammo & +3 Rockets', color: 0xf59e0b },
   { id: 'cafe', name: 'Suvan Roast Cafe', x: 342, z: 58, cost: 35, desc: '+35 Health & Stamina', color: 0x38bdf8 },
 ];
+export const SHOWROOM_SPOTS = [
+  { id: 'tata', name: 'Tata Motors Showroom', short: 'TATA', x: -15, z: 68, color: '#2563eb' },
+  { id: 'mahindra', name: 'Mahindra 4x4 Showroom', short: 'M&M', x: 15, z: 68, color: '#dc2626' },
+  { id: 'luxury', name: 'Suvan Luxury Motors', short: 'LUX', x: -15, z: 92, color: '#f59e0b' },
+  { id: 'express', name: 'Quick-Commerce Hub', short: 'Z/B', x: 15, z: 92, color: '#a855f7' },
+  { id: 'ecommerce', name: 'Venturas Logistics & Auto Mall', short: 'HUB', x: 400, z: 0, color: '#facc15' },
+  { id: 'tankers', name: 'Oil & Dairy Tanker Depot', short: 'TNK', x: 0, z: 300, color: '#f97316' },
+] as const;
 export const ROAD_WIDTH = 24;
 export const WATER_LEVEL_OCEAN = -2.25;
 export const WATER_LEVEL_RIVER = -2.15;
@@ -993,6 +1001,168 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     root.add(g);
   };
 
+  // Helper: Modern Glass-Curtain Auto Showroom / E-Commerce Fulfillment Hub (local +Z = front apron)
+  const addShowroomOrHub = (
+    cx: number,
+    cz: number,
+    yaw: number,
+    brandLabel: string,
+    bgHex: string,
+    fgHex: string,
+    accentHex: string,
+    fontPx = 56
+  ) => {
+    const group = new THREE.Group();
+    const baseY = groundHeightAt(cx, cz);
+    group.position.set(cx, baseY, cz);
+    group.rotation.y = yaw;
+
+    const w = 20;
+    const h = 7.6;
+    const d = 13;
+    const wallMat = track(
+      new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.38, metalness: 0.55 })
+    );
+    const showroomGlassMat = track(
+      new THREE.MeshStandardMaterial({
+        color: '#bae6fd',
+        emissive: accentHex,
+        emissiveIntensity: 0.16,
+        roughness: 0.1,
+        metalness: 0.78,
+      })
+    );
+    const accentTrimMat = track(
+      new THREE.MeshStandardMaterial({
+        color: accentHex,
+        emissive: accentHex,
+        emissiveIntensity: 0.85,
+        roughness: 0.28,
+      })
+    );
+    const signTex = track(createSignTexture(brandLabel, bgHex, fgHex, accentHex, 4, fontPx));
+    const signMat = track(
+      new THREE.MeshStandardMaterial({
+        map: signTex,
+        emissive: accentHex,
+        emissiveIntensity: 0.25,
+        roughness: 0.25,
+      })
+    );
+
+    // Structural frame & panoramic glass facade on front (+Z)
+    const shell = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), wallMat);
+    shell.position.y = h * 0.5;
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    group.add(shell);
+
+    const glassCurtain = new THREE.Mesh(track(new THREE.BoxGeometry(w - 1.6, h - 1.8, 0.3)), showroomGlassMat);
+    glassCurtain.position.set(0, (h - 1.0) * 0.5, d * 0.5 + 0.02);
+    group.add(glassCurtain);
+
+    // Overhanging showroom fascia canopy & illuminated brand header sign
+    const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(w + 1.2, 1.1, 4.4)), wallMat);
+    canopy.position.set(0, h - 0.1, d * 0.5 + 1.7);
+    canopy.castShadow = true;
+    group.add(canopy);
+
+    const fasciaStrip = new THREE.Mesh(track(new THREE.BoxGeometry(w + 1.3, 0.24, 4.5)), accentTrimMat);
+    fasciaStrip.position.set(0, h - 0.65, d * 0.5 + 1.7);
+    group.add(fasciaStrip);
+
+    const roofSign = new THREE.Mesh(track(new THREE.PlaneGeometry(w - 1.0, 2.8)), signMat);
+    roofSign.position.set(0, h + 1.45, d * 0.5 + 3.2);
+    const signBack = new THREE.Mesh(track(new THREE.BoxGeometry(w - 0.8, 3.0, 0.35)), wallMat);
+    signBack.position.set(0, h + 1.45, d * 0.5 + 2.98);
+    group.add(signBack, roofSign);
+
+    // Illuminated vehicle display plinth strip right in front of the showroom
+    const apron = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(w - 0.6, 5.5)),
+      track(new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.65, metalness: 0.2 }))
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, 0.08, d * 0.5 + 3.1);
+    const apronGlow = new THREE.Mesh(track(new THREE.PlaneGeometry(w - 1.6, 0.4)), accentTrimMat);
+    apronGlow.rotation.x = -Math.PI / 2;
+    apronGlow.position.set(0, 0.1, d * 0.5 + 0.6);
+    group.add(apron, apronGlow);
+
+    root.add(group);
+    colliders.push({
+      minX: cx - w * 0.5 - 0.4,
+      maxX: cx + w * 0.5 + 0.4,
+      minZ: cz - d * 0.5 - 0.4,
+      maxZ: cz + d * 0.5 + 0.4,
+      maxY: baseY + h + 3.2,
+    });
+  };
+
+  // Helper: Oil & Milk Tanker Silos + Pipe Loading Gantry Depot
+  const addTankerDepot = (cx: number, cz: number) => {
+    const group = new THREE.Group();
+    const baseY = groundHeightAt(cx, cz);
+    group.position.set(cx, baseY, cz);
+
+    const slabMat = track(new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.86 }));
+    const tankSteelMat = track(
+      new THREE.MeshPhysicalMaterial({ color: '#e2e8f0', roughness: 0.24, metalness: 0.82, clearcoat: 0.7 })
+    );
+    const hazardMat = track(
+      new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#ea580c', emissiveIntensity: 0.55 })
+    );
+    const dairyBlueMat = track(
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.45 })
+    );
+    const signTex = track(createSignTexture('OIL & MILK TANKERS', '#18181b', '#f8fafc', '#f97316', 4, 48));
+    const signMat = track(new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.3 }));
+
+    const slab = new THREE.Mesh(track(new THREE.PlaneGeometry(50, 48)), slabMat);
+    slab.rotation.x = -Math.PI / 2;
+    slab.position.y = 0.08;
+    slab.receiveShadow = true;
+    group.add(slab);
+
+    // Oil Storage Silos (West pair) & Chilled Milk Silos (East pair)
+    [-12, 12].forEach((sx, idx) => {
+      const bandMat = idx === 0 ? hazardMat : dairyBlueMat;
+      [-7, 7].forEach((sz) => {
+        const silo = new THREE.Mesh(track(new THREE.CylinderGeometry(4.4, 4.4, 13, 18)), tankSteelMat);
+        silo.position.set(sx, 6.5, sz);
+        silo.castShadow = true;
+        const band = new THREE.Mesh(track(new THREE.CylinderGeometry(4.52, 4.52, 1.4, 18)), bandMat);
+        band.position.set(sx, 9.6, sz);
+        group.add(silo, band);
+      });
+      colliders.push({
+        minX: cx + sx - 4.6,
+        maxX: cx + sx + 4.6,
+        minZ: cz - 11.6,
+        maxZ: cz + 11.6,
+        maxY: baseY + 13.5,
+      });
+    });
+
+    // Overhead center loading rack + dual-sided gantry marquee
+    const rack = new THREE.Mesh(track(new THREE.BoxGeometry(14, 0.9, 5)), slabMat);
+    rack.position.set(0, 6.8, 0);
+    group.add(rack);
+    [[-6.5, 0], [6.5, 0]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.32, 0.36, 6.8, 8)), hazardMat);
+      post.position.set(px, 3.4, pz);
+      group.add(post);
+    });
+    const signF = new THREE.Mesh(track(new THREE.PlaneGeometry(13.2, 2.8)), signMat);
+    signF.position.set(0, 8.6, 2.55);
+    const signB = new THREE.Mesh(track(new THREE.PlaneGeometry(13.2, 2.8)), signMat);
+    signB.rotation.y = Math.PI;
+    signB.position.set(0, 8.6, -2.55);
+    group.add(signF, signB);
+
+    root.add(group);
+  };
+
   // Populate the 3x3 City Blocks between roads (-80, 0, +80)
   const blockCenters = [-80, 0, 80];
   for (let bxIdx = 0; bxIdx < blockCenters.length; bxIdx++) {
@@ -1174,6 +1344,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         root.add(tower);
         colliders.push({ minX: 71, maxX: 93, minZ: -103, maxZ: -89, maxY: 9 });
         colliders.push({ minX: 59.5, maxX: 64.5, minZ: -66.5, maxZ: -61.5, maxY: 14 });
+        continue;
+      }
+
+      // Block (0, 80): Downtown Auto Showrooms Mall (Tata Motors, Mahindra 4x4, Luxury Motors & Quick-Commerce)
+      if (bx === 0 && bz === 80) {
+        addShowroomOrHub(-15, 68, Math.PI, 'TATA MOTORS', '#0f172a', '#e0f2fe', '#2563eb', 58);
+        addShowroomOrHub(15, 68, Math.PI, 'MAHINDRA 4x4', '#18181b', '#fecaca', '#dc2626', 54);
+        addShowroomOrHub(-15, 92, 0, 'SUVAN LUXURY', '#0c0a09', '#fde68a', '#f59e0b', 54);
+        addShowroomOrHub(15, 92, 0, 'ZEPTO • BLINKIT', '#3b0764', '#fef08a', '#ec4899', 48);
         continue;
       }
 
@@ -1488,6 +1667,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       if (bx === 400 && bz === -80) {
         addTowerBuilding(385, -95, 15, 14, 32, 1, true);
         addTowerBuilding(385, -65, 15, 15, 24, 3, false);
+        return;
+      }
+
+      // Block (400, 0): Venturas E-Commerce, Quick-Commerce & Indian Auto Showrooms Mall
+      if (bx === 400 && bz === 0) {
+        addShowroomOrHub(385, -14, Math.PI, 'ZEPTO • BLINKIT', '#2e1065', '#fef08a', '#facc15', 48);
+        addShowroomOrHub(415, -14, Math.PI, 'AMAZON • BIGBASKET', '#0f172a', '#e0f2fe', '#65a30d', 42);
+        addShowroomOrHub(385, 14, 0, 'FLIPKART EKART', '#1e3a8a', '#fef08a', '#fbbf24', 50);
+        addShowroomOrHub(415, 14, 0, 'TATA • MAHINDRA', '#09090b', '#f8fafc', '#38bdf8', 50);
         return;
       }
 
@@ -1999,6 +2187,10 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       }
       if (bx === 0 && bz === 380) {
         addTowerBuilding(-15, 365, 15, 14, 26, 2, false);
+        return;
+      }
+      if (bx === 0 && bz === 300) {
+        addTankerDepot(0, 300);
         return;
       }
       const seed = (bxIdx + 2) * 13 + (bzIdx + 4) * 19;

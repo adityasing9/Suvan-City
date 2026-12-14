@@ -80,7 +80,16 @@ export type VehicleKind =
   | 'humvee'
   | 'ambulance'
   | 'elita'
-  | 'jumbojet';
+  | 'jumbojet'
+  | 'milktanker'
+  | 'oiltanker'
+  | 'zepto'
+  | 'blinkit'
+  | 'bigbasket'
+  | 'amazon'
+  | 'flipkart'
+  | 'tata'
+  | 'mahindra';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 

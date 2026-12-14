@@ -901,6 +901,73 @@ export class GameAudio {
           turbineBaseHz: 1300, turbineSpanHz: 1450, turbineGain: 0.055,
           gainBase: 0.34, gainSpan: 0.16, exFreqMin: 280, exFreqSpan: 680, exGainBase: 0.16, exGainSpan: 0.14,
         },
+        // Suvan Dairy Milk Tanker: heavy 8.5L chilled dairy inline-6 diesel drone
+        milktanker: {
+          baseHz: 58, revSpanHz: 94, gearStepHz: 11, gears: 6, harmRatio: 1.335, osc2Mix: 0.72, subMix: 0.92,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 390, filterSpan: 920, filterQ: 3.1, drive: 3.4,
+          lfoType: 'triangle', lfoHzBase: 11, lfoHzSpan: 17, lfoAmpDepth: 0.11,
+          turbineBaseHz: 960, turbineSpanHz: 1150, turbineGain: 0.045,
+          gainBase: 0.37, gainSpan: 0.16, exFreqMin: 220, exFreqSpan: 560, exGainBase: 0.21, exGainSpan: 0.15,
+        },
+        // Bharat Fuel Oil Tanker: deep 15L V8 twin-turbo fuel hauler + exhaust jake brake roar
+        oiltanker: {
+          baseHz: 48, revSpanHz: 82, gearStepHz: 9.5, gears: 6, harmRatio: 1.25, osc2Mix: 0.82, subMix: 1.0,
+          osc1Type: 'square', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 340, filterSpan: 880, filterQ: 3.6, drive: 4.0,
+          lfoType: 'square', lfoHzBase: 9.5, lfoHzSpan: 16, lfoAmpDepth: 0.15,
+          turbineBaseHz: 880, turbineSpanHz: 1450, turbineGain: 0.09, turboBlowOff: true,
+          gainBase: 0.4, gainSpan: 0.17, exFreqMin: 190, exFreqSpan: 510, exGainBase: 0.24, exGainSpan: 0.17,
+        },
+        // Zepto 10-Min EV Delivery Van: crisp electric inverter zip
+        zepto: {
+          baseHz: 195, revSpanHz: 390, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.56, subMix: 0.18,
+          osc1Type: 'triangle', osc2Type: 'sine', filterType: 'lowpass', filterMin: 900, filterSpan: 2100, filterQ: 1.5, drive: 1.0,
+          turbineBaseHz: 720, turbineSpanHz: 1400, turbineGain: 0.065,
+          gainBase: 0.24, gainSpan: 0.14, exFreqMin: 560, exFreqSpan: 1100, exGainBase: 0.09, exGainSpan: 0.11,
+        },
+        // Blinkit Express Courier Van: peppy 3-cylinder turbo courier buzz
+        blinkit: {
+          baseHz: 108, revSpanHz: 210, gearStepHz: 24, gears: 5, harmRatio: 1.5, osc2Mix: 0.68, subMix: 0.44,
+          osc1Type: 'sawtooth', osc2Type: 'triangle', filterType: 'bandpass', filterMin: 640, filterSpan: 1750, filterQ: 3.0, drive: 2.4,
+          lfoHzBase: 19, lfoHzSpan: 28, turbineBaseHz: 1380, turbineSpanHz: 1650, turbineGain: 0.055,
+          gainBase: 0.32, gainSpan: 0.16, exFreqMin: 420, exFreqSpan: 950, exGainBase: 0.14, exGainSpan: 0.14,
+        },
+        // BigBasket Fresh Refrigerated Truck: commercial reefer-van diesel + cooling compressor whir
+        bigbasket: {
+          baseHz: 74, revSpanHz: 128, gearStepHz: 15, gears: 5, harmRatio: 1.503, osc2Mix: 0.58, subMix: 0.7,
+          osc1Type: 'triangle', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 440, filterSpan: 1180, filterQ: 2.5, drive: 2.2,
+          lfoHzBase: 15, lfoHzSpan: 21, lfoAmpDepth: 0.09,
+          turbineBaseHz: 650, turbineSpanHz: 850, turbineGain: 0.04,
+          gainBase: 0.33, gainSpan: 0.15, exFreqMin: 260, exFreqSpan: 620, exGainBase: 0.16, exGainSpan: 0.13,
+        },
+        // Amazon Prime Courier Van: Sprinter V6 turbo-diesel with crisp blow-off shift
+        amazon: {
+          baseHz: 72, revSpanHz: 135, gearStepHz: 16, gears: 6, harmRatio: 1.502, osc2Mix: 0.62, subMix: 0.74,
+          osc1Type: 'sawtooth', osc2Type: 'triangle', filterType: 'lowpass', filterMin: 470, filterSpan: 1280, filterQ: 2.7, drive: 2.5,
+          lfoHzBase: 16, lfoHzSpan: 23, turbineBaseHz: 1220, turbineSpanHz: 1400, turbineGain: 0.05, turboBlowOff: true,
+          gainBase: 0.33, gainSpan: 0.15, exFreqMin: 275, exFreqSpan: 640, exGainBase: 0.15, exGainSpan: 0.13,
+        },
+        // Flipkart Ekart Express Truck: punchy Indian LCV parcel hauler diesel knock
+        flipkart: {
+          baseHz: 68, revSpanHz: 122, gearStepHz: 14, gears: 5, harmRatio: 1.334, osc2Mix: 0.7, subMix: 0.82,
+          osc1Type: 'sawtooth', osc2Type: 'square', filterType: 'lowpass', filterMin: 420, filterSpan: 1120, filterQ: 3.1, drive: 3.0,
+          lfoType: 'square', lfoHzBase: 14, lfoHzSpan: 22, lfoAmpDepth: 0.12,
+          gainBase: 0.35, gainSpan: 0.16, exFreqMin: 245, exFreqSpan: 600, exGainBase: 0.18, exGainSpan: 0.14,
+        },
+        // Tata Safari Dark SUV: refined 2.0L Kryotec turbo-diesel purr
+        tata: {
+          baseHz: 76, revSpanHz: 148, gearStepHz: 18, gears: 6, harmRatio: 1.504, osc2Mix: 0.6, subMix: 0.72,
+          osc1Type: 'triangle', osc2Type: 'sawtooth', filterType: 'lowpass', filterMin: 490, filterSpan: 1420, filterQ: 2.5, drive: 2.3,
+          lfoHzBase: 17, lfoHzSpan: 25, turbineBaseHz: 1320, turbineSpanHz: 1550, turbineGain: 0.045,
+          gainBase: 0.34, gainSpan: 0.16, exFreqMin: 290, exFreqSpan: 720, exGainBase: 0.15, exGainSpan: 0.14,
+        },
+        // Mahindra Thar 4x4 ROXX: punchy mHawk 2.2L off-road turbo-diesel growl + blow-off
+        mahindra: {
+          baseHz: 69, revSpanHz: 140, gearStepHz: 17, gears: 6, harmRatio: 1.334, osc2Mix: 0.74, subMix: 0.88,
+          osc1Type: 'sawtooth', osc2Type: 'square', filterType: 'lowpass', filterMin: 440, filterSpan: 1320, filterQ: 3.3, drive: 3.2,
+          lfoHzBase: 16, lfoHzSpan: 24, lfoAmpDepth: 0.11,
+          turbineBaseHz: 1280, turbineSpanHz: 1750, turbineGain: 0.065, turboBlowOff: true,
+          gainBase: 0.36, gainSpan: 0.17, exFreqMin: 250, exFreqSpan: 690, exGainBase: 0.19, exGainSpan: 0.16,
+        },
         // Freight Express Locomotive: heavy prime mover + clack-clack track pulse!
         train: {
           baseHz: 62, revSpanHz: 68, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.65, subMix: 0.95,
