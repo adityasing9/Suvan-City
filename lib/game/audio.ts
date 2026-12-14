@@ -87,7 +87,7 @@ export class GameAudio {
   private activeGunshotVoices: Partial<Record<'player' | 'npc', ActiveGunshotVoice>> = {};
 
   private muted = false;
-  private musicVolume = 0.75;
+  private musicVolume = 0.9;
   private vehicleVolume = 0.8;
   private radioStation: RadioStationId = 0;
   private radioTimer: number | null = null;
@@ -151,16 +151,16 @@ export class GameAudio {
       const ctx = new AudioCtx();
       this.ctx = ctx;
 
-      // Dynamics compressor for punchy, realistic cinematic mix without clipping
+      // Dynamics compressor for punchy, loud music & realistic cinematic mix without clipping
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 18;
-      comp.ratio.value = 5.5;
+      comp.threshold.value = -9;
+      comp.knee.value = 16;
+      comp.ratio.value = 3.8;
       comp.attack.value = 0.004;
       comp.release.value = 0.16;
 
       const master = ctx.createGain();
-      master.gain.value = this.muted ? 0 : 0.88;
+      master.gain.value = this.muted ? 0 : 0.95;
       comp.connect(master);
       master.connect(ctx.destination);
       this.compressor = comp;
@@ -386,7 +386,7 @@ export class GameAudio {
 
       // 6) Car Radio / Music Bus
       const radGain = ctx.createGain();
-      radGain.gain.value = 0.15 * this.musicVolume;
+      radGain.gain.value = this.getRadioTargetGain();
       radGain.connect(comp);
       this.radioGain = radGain;
 
@@ -404,10 +404,14 @@ export class GameAudio {
     return this.compressor ?? this.masterGain;
   }
 
+  private getRadioTargetGain(): number {
+    return 0.95 * this.musicVolume;
+  }
+
   public setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.88, this.ctx.currentTime, 0.04);
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.95, this.ctx.currentTime, 0.04);
     }
   }
 
@@ -419,7 +423,7 @@ export class GameAudio {
     const clamped = Math.max(0, Math.min(100, Math.round(pct)));
     this.musicVolume = clamped / 100;
     if (this.radioGain && this.ctx) {
-      this.radioGain.gain.setTargetAtTime(0.15 * this.musicVolume, this.ctx.currentTime, 0.03);
+      this.radioGain.gain.setTargetAtTime(this.getRadioTargetGain(), this.ctx.currentTime, 0.03);
     }
   }
 
@@ -446,7 +450,7 @@ export class GameAudio {
       if (this.radioGain && this.ctx) {
         const now = this.ctx.currentTime;
         this.radioGain.gain.cancelScheduledValues(now);
-        this.radioGain.gain.setTargetAtTime(0.15 * this.musicVolume, now, 0.02);
+        this.radioGain.gain.setTargetAtTime(this.getRadioTargetGain(), now, 0.02);
       }
       this.radioStep = 0;
       this.startRadioLoop();
@@ -556,7 +560,7 @@ export class GameAudio {
         if (this.radioGain && this.ctx) {
           const now = this.ctx.currentTime;
           this.radioGain.gain.cancelScheduledValues(now);
-          this.radioGain.gain.setTargetAtTime(0.34 * this.musicVolume, now, 0.02);
+          this.radioGain.gain.setTargetAtTime(this.getRadioTargetGain(), now, 0.02);
         }
         this.startRadioLoop();
       }
@@ -1735,7 +1739,7 @@ export class GameAudio {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(st === 5 ? 128 : 118, now);
         osc.frequency.exponentialRampToValueAtTime(38, now + 0.12);
-        g.gain.setValueAtTime(0.36, now);
+        g.gain.setValueAtTime(0.58, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
         osc.connect(g);
         g.connect(this.radioGain);
@@ -1750,7 +1754,7 @@ export class GameAudio {
         snareTone.type = 'triangle';
         snareTone.frequency.setValueAtTime(215, now);
         snareTone.frequency.exponentialRampToValueAtTime(115, now + 0.07);
-        sg.gain.setValueAtTime(0.14, now);
+        sg.gain.setValueAtTime(0.28, now);
         sg.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
         snareTone.connect(sg);
         sg.connect(this.radioGain);
@@ -1760,7 +1764,7 @@ export class GameAudio {
         this.spawnNoiseBurst(
           now,
           st === 4 ? 0.18 : 0.11,
-          st === 6 ? 0.13 : 0.21,
+          st === 6 ? 0.24 : 0.34,
           'bandpass',
           st === 3 ? 1900 : 2500,
           1200,
@@ -1776,7 +1780,7 @@ export class GameAudio {
         this.spawnNoiseBurst(
           now,
           hatVal === 2 ? 0.13 : 0.032,
-          hatVal === 2 ? 0.085 : 0.055,
+          hatVal === 2 ? 0.16 : 0.11,
           'highpass',
           7200,
           6400,
@@ -1797,9 +1801,9 @@ export class GameAudio {
           osc.type = cfg.chordWave;
           osc.frequency.setValueAtTime(freq, now);
           filt.type = 'lowpass';
-          filt.frequency.value = st === 3 ? 1200 : st === 6 ? 950 : 1650;
+          filt.frequency.value = st === 3 ? 1650 : st === 6 ? 1350 : 2300;
           g.gain.setValueAtTime(0.001, now);
-          g.gain.linearRampToValueAtTime(0.048, now + 0.018);
+          g.gain.linearRampToValueAtTime(0.16, now + 0.018);
           g.gain.exponentialRampToValueAtTime(0.001, now + chordDur);
           osc.connect(filt);
           filt.connect(g);
@@ -1820,9 +1824,9 @@ export class GameAudio {
         const barShift = bar === 3 && (st === 1 || st === 4) ? 0.9438 : 1.0;
         osc.frequency.setValueAtTime(bassFreq * barShift, now);
         filt.type = 'lowpass';
-        filt.frequency.setValueAtTime(cfg.bassCutoff * 1.4, now);
-        filt.frequency.exponentialRampToValueAtTime(cfg.bassCutoff * 0.65, now + 0.2);
-        g.gain.setValueAtTime(0.24, now);
+        filt.frequency.setValueAtTime(cfg.bassCutoff * 1.65, now);
+        filt.frequency.exponentialRampToValueAtTime(cfg.bassCutoff * 0.75, now + 0.2);
+        g.gain.setValueAtTime(0.44, now);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
         osc.connect(filt);
         filt.connect(g);
@@ -1833,24 +1837,26 @@ export class GameAudio {
 
       // 6) Signature Lead Melody
       const leadFreq = cfg.lead[step];
-      if (leadFreq > 0 && (bar % 2 === 1 || st === 4 || st === 2 || st === 3)) {
+      if (leadFreq > 0) {
         const osc = this.ctx.createOscillator();
         const filt = this.ctx.createBiquadFilter();
         const g = this.ctx.createGain();
+        const isMainPhrase = bar % 2 === 1 || st === 4 || st === 2 || st === 3;
         osc.type = cfg.leadWave;
         osc.frequency.setValueAtTime(st === 1 ? leadFreq * 0.94 : leadFreq, now);
         if (st === 1) {
           osc.frequency.exponentialRampToValueAtTime(leadFreq, now + 0.08);
         }
         filt.type = 'lowpass';
-        filt.frequency.value = cfg.leadCutoff;
-        g.gain.setValueAtTime(st === 4 ? 0.065 : 0.085, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + (st === 4 ? 0.14 : 0.25));
+        filt.frequency.value = Math.min(4800, cfg.leadCutoff * 1.25);
+        const leadGain = (st === 4 ? 0.19 : 0.23) * (isMainPhrase ? 1.0 : 0.68);
+        g.gain.setValueAtTime(leadGain, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (st === 4 ? 0.16 : 0.27));
         osc.connect(filt);
         filt.connect(g);
         g.connect(this.radioGain);
         osc.start(now);
-        osc.stop(now + 0.27);
+        osc.stop(now + 0.29);
       }
     }, cfg.ms);
   }

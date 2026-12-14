@@ -1752,6 +1752,9 @@ export class SanPalmaEngine {
   public startGame(): void {
     this.audio.unlock();
     this.mode = 'playing';
+    if (this.audio.getRadioStation() === 0 && !this.radioManuallyOff) {
+      this.audio.setRadioStation(1);
+    }
     this.requestMouseLock();
     this.showBanner({
       kind: 'district',
@@ -2307,6 +2310,10 @@ export class SanPalmaEngine {
       this.audio.setMuted(false);
     }
     this.audio.setMusicVolume(clamped);
+    if (clamped > 0 && this.audio.getRadioStation() === 0) {
+      this.radioManuallyOff = false;
+      this.audio.setRadioStation(1);
+    }
     this.save.musicVolume = clamped;
     persistSaveData(this.save);
     this.emitHud();

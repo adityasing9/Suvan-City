@@ -29,7 +29,7 @@ export const DEFAULT_SAVE: SaveData = {
   timeOfDay: 'sunset',
   cameraMode: 'medium',
   freeLookEnabled: false,
-  musicVolume: 75,
+  musicVolume: 90,
   vehicleVolume: 80,
   girlfriendAffinity: {
     riya: 15,
