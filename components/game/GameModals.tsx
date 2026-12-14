@@ -9,8 +9,11 @@ import { ShareButton } from './ShareButton';
 import { DistrictId, HudSnapshot, MissionId, TimeOfDay } from '@/lib/game/types';
 import {
   ARMY_BASE_POS,
+  CABLE_CAR_STATIONS,
+  CINEMA_SPOTS,
   CONSTRUCTION_SITE_COORDS,
   HOSPITAL_POS,
+  LAKES,
   METRO_STATIONS,
   NORTHWOOD_ROAD_X,
   NORTHWOOD_ROAD_Z,
@@ -43,19 +46,19 @@ const DISTRICTS: { id: DistrictId; name: string; vibe: string }[] = [
   { id: 'highway', name: 'Inter-City Bridge', vibe: 'Eastport Channel Suspension Span' },
   { id: 'venturas', name: 'Venturas City', vibe: 'East City · Showrooms, Courier Hubs & Casino Towers' },
   { id: 'southport', name: 'Southport Harbor', vibe: 'South City · Port Docks & Helipad' },
-  { id: 'northwood', name: 'Northwood Valley', vibe: 'North City · Alpine Forest & Waterfalls' },
+  { id: 'northwood', name: 'Northwood Valley & Mt. Suvan', vibe: 'North City · Alpine Peaks, Cable Car, Monster Trucks & Mirror Lake' },
   { id: 'airport', name: 'Suvan Intl Airport', vibe: 'Dual 500m Runways, Jumbo Jet & Fuel Bay' },
   { id: 'paleto_village', name: 'Paleto Creek Village', vibe: 'NW Alpine River Cottages & Bridge' },
   { id: 'east_village', name: 'East Valley Village', vibe: 'SE Countryside Farms & Trails' },
   { id: 'desert', name: 'Suvan Desert', vibe: 'Golden Dunes, Cacti, Camels & Oasis' },
 ];
 
-// Map world coordinates (-235..635, -470..450) into SVG viewBox (0..400, 0..380)
+// Map world coordinates (-235..635, -540..450) into SVG viewBox (0..400, 0..380)
 function mapX(wx: number): number {
   return ((wx + 235) / 870) * 400;
 }
 function mapY(wz: number): number {
-  return ((wz + 470) / 920) * 380;
+  return ((wz + 540) / 990) * 380;
 }
 
 export function MissionDrawer({
@@ -151,6 +154,26 @@ export function MissionDrawer({
                   height="380"
                   fill="#b5945d"
                 />
+                {/* Mount Suvan Northern Peaks & 3 Scenic Lakes */}
+                <rect
+                  x={mapX(-65)}
+                  y={mapY(-530)}
+                  width={mapX(85) - mapX(-65)}
+                  height={mapY(-442) - mapY(-530)}
+                  fill="#64748b"
+                  opacity="0.55"
+                />
+                {LAKES.map((lk) => (
+                  <circle
+                    key={lk.id}
+                    cx={mapX(lk.x)}
+                    cy={mapY(lk.z)}
+                    r={(lk.r / 870) * 400}
+                    fill="#174c66"
+                    stroke="#38bdf8"
+                    strokeWidth="0.9"
+                  />
+                ))}
                 {/* Vinewood Mountain Ridge */}
                 <rect
                   x={mapX(-130)}
@@ -259,7 +282,7 @@ export function MissionDrawer({
                   />
                 ))}
 
-                {/* Northwood Valley Road Grid */}
+                {/* Northwood Valley & Mount Suvan Climbing Highways */}
                 {NORTHWOOD_ROAD_X.map((rx) => (
                   <line
                     key={`nrx-${rx}`}
@@ -282,6 +305,18 @@ export function MissionDrawer({
                     strokeWidth="3.5"
                   />
                 ))}
+                <line x1={mapX(40)} y1={mapY(-440)} x2={mapX(40)} y2={mapY(-512)} stroke="#78716c" strokeWidth="3.2" />
+                <line x1={mapX(-28)} y1={mapY(-440)} x2={mapX(-28)} y2={mapY(-512)} stroke="#78716c" strokeWidth="3.2" />
+                <line x1={mapX(-28)} y1={mapY(-512)} x2={mapX(40)} y2={mapY(-512)} stroke="#78716c" strokeWidth="3.2" />
+                <line
+                  x1={mapX(CABLE_CAR_STATIONS.base.x)}
+                  y1={mapY(CABLE_CAR_STATIONS.base.z)}
+                  x2={mapX(CABLE_CAR_STATIONS.summit.x)}
+                  y2={mapY(CABLE_CAR_STATIONS.summit.z)}
+                  stroke="#fb923c"
+                  strokeWidth="2.2"
+                  strokeDasharray="3 2"
+                />
 
                 {/* Hill Range Scenic Loop Road (z = -200 & connectors) */}
                 <line x1={mapX(-120)} y1={mapY(-200)} x2={mapX(120)} y2={mapY(-200)} stroke="#63615f" strokeWidth="3.5" />
@@ -418,6 +453,9 @@ export function MissionDrawer({
                 <text x={mapX(312)} y={mapY(310)} fill="#bbf7d0" fontSize="7" fontWeight="700" textAnchor="middle">
                   EAST VILLAGE
                 </text>
+                <text x={mapX(6)} y={mapY(-520)} fill="#e2e8f0" fontSize="6.5" fontWeight="800" textAnchor="middle">
+                  MT. SUVAN &amp; CABLE CAR
+                </text>
                 <text x={mapX(40)} y={mapY(-360)} fill="#e9d5ff" fontSize="8.5" fontWeight="700" textAnchor="middle">
                   NORTHWOOD
                 </text>
@@ -498,6 +536,14 @@ export function MissionDrawer({
                     />
                     <text y="2.2" fill="#18181b" fontSize="5" fontWeight="900" textAnchor="middle">
                       {cs.short}
+                    </text>
+                  </g>
+                ))}
+                {CINEMA_SPOTS.map((cin) => (
+                  <g key={`cin-${cin.id}`} transform={`translate(${mapX(cin.x)}, ${mapY(cin.z)})`}>
+                    <circle r="5" fill="#c026d3" stroke="#ffffff" strokeWidth="1" />
+                    <text y="2.2" fill="#ffffff" fontSize="5.5" fontWeight="900" textAnchor="middle">
+                      M
                     </text>
                   </g>
                 ))}
@@ -969,7 +1015,7 @@ export function EndStateOverlay({ kind, onRespawn }: EndStateOverlayProps) {
         <p className="text-sm sm:text-base text-stone-200">
           {isBusted
             ? 'The LSPD boxed you in. Paid $250 bail — your Sabre GT is waiting back at Grove.'
-            : 'Wrecked out on the streets. Paid $200 hospital fee — recover back at Grove Safe House.'}
+            : 'Discharged from Suvan Capital General Hospital ($200 medical fee) — reborn and ready.'}
         </p>
         <div className="pt-2">
           <button
@@ -978,7 +1024,7 @@ export function EndStateOverlay({ kind, onRespawn }: EndStateOverlayProps) {
             className="inline-flex items-center gap-2 rounded bg-amber-500 px-6 py-3 font-display text-lg font-bold tracking-wider text-stone-950 uppercase hover:bg-amber-400 transition-colors cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
-            <span>Respawn at Grove</span>
+            <span>{isBusted ? 'Respawn at Grove' : 'Reborn at Hospital'}</span>
           </button>
         </div>
       </motion.div>

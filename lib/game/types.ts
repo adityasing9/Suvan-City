@@ -90,7 +90,8 @@ export type VehicleKind =
   | 'flipkart'
   | 'tata'
   | 'mahindra'
-  | 'jcb';
+  | 'jcb'
+  | 'monstertruck';
 
 export type GirlfriendId = 'riya' | 'camila' | 'ananya';
 

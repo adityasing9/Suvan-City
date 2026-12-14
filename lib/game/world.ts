@@ -82,6 +82,16 @@ export interface BuildingWorkerSpot {
   buildingName: string;
 }
 
+export interface CableCarSystemData {
+  cabin: THREE.Group;
+  startX: number;
+  startY: number;
+  startZ: number;
+  endX: number;
+  endY: number;
+  endZ: number;
+}
+
 export interface WorldData {
   root: THREE.Group;
   colliders: ColliderBox[];
@@ -92,6 +102,7 @@ export interface WorldData {
   pickups: StreetPickup[];
   constructionSites: ConstructionSiteData[];
   workerSpots: BuildingWorkerSpot[];
+  cableCar: CableCarSystemData;
   skyUniforms: SkyUniforms;
   oceanUniforms: { uTime: { value: number } };
   emissiveBuildingMats: THREE.MeshStandardMaterial[];
@@ -163,18 +174,36 @@ export const CONSTRUCTION_SITE_COORDS = [
   { id: 'southport_cargo', name: 'Southport Terminal Site', short: 'JCB', x: -80, z: 380 },
   { id: 'northwood_resort', name: 'Northwood Resort Site', short: 'JCB', x: 80, z: -400 },
 ] as const;
+export const LAKES = [
+  { id: 'vinewood_lake', name: 'Vinewood Emerald Lake', x: 98, z: -236, r: 19, waterY: -0.45 },
+  { id: 'northwood_lake', name: 'Northwood Mirror Lake', x: 108, z: -478, r: 21, waterY: -0.45 },
+  { id: 'desert_oasis_lake', name: 'Suvan Oasis Blue Lake', x: 468, z: 318, r: 25, waterY: -0.25 },
+] as const;
+export const CINEMA_SPOTS = [
+  { id: 'imax', name: 'Suvan Imperial IMAX Cinema', x: -94, z: 24 },
+  { id: 'drivein', name: 'Venturas Starlight Drive-In', x: 304, z: 80 },
+] as const;
+export const CABLE_CAR_STATIONS = {
+  base: { x: 16, z: -422, name: 'Northwood Cableway Base' },
+  summit: { x: 22, z: -512, name: 'Mount Suvan Summit Terminal' },
+} as const;
 export const ROAD_WIDTH = 24;
 export const WATER_LEVEL_OCEAN = -2.25;
 export const WATER_LEVEL_RIVER = -2.15;
 export const WATER_LEVEL_NORTH_RIVER = -2.05;
 export const PLAYABLE_MIN_X = -195;
 export const PLAYABLE_MAX_X = 610;
-export const PLAYABLE_MIN_Z = -465;
+export const PLAYABLE_MIN_Z = -530;
 export const PLAYABLE_MAX_Z = 445;
 
 function smoothstep01(t: number): number {
   const c = Math.max(0, Math.min(1, t));
   return c * c * (3 - 2 * c);
+}
+
+export function mountainRoadElevationAt(z: number): number {
+  if (z >= -440) return 0;
+  return smoothstep01((-440 - z) / 68) * 14.5;
 }
 
 function bridgeDeckProfile(
@@ -275,10 +304,37 @@ function rawTerrainHeightAt(x: number, z: number): number {
     h += tz * tz * tzHill * tx * (20 + ridge);
   }
 
-  // Far northern, eastern & southern foothills beyond Northwood, Airport and Southport
-  if (z < -465) {
-    const tz = Math.min(1, (-465 - z) / 75);
-    h += tz * tz * (18 + Math.sin(x * 0.025) * 4);
+  // Mount Suvan Drivable Alpine Climbing Highway, Ridge Switchback & Summit Loop (x = -40..84, z = -440..-528)
+  if (z < -440 && z >= -532 && x >= -48 && x <= 86) {
+    h = Math.max(h, mountainRoadElevationAt(z));
+  }
+  // Steep sculpted alpine mountain ridges flanking the climbing road (playable off-road for Monster Truck!)
+  if (z < -450 && z > -535 && x > -46 && x < 84) {
+    const roadClearEast = Math.min(1, Math.max(0, (Math.abs(x - 40) - 13) / 14));
+    const roadClearWest = Math.min(1, Math.max(0, (Math.abs(x + 28) - 13) / 14));
+    const summitClear = Math.min(1, Math.max(0, (-502 - z > 0 ? 0 : Math.abs(z + 512) - 14) / 10));
+    const ridgeBand = Math.min(roadClearEast, roadClearWest);
+    if (z > -500) {
+      const m = ridgeBand * smoothstep01((-450 - z) / 28) * smoothstep01((z + 510) / 18);
+      h += m * (11 + Math.sin(x * 0.08 + z * 0.06) * 3.5);
+    } else if (Math.abs(x - 40) > 22 && Math.abs(x + 28) > 16 && z < -502) {
+      h += ridgeBand * summitClear * 6.5;
+    }
+  }
+
+  // Carved Lake Beds (Vinewood Emerald Lake, Northwood Mirror Lake & Suvan Desert Oasis Lake)
+  for (const lk of LAKES) {
+    const d = Math.hypot(x - lk.x, z - lk.z);
+    if (d < lk.r + 7) {
+      const bowl = smoothstep01((lk.r + 6 - d) / 10);
+      h -= bowl * 2.8;
+    }
+  }
+
+  // Far northern, eastern & southern foothills beyond Mount Suvan, Airport and Southport
+  if (z < -530) {
+    const tz = Math.min(1, (-530 - z) / 65);
+    h += tz * tz * (22 + Math.sin(x * 0.025) * 4);
   }
   if (x > 610) {
     const tx = Math.min(1, (x - 610) / 75);
@@ -305,6 +361,10 @@ export function isNavigableWaterAt(x: number, z: number): boolean {
   if (x > 178 && x < 265 && z > -455 && z < 435) return true;
   // Northwood Alpine River (under Paleto Creek Bridge)
   if (x > -93 && x < -59 && z < -145 && z > -455) return true;
+  // Scenic Lakes (Vinewood, Northwood Mirror & Suvan Oasis)
+  for (const lk of LAKES) {
+    if (Math.hypot(x - lk.x, z - lk.z) < lk.r - 1.5) return true;
+  }
   return false;
 }
 
@@ -362,6 +422,12 @@ export function isOnPavedRoad(x: number, z: number): boolean {
   }
   // Paleto Creek Village bridge & lane (z = -360, x = -155..-40)
   if (x >= -155 && x <= -40 && Math.abs(z + 360) <= halfW) return true;
+  // Mount Suvan Alpine Climbing Highway & Summit Loop
+  if (z <= -440 && z >= -524) {
+    if (Math.abs(x - 40) <= halfW || Math.abs(x + 28) <= halfW) return true;
+    if (Math.abs(z + 512) <= halfW && x >= -40 && x <= 78) return true;
+    if (Math.hypot(x - 35, z + 512) <= 20) return true;
+  }
   // East Valley Village road (x = 280, z = 120..290 & z = 270, x = 275..345)
   if (z >= 120 && z <= 290 && Math.abs(x - 280) <= halfW) return true;
   if (x >= 275 && x <= 345 && Math.abs(z - 270) <= halfW) return true;
@@ -467,7 +533,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       (vz < -148 && vz > -268 && wx < 170 && Math.abs(wx - 40) > 36 && Math.abs(wx - 156) > 18) ||
       wx > 610 ||
       vz > 442 ||
-      vz < -462
+      vz < -522 ||
+      (vz < -452 && wx > -44 && wx < 84 && Math.abs(wx - 40) > 13 && Math.abs(wx + 28) > 13 && Math.abs(vz + 512) > 15)
     ) {
       tmpColor.copy(cHills);
     } else if (wx >= 268) {
@@ -1515,11 +1582,20 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
         continue;
       }
 
-      // Block (-80, 0): Downtown West + Pay 'n' Spray Garage
+      // Block (-80, 0): Downtown West + Suvan Imperial IMAX Cinema + Pay 'n' Spray Garage
       if (bx === -80 && bz === 0) {
         addTowerBuilding(-94, -15, 15, 15, 28, 4, false);
         addTowerBuilding(-66, -15, 14, 14, 36, 0, true);
-        addTowerBuilding(-94, 15, 14, 14, 22, 2, false);
+        addShowroomOrHub(-94, 15, 0, 'SUVAN IMAX CINEMA', '#7f1d1d', '#fef08a', '#f59e0b', 48);
+        const booth = new THREE.Mesh(track(new THREE.BoxGeometry(2.6, 2.8, 2.2)), glassLobbyMat);
+        booth.position.set(-94, 1.4, 23.8);
+        const ticketRing = new THREE.Mesh(
+          track(new THREE.RingGeometry(1.5, 2.2, 20)),
+          track(new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.8, side: THREE.DoubleSide }))
+        );
+        ticketRing.rotation.x = -Math.PI / 2;
+        ticketRing.position.set(-94, 0.14, 26);
+        root.add(booth, ticketRing);
         addPayNSpray(-65, 16, 0, "Beachside Pay 'n' Spray");
         continue;
       }
@@ -1934,9 +2010,37 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       }
 
       const seed = (bxIdx + 5) * 11 + (bzIdx + 3) * 17;
-      addTowerBuilding(bx - 16, bz - 15, 15, 15, 28 + (seed % 22), seed % facadeMats.length, true);
+      if (bx === 320 && bz === 80) {
+        // Starlight Drive-In Cinema (NW quadrant 304, 65 facing south drive-in court)
+        const screenStand = new THREE.Mesh(track(new THREE.BoxGeometry(22, 11, 2.2)), roofMat);
+        screenStand.position.set(304, 6.2, 58);
+        screenStand.castShadow = true;
+        const screenTex = track(createSignTexture('STARLIGHT DRIVE-IN CINEMA', '#020617', '#38bdf8', '#f43f5e', 4, 42));
+        const screenFace = new THREE.Mesh(
+          track(new THREE.PlaneGeometry(20, 8.6)),
+          track(new THREE.MeshStandardMaterial({ map: screenTex, emissive: '#38bdf8', emissiveIntensity: 0.35 }))
+        );
+        screenFace.position.set(304, 6.4, 59.2);
+        const court = new THREE.Mesh(track(new THREE.PlaneGeometry(24, 24)), bridgeAsphaltMat);
+        court.rotation.x = -Math.PI / 2;
+        court.position.set(304, 0.08, 72);
+        const booth = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 2.8, 2.6)), glassLobbyMat);
+        booth.position.set(304, 1.4, 83);
+        const driveRing = new THREE.Mesh(
+          track(new THREE.RingGeometry(1.6, 2.3, 20)),
+          track(new THREE.MeshBasicMaterial({ color: '#ec4899', transparent: true, opacity: 0.8, side: THREE.DoubleSide }))
+        );
+        driveRing.rotation.x = -Math.PI / 2;
+        driveRing.position.set(304, 0.14, 80);
+        root.add(screenStand, screenFace, court, booth, driveRing);
+        colliders.push({ minX: 293, maxX: 315, minZ: 56.5, maxZ: 60.5, maxY: 12 });
+      } else {
+        addTowerBuilding(bx - 16, bz - 15, 15, 15, 28 + (seed % 22), seed % facadeMats.length, true);
+      }
       addTowerBuilding(bx + 15, bz - 15, 15, 15, 24 + ((seed * 3) % 18), (seed + 1) % facadeMats.length, true);
-      addTowerBuilding(bx - 15, bz + 15, 15, 14, 20 + ((seed * 5) % 16), (seed + 2) % facadeMats.length, false);
+      if (bx !== 320 || bz !== 80) {
+        addTowerBuilding(bx - 15, bz + 15, 15, 14, 20 + ((seed * 5) % 16), (seed + 2) % facadeMats.length, false);
+      }
       if (bx === 320 && bz === 80) {
         addPetrolPumpStation(335, 95);
       } else {
@@ -2584,6 +2688,189 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   nHeliGroup.add(nPadRing);
   root.add(nHeliGroup);
 
+  // 3H. MOUNT SUVAN ALPINE CLIMBING ROADS, SUMMIT OVERLOOK & AERIAL CABLE CAR
+  const addSegmentedMountainRoad = (
+    x0: number,
+    z0: number,
+    x1: number,
+    z1: number,
+    width: number,
+    steps: number,
+    guardrails = true
+  ) => {
+    for (let s = 0; s < steps; s++) {
+      const t0 = s / steps;
+      const t1 = (s + 1) / steps;
+      const mx0 = x0 + (x1 - x0) * t0;
+      const mz0 = z0 + (z1 - z0) * t0;
+      const mx1 = x0 + (x1 - x0) * t1;
+      const mz1 = z0 + (z1 - z0) * t1;
+      const y0 = groundHeightAt(mx0, mz0);
+      const y1 = groundHeightAt(mx1, mz1);
+      const cx = (mx0 + mx1) * 0.5;
+      const cz = (mz0 + mz1) * 0.5;
+      const cy = (y0 + y1) * 0.5 + 0.08;
+      const horizLen = Math.hypot(mx1 - mx0, mz1 - mz0);
+      const slopeLen = Math.hypot(horizLen, y1 - y0) + 0.25;
+      const yaw = Math.atan2(mx1 - mx0, mz1 - mz0);
+      const pitch = Math.atan2(y1 - y0, horizLen);
+
+      const segGroup = new THREE.Group();
+      segGroup.position.set(cx, cy, cz);
+      segGroup.rotation.order = 'YXZ';
+      segGroup.rotation.y = yaw;
+      segGroup.rotation.x = -pitch;
+
+      const deck = new THREE.Mesh(track(new THREE.BoxGeometry(width, 0.16, slopeLen)), roadMatNS);
+      deck.receiveShadow = true;
+      const centerStripe = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(0.45, slopeLen * 0.72)),
+        bridgeCenterLineMat
+      );
+      centerStripe.rotation.x = -Math.PI / 2;
+      centerStripe.position.y = 0.095;
+      segGroup.add(deck, centerStripe);
+      if (guardrails) {
+        [-width * 0.46, width * 0.46].forEach((rxOff) => {
+          const rail = new THREE.Mesh(track(new THREE.BoxGeometry(0.32, 0.75, slopeLen)), metalTrimMat);
+          rail.position.set(rxOff, 0.44, 0);
+          segGroup.add(rail);
+        });
+      }
+      root.add(segGroup);
+    }
+  };
+  addSegmentedMountainRoad(40, -440, 40, -512, 18, 12, true);
+  addSegmentedMountainRoad(-28, -440, -28, -512, 18, 12, true);
+  addSegmentedMountainRoad(-34, -512, 74, -512, 18, 8, true);
+
+  const summitY = groundHeightAt(35, -512);
+  const summitPlaza = new THREE.Mesh(track(new THREE.CylinderGeometry(18, 19, 0.4, 24)), culMat);
+  summitPlaza.position.set(35, summitY + 0.05, -512);
+  summitPlaza.receiveShadow = true;
+  root.add(summitPlaza);
+
+  const cBase = CABLE_CAR_STATIONS.base;
+  const cSum = CABLE_CAR_STATIONS.summit;
+  const cBaseY = groundHeightAt(cBase.x, cBase.z);
+  const cSumY = groundHeightAt(cSum.x, cSum.z);
+  const cableMat = track(new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.8, roughness: 0.35 }));
+  const cabRedMat = track(new THREE.MeshPhysicalMaterial({ color: '#dc2626', roughness: 0.25, clearcoat: 1.0 }));
+  const stationWallMat = track(new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 }));
+
+  [
+    { x: cBase.x, y: cBaseY, z: cBase.z, label: 'CABLE CAR BASE' },
+    { x: cSum.x, y: cSumY, z: cSum.z, label: 'MT SUVAN SUMMIT' },
+  ].forEach((st) => {
+    const plat = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.5, 10)), culMat);
+    plat.position.set(st.x, st.y + 0.25, st.z);
+    const roof = new THREE.Mesh(track(new THREE.BoxGeometry(11, 0.7, 10.5)), stationWallMat);
+    roof.position.set(st.x, st.y + 6.2, st.z);
+    [-4.4, 4.4].forEach((px) => {
+      const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.45, 6.0, 0.45)), metalTrimMat);
+      col.position.set(st.x + px, st.y + 3.0, st.z);
+      root.add(col);
+    });
+    const padRing = new THREE.Mesh(
+      track(new THREE.RingGeometry(1.7, 2.4, 20)),
+      track(new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    padRing.rotation.x = -Math.PI / 2;
+    padRing.position.set(st.x, st.y + 0.55, st.z);
+    const sTex = track(createSignTexture(st.label, '#18181b', '#fef08a', '#dc2626', 4, 46));
+    const sPlaq = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(8.2, 2.0)),
+      track(new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.35 }))
+    );
+    sPlaq.position.set(st.x, st.y + 7.4, st.z + 5.28);
+    root.add(plat, roof, padRing, sPlaq);
+  });
+
+  [0.33, 0.67].forEach((t) => {
+    const px = cBase.x + (cSum.x - cBase.x) * t;
+    const pz = cBase.z + (cSum.z - cBase.z) * t;
+    const gy = groundHeightAt(px, pz);
+    const cy = cBaseY + (cSumY - cBaseY) * t + 5.5;
+    const h = Math.max(4, cy - gy);
+    const pylon = new THREE.Mesh(track(new THREE.BoxGeometry(0.9, h, 0.9)), metalTrimMat);
+    pylon.position.set(px, gy + h * 0.5, pz);
+    const cross = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 0.45, 0.6)), metalTrimMat);
+    cross.position.set(px, cy, pz);
+    root.add(pylon, cross);
+  });
+  const spanDist = Math.hypot(cSum.x - cBase.x, cSumY - cBaseY, cSum.z - cBase.z);
+  const cMidX = (cBase.x + cSum.x) * 0.5;
+  const cMidY = (cBaseY + cSumY) * 0.5 + 5.6;
+  const cMidZ = (cBase.z + cSum.z) * 0.5;
+  const cYaw = Math.atan2(cSum.x - cBase.x, cSum.z - cBase.z);
+  const cPitch = Math.atan2(cSumY - cBaseY, Math.hypot(cSum.x - cBase.x, cSum.z - cBase.z));
+  [-1.1, 1.1].forEach((offX) => {
+    const cable = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.08, spanDist, 6)), cableMat);
+    cable.position.set(cMidX + Math.cos(cYaw) * offX, cMidY, cMidZ - Math.sin(cYaw) * offX);
+    cable.rotation.order = 'YXZ';
+    cable.rotation.y = cYaw;
+    cable.rotation.x = Math.PI / 2 - cPitch;
+    root.add(cable);
+  });
+
+  const cableCabin = new THREE.Group();
+  const hanger = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.09, 2.2, 6)), metalTrimMat);
+  hanger.position.y = 2.0;
+  const bogie = new THREE.Mesh(track(new THREE.BoxGeometry(1.4, 0.35, 1.2)), cableMat);
+  bogie.position.y = 3.1;
+  const cabBody = new THREE.Mesh(track(new THREE.BoxGeometry(2.6, 2.1, 3.2)), cabRedMat);
+  cabBody.position.y = 0.0;
+  cabBody.castShadow = true;
+  const cabWin = new THREE.Mesh(track(new THREE.BoxGeometry(2.66, 1.0, 2.5)), glassLobbyMat);
+  cabWin.position.y = 0.25;
+  cableCabin.add(hanger, bogie, cabBody, cabWin);
+  cableCabin.position.set(cBase.x, cBaseY + 2.5, cBase.z);
+  root.add(cableCabin);
+
+  // 3I. ROADSIDE & HIGHWAY ADVERTISING BILLBOARDS
+  const billboardPoleMat = track(new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.38 }));
+  const addAdvertisingBillboard = (
+    cx: number,
+    cz: number,
+    yaw: number,
+    headline: string,
+    bgHex: string,
+    fgHex: string,
+    borderHex: string,
+    fontPx = 46
+  ) => {
+    const gy = groundHeightAt(cx, cz);
+    const g = new THREE.Group();
+    g.position.set(cx, gy, cz);
+    g.rotation.y = yaw;
+    const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.32, 0.42, 7.6, 8)), billboardPoleMat);
+    pole.position.y = 3.8;
+    pole.castShadow = true;
+    const frame = new THREE.Mesh(track(new THREE.BoxGeometry(12.4, 3.6, 0.45)), billboardPoleMat);
+    frame.position.y = 8.4;
+    frame.castShadow = true;
+    const tex = track(createSignTexture(headline, bgHex, fgHex, borderHex, 4, fontPx));
+    const faceMat = track(new THREE.MeshStandardMaterial({ map: tex, emissive: borderHex, emissiveIntensity: 0.22, roughness: 0.3 }));
+    const faceF = new THREE.Mesh(track(new THREE.PlaneGeometry(11.8, 3.1)), faceMat);
+    faceF.position.set(0, 8.4, 0.25);
+    const faceB = new THREE.Mesh(track(new THREE.PlaneGeometry(11.8, 3.1)), faceMat);
+    faceB.rotation.y = Math.PI;
+    faceB.position.set(0, 8.4, -0.25);
+    g.add(pole, frame, faceF, faceB);
+    root.add(g);
+    colliders.push({ minX: cx - 0.7, maxX: cx + 0.7, minZ: cz - 0.7, maxZ: cz + 0.7, maxY: gy + 7 });
+  };
+  addAdvertisingBillboard(56, 26, Math.PI * 0.25, 'ZEPTO 10 MIN • FASTEST', '#3b0764', '#ffffff', '#ec4899', 48);
+  addAdvertisingBillboard(148, 56, -Math.PI * 0.5, 'BLINKIT • EXPRESS COURIER', '#facc15', '#18181b', '#16a34a', 46);
+  addAdvertisingBillboard(-56, -26, Math.PI * 0.25, 'TATA SAFARI • SUVAN SPEC', '#0f172a', '#e0f2fe', '#2563eb', 46);
+  addAdvertisingBillboard(-26, 108, 0, 'MAHINDRA THAR • 4X4 PEAKS', '#7f1d1d', '#fef2f2', '#ef4444', 46);
+  addAdvertisingBillboard(164, 24, -Math.PI * 0.5, 'SUVAN IMAX • NOW PLAYING', '#18181b', '#fde047', '#f59e0b', 48);
+  addAdvertisingBillboard(272, 56, Math.PI * 0.5, 'AMAZON • FLIPKART EKART', '#1e3a8a', '#fef08a', '#38bdf8', 46);
+  addAdvertisingBillboard(344, -24, 0, 'OIL & DAIRY MILK TANKERS', '#1e293b', '#f8fafc', '#f97316', 44);
+  addAdvertisingBillboard(448, -68, -Math.PI * 0.5, 'SUVAN AIR • AT-400 JUMBO', '#0f172a', '#ffffff', '#38bdf8', 46);
+  addAdvertisingBillboard(56, -270, Math.PI * 0.25, 'BIGFOOT • CONQUER PEAKS', '#450a0a', '#fef08a', '#ef4444', 46);
+  addAdvertisingBillboard(-56, 268, 0, 'JCB 3DX • CITY BUILDERS', '#18181b', '#facc15', '#f59e0b', 48);
+
   // 4. SANTA PLAYA WOODEN PIER & LIFEGUARD TOWER (West Coast)
   const pierGroup = new THREE.Group();
   const woodDeckMat = track(
@@ -2885,9 +3172,9 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   for (let z = -430; z <= -290; z += 34) {
     pinePositions.push({ x: 134, z });
   }
-  // Dense Northwood, Paleto Creek & Himalayan Foothills Pine Forest (keep off-road dirt loop clear)
+  // Dense Northwood, Paleto Creek & Himalayan Foothills Pine Forest (keep off-road dirt loop, lakes & mountain roads clear)
   for (let x = -182; x <= 136; x += 22) {
-    for (let z = -475; z <= -255; z += 24) {
+    for (let z = -505; z <= -255; z += 24) {
       const nearNorthwoodRoad =
         x >= -48 &&
         x <= 128 &&
@@ -2899,18 +3186,26 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
           Math.abs(z + 440) < 16 ||
           Math.abs(z + 360) < 16 ||
           Math.abs(z + 280) < 16);
+      const nearMountainRoad =
+        z <= -435 &&
+        (Math.abs(x - 40) < 16 ||
+          Math.abs(x + 28) < 16 ||
+          (Math.abs(z + 512) < 18 && x >= -40 && x <= 84));
+      const inLake = LAKES.some((lk) => Math.hypot(x - lk.x, z - lk.z) < lk.r + 5);
       const nearPaleto = x <= -106 && z >= -408 && z <= -314;
       const nearRiver = x >= -100 && x <= -52;
       const nearPass = Math.abs(x - 40) < 16 || Math.abs(x - 156) < 14;
-      if (!nearNorthwoodRoad && !nearPaleto && !nearRiver && !nearPass) {
+      if (!nearNorthwoodRoad && !nearMountainRoad && !inLake && !nearPaleto && !nearRiver && !nearPass) {
         pinePositions.push({ x: x + ((z * 3) % 7) - 3, z: z + ((x * 7) % 7) - 3 });
       }
     }
   }
-  // Vinewood Hills Rolling Forest (west & east slopes, keep z = -200 Hill Range Road & ±120 connectors clear)
+  // Vinewood Hills Rolling Forest (west & east slopes, keep z = -200 Hill Range Road, lakes & ±120 connectors clear)
   for (let x = -125; x <= 130; x += 26) {
     for (let z = -245; z <= -165; z += 26) {
+      const inLake = LAKES.some((lk) => Math.hypot(x - lk.x, z - lk.z) < lk.r + 4);
       if (
+        !inLake &&
         Math.abs(x - 40) > 38 &&
         Math.abs(x - 156) > 20 &&
         Math.abs(x + 76) > 22 &&
@@ -2984,15 +3279,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     new THREE.MeshStandardMaterial({ color: '#4d7c3f', roughness: 0.9, metalness: 0.02 })
   );
 
-  // Towering Himalayan Peaks along the far northern horizon (z = -515..-565)
+  // Towering Himalayan Peaks behind the Mount Suvan Drivable Peaks (z = -542..-568)
   const himalayanPeaks: [number, number, number, number][] = [
-    [-165, -525, 58, 92],
-    [-108, -518, 52, 84],
-    [-76, -502, 42, 64], // Cliff behind Himalayan Glacier Falls
-    [-25, -535, 66, 118],
-    [45, -545, 72, 132],
-    [118, -530, 62, 108],
-    [185, -522, 56, 94],
+    [-165, -545, 58, 92],
+    [-108, -542, 52, 84],
+    [-76, -536, 42, 64], // Cliff behind Himalayan Glacier Falls
+    [-25, -552, 66, 118],
+    [45, -564, 72, 132],
+    [118, -550, 62, 108],
+    [185, -540, 56, 94],
     [221, -502, 44, 68], // Cliff behind Eastport Gorge Falls
     [275, -532, 64, 112],
     [350, -525, 58, 96],
@@ -3104,7 +3399,20 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     colliders.push({ minX: sh.x - 3.1, maxX: sh.x + 3.1, minZ: sh.z - 2.6, maxZ: sh.z + 2.6, maxY: 4.5 });
   });
 
-  // Suvan Desert Saguaro Cacti & Oasis Pond (SE x = 355..525, z = 165..400)
+  // Scenic 3D Freshwater & Desert Oasis Lakes (recessed beds + animated water surface + piers)
+  LAKES.forEach((lk) => {
+    const lakeWater = new THREE.Mesh(track(new THREE.CircleGeometry(lk.r, 32)), riverMat);
+    lakeWater.rotation.x = -Math.PI / 2;
+    lakeWater.position.set(lk.x, lk.waterY, lk.z);
+    root.add(lakeWater);
+
+    const dockDeck = new THREE.Mesh(track(new THREE.BoxGeometry(3.6, 0.32, 8.2)), woodDeckMat);
+    dockDeck.position.set(lk.x, lk.waterY + 0.48, lk.z + lk.r - 1.5);
+    dockDeck.receiveShadow = true;
+    root.add(dockDeck);
+  });
+
+  // Desert Saguaro Cacti around Suvan Oasis Blue Lake (keep lake & roads clear)
   const cactusMat = track(new THREE.MeshStandardMaterial({ color: '#3f6e33', roughness: 0.85 }));
   const cactusTrunkGeo = track(new THREE.CylinderGeometry(0.28, 0.34, 4.2, 7));
   cactusTrunkGeo.translate(0, 2.1, 0);
@@ -3113,7 +3421,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   const cactusSpots: Vec2[] = [];
   for (let x = 360; x <= 520; x += 28) {
     for (let z = 170; z <= 395; z += 32) {
-      if (Math.hypot(x - 430, z - 275) > 24) {
+      if (Math.hypot(x - 468, z - 318) > 30) {
         cactusSpots.push({ x: x + ((z * 5) % 11) - 5, z: z + ((x * 3) % 11) - 5 });
       }
     }
@@ -3131,12 +3439,6 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   cInst.instanceMatrix.needsUpdate = true;
   cArmInst.instanceMatrix.needsUpdate = true;
   root.add(cInst, cArmInst);
-
-  // Desert Oasis Pond at (430, 275)
-  const oasis = new THREE.Mesh(track(new THREE.CircleGeometry(14, 24)), riverMat);
-  oasis.rotation.x = -Math.PI / 2;
-  oasis.position.set(430, groundHeightAt(430, 275) + 0.12, 275);
-  root.add(oasis);
 
   // 8. INSTANCED STREETLAMPS ALONG AVENUES
   const lampPositions: Vec2[] = [];
@@ -3559,6 +3861,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     pickups,
     constructionSites,
     workerSpots,
+    cableCar: {
+      cabin: cableCabin,
+      startX: cBase.x,
+      startY: cBaseY + 2.5,
+      startZ: cBase.z,
+      endX: cSum.x,
+      endY: cSumY + 2.5,
+      endZ: cSum.z,
+    },
     skyUniforms,
     oceanUniforms,
     emissiveBuildingMats,

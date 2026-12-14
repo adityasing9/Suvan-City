@@ -980,6 +980,14 @@ export class GameAudio {
           turbineBaseHz: 940, turbineSpanHz: 1120, turbineGain: 0.065,
           gainBase: 0.4, gainSpan: 0.17, exFreqMin: 230, exFreqSpan: 560, exGainBase: 0.23, exGainSpan: 0.16,
         },
+        // Suvan Bigfoot 4x4 Monster Truck: unmuffled 8.8L supercharged big-block V8 roar!
+        monstertruck: {
+          baseHz: 46, revSpanHz: 132, gearStepHz: 20, gears: 4, harmRatio: 1.498, osc2Mix: 0.9, subMix: 1.1,
+          osc1Type: 'sawtooth', osc2Type: 'square', filterType: 'lowpass', filterMin: 460, filterSpan: 1450, filterQ: 3.8, drive: 4.8,
+          lfoHzBase: 14, lfoHzSpan: 24, lfoAmpDepth: 0.18,
+          turbineBaseHz: 1480, turbineSpanHz: 2100, turbineGain: 0.09, turboBlowOff: true,
+          gainBase: 0.44, gainSpan: 0.19, exFreqMin: 185, exFreqSpan: 640, exGainBase: 0.3, exGainSpan: 0.2,
+        },
         // Freight Express Locomotive: heavy prime mover + clack-clack track pulse!
         train: {
           baseHz: 62, revSpanHz: 68, gearStepHz: 0, gears: 1, harmRatio: 1.5, osc2Mix: 0.65, subMix: 0.95,

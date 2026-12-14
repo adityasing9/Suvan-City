@@ -49,6 +49,7 @@ interface SmartphoneOverlayProps {
 
 const MECHANIC_RIDES: { kind: VehicleKind; name: string; tag: string }[] = [
   { kind: 'jumbojet', name: 'Suvan AT-400 Jumbo Jet', tag: '264 MPH · Max Fuel Burn' },
+  { kind: 'monstertruck', name: 'Bigfoot 4x4 Monster Truck', tag: '121 MPH · Mountain 4x4' },
   { kind: 'fighterjet', name: 'F-22 Suvan Fighter Jet', tag: '240 MPH · Armed Jet' },
   { kind: 'tata', name: 'Tata Safari Dark SUV', tag: '129 MPH · Showroom SUV' },
   { kind: 'mahindra', name: 'Mahindra Thar 4x4 ROXX', tag: '124 MPH · 4x4 Showroom' },
@@ -583,7 +584,7 @@ export function SmartphoneOverlay({
                     { id: 'desert', name: 'Suvan Desert', sub: 'Golden Dunes, Cacti, Camels & Oasis' },
                     { id: 'venturas', name: 'Venturas City', sub: 'East City · Casino Towers & Helipad' },
                     { id: 'southport', name: 'Southport Harbor', sub: 'South City · Port Docks & Helipad' },
-                    { id: 'northwood', name: 'Northwood Valley', sub: 'North City · Alpine Forest & Waterfalls' },
+                    { id: 'northwood', name: 'Northwood & Mt. Suvan', sub: 'Alpine Peaks, Cable Car & Mirror Lake' },
                     { id: 'paleto_village', name: 'Paleto Creek Village', sub: 'NW Rural Cottages & River Bridge' },
                     { id: 'east_village', name: 'East Valley Village', sub: 'SE Countryside Farms & Trails' },
                     { id: 'highway', name: 'Inter-City Bridge', sub: 'Suspension Span' },

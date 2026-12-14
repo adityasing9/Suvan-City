@@ -344,6 +344,12 @@ export const CHEAT_CODES: CheatDefinition[] = [
     label: 'Spawn JCB 3DX Excavator',
     description: 'Drops a yellow JCB 3DX Backhoe Loader right ahead to perform construction!',
   },
+  {
+    code: 'MONSTER',
+    aliases: ['MONSTER', 'BIGFOOT', 'MT', 'MONSTERTRUCK'],
+    label: 'Spawn Bigfoot 4x4 Monster Truck',
+    description: 'Drops a lifted 8.8L Bigfoot 4x4 Monster Truck engineered for Mount Suvan!',
+  },
 ];
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
@@ -917,6 +923,19 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     width: 2.25,
     maxHealth: 260,
     fuelBurnRate: 0.36,
+  },
+  monstertruck: {
+    name: 'Suvan Bigfoot 4x4 Monster Truck',
+    kind: 'monstertruck',
+    color: 0xe11d48,
+    maxSpeed: 44,
+    accel: 32,
+    turnRate: 2.75,
+    length: 4.9,
+    width: 2.7,
+    maxHealth: 280,
+    isLuxury: true,
+    fuelBurnRate: 0.44,
   },
 };
 
@@ -1797,6 +1816,9 @@ export function createVehicleVisual(
   }
   if (kind === 'jcb') {
     return createJcbVisual(customColor, contactShadowTex);
+  }
+  if (kind === 'monstertruck') {
+    return createMonsterTruckVisual(customColor, contactShadowTex);
   }
   if (kind === 'cycle') {
     return createCycleVisual(customColor, contactShadowTex);
@@ -3309,6 +3331,168 @@ function createDeliveryCourierVisual(
   root.add(shadow);
 
   return { root, bodyTilt, paintMat, brakeLightMat, headlightMat, frontWheelPivots, wheelMeshes };
+}
+
+function createMonsterTruckVisual(
+  customColor: number | undefined,
+  contactShadowTex: THREE.Texture
+): VehicleVisual {
+  const spec = VEHICLE_SPECS.monstertruck;
+  const root = new THREE.Group();
+  const bodyTilt = new THREE.Group();
+  root.add(bodyTilt);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({
+    color: customColor ?? spec.color,
+    roughness: 0.24,
+    metalness: 0.62,
+    clearcoat: 0.85,
+  });
+  const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.82, metalness: 0.28 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.94, metalness: 0.08 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.92 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b1622,
+    roughness: 0.08,
+    metalness: 0.25,
+    clearcoat: 0.95,
+  });
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: 0xfef3c7,
+    emissive: 0xfde047,
+    emissiveIntensity: 0.9,
+  });
+  const brakeLightMat = new THREE.MeshStandardMaterial({
+    color: 0xb91c1c,
+    emissive: 0xef4444,
+    emissiveIntensity: 0.25,
+  });
+  const decalMat = new THREE.MeshBasicMaterial({
+    map: getBrandSignTex('brand_monster', 'BIGFOOT 4X4', '#e11d48', '#ffffff', '#fde047', 56),
+  });
+
+  // Towering tubular monster suspension cradle + solid front/rear differential axles
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.34, 4.35), darkTrimMat);
+  frame.position.set(0, 1.38, 0);
+  bodyTilt.add(frame);
+
+  for (const az of [1.56, -1.56]) {
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.35, 10), darkTrimMat);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(0, 0.94, az);
+    const diffBall = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), darkTrimMat);
+    diffBall.position.set(0, 0.94, az);
+    bodyTilt.add(axle, diffBall);
+    for (const sx of [-0.72, 0.72]) {
+      const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.92, 8), chromeMat);
+      coil.position.set(sx, 1.35, az);
+      coil.rotation.z = sx > 0 ? -0.16 : 0.16;
+      bodyTilt.add(coil);
+    }
+  }
+
+  // High-clearance lifted V8 pickup body, flared fenders & diamond cargo bed
+  const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.72, 4.65), paintMat);
+  lowerBody.position.set(0, 1.98, 0);
+  lowerBody.castShadow = true;
+  lowerBody.receiveShadow = true;
+  bodyTilt.add(lowerBody);
+
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.24, 1.48), paintMat);
+  hood.position.set(0, 2.42, 1.48);
+  const supercharger = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.64), chromeMat);
+  supercharger.position.set(0, 2.66, 1.56);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.56, 0.12), chromeMat);
+  grille.position.set(0, 2.02, 2.36);
+  const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.24, 0.32), chromeMat);
+  frontBumper.position.set(0, 1.56, 2.44);
+  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.24, 0.28), chromeMat);
+  rearBumper.position.set(0, 1.56, -2.42);
+  bodyTilt.add(hood, supercharger, grille, frontBumper, rearBumper);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.82, 1.55), paintMat);
+  cab.position.set(0, 2.74, 0.22);
+  cab.castShadow = true;
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.58, 1.36), glassMat);
+  cabGlass.position.set(0, 2.75, 0.22);
+  bodyTilt.add(cab, cabGlass);
+
+  // Heavy roll cage + 4 glowing roof floodlights + vertical chrome stacks
+  const lightBar = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.12, 0.18), darkTrimMat);
+  lightBar.position.set(0, 3.24, 0.56);
+  bodyTilt.add(lightBar);
+  [-0.56, -0.19, 0.19, 0.56].forEach((lx) => {
+    const flood = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 10), headlightMat);
+    flood.rotation.x = Math.PI / 2;
+    flood.position.set(lx, 3.34, 0.58);
+    bodyTilt.add(flood);
+  });
+  [-0.78, 0.78].forEach((sx) => {
+    const rollPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.95, 8), chromeMat);
+    rollPole.position.set(sx, 2.66, -0.78);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.28, 8), chromeMat);
+    stack.position.set(sx, 2.72, -1.06);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.48), decalMat);
+    sign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+    sign.position.set(sx > 0 ? 1.06 : -1.06, 2.02, -0.2);
+    bodyTilt.add(rollPole, stack, sign);
+  });
+
+  [-0.72, 0.72].forEach((lx) => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.08), headlightMat);
+    hl.position.set(lx, 2.04, 2.36);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.08), brakeLightMat);
+    tl.position.set(lx, 2.04, -2.35);
+    bodyTilt.add(hl, tl);
+  });
+
+  // Colossal 0.94m-radius mud tires with deep chrome beadlock rims!
+  const bigTireGeo = new THREE.CylinderGeometry(0.94, 0.94, 0.72, 16);
+  bigTireGeo.rotateZ(Math.PI / 2);
+  const bigRimGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.76, 12);
+  bigRimGeo.rotateZ(Math.PI / 2);
+  const lugBandGeo = new THREE.CylinderGeometry(0.96, 0.96, 0.24, 16);
+  lugBandGeo.rotateZ(Math.PI / 2);
+
+  const frontWheelPivots: THREE.Group[] = [];
+  const wheelMeshes: THREE.Group[] = [];
+  [
+    [-1.18, 0.94, 1.56, true],
+    [1.18, 0.94, 1.56, true],
+    [-1.18, 0.94, -1.56, false],
+    [1.18, 0.94, -1.56, false],
+  ].forEach(([wx, wy, wz, isFront]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(wx as number, wy as number, wz as number);
+    const wg = new THREE.Group();
+    wg.add(
+      new THREE.Mesh(bigTireGeo, tireMat),
+      new THREE.Mesh(bigRimGeo, chromeMat),
+      new THREE.Mesh(lugBandGeo, tireMat)
+    );
+    pivot.add(wg);
+    bodyTilt.add(pivot);
+    wheelMeshes.push(wg);
+    if (isFront) frontWheelPivots.push(pivot);
+  });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.6, 5.8),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.48, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  return {
+    root,
+    bodyTilt,
+    paintMat,
+    brakeLightMat,
+    headlightMat,
+    frontWheelPivots,
+    wheelMeshes,
+  };
 }
 
 function createJcbVisual(

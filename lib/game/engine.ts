@@ -58,6 +58,8 @@ import {
 import {
   ARMY_BASE_POS,
   buildOpenWorld,
+  CABLE_CAR_STATIONS,
+  CINEMA_SPOTS,
   ColliderBox,
   CONSTRUCTION_SITE_COORDS,
   getDistrictAt,
@@ -66,6 +68,7 @@ import {
   HOSPITAL_POS,
   isNavigableWaterAt,
   isOnPavedRoad,
+  LAKES,
   METRO_STATIONS,
   PLAYABLE_MAX_X,
   PLAYABLE_MAX_Z,
@@ -384,6 +387,10 @@ export class SanPalmaEngine {
   private peds: PedestrianEntity[] = [];
   private buildingWorkers: BuildingWorkerEntity[] = [];
   private jcbHintCooldown = 0;
+  private cableCarProgress = 0;
+  private cableCarDir: 1 | -1 = 1;
+  private cableCarWaitTimer = 2.0;
+  private inCableCar = false;
   private cashDrops: CashDrop[] = [];
   private cashDropGeo!: THREE.BoxGeometry;
   private cashDropMat!: THREE.MeshStandardMaterial;
@@ -862,6 +869,17 @@ export class SanPalmaEngine {
     this.spawnVehicle('jcb', -66, 368, Math.PI * 0.25, 'parked');
     this.spawnVehicle('jcb', 66, -388, Math.PI * 0.2, 'parked');
     this.spawnTrafficVehicle('jcb', 40, 20);
+
+    // Bigfoot 4x4 Monster Trucks at Mount Suvan Base, Summit Overlook Plaza, Vinewood Hills & Alpine Traffic
+    this.spawnVehicle('monstertruck', 28, -424, Math.PI, 'parked', 0xe11d48);
+    this.spawnVehicle('monstertruck', 36, -510, 0, 'parked', 0x2563eb);
+    this.spawnVehicle('monstertruck', -108, -196, Math.PI * 0.5, 'parked', 0xf59e0b);
+    this.spawnTrafficVehicle('monstertruck', 40, -340, 0xe11d48);
+    this.spawnTrafficVehicle('monstertruck', 40, -240, 0x16a34a);
+
+    // Scenic Lake Cruisers ready on Northwood Mirror Lake & Vinewood Emerald Lake
+    this.spawnVehicle('ship', 108, -478, Math.PI * 0.25, 'parked', 0x0ea5e9);
+    this.spawnVehicle('ship', 98, -236, -Math.PI * 0.25, 'parked', 0x14b8a6);
 
     // Moving Delivery, Courier, Tanker, Tata & Mahindra Fleet across Cities & Highways
     this.spawnTrafficVehicle('zepto', -40, 20);
@@ -1899,7 +1917,9 @@ export class SanPalmaEngine {
           ? 11.0
           : kind === 'milktanker' || kind === 'oiltanker'
             ? 9.2
-            : 7.2;
+            : kind === 'monstertruck'
+              ? 8.4
+              : 7.2;
     const tx = THREE.MathUtils.clamp(ax + Math.sin(yaw) * dist, PLAYABLE_MIN_X + 8, PLAYABLE_MAX_X - 8);
     const tz = THREE.MathUtils.clamp(az + Math.cos(yaw) * dist, PLAYABLE_MIN_Z + 8, PLAYABLE_MAX_Z - 8);
     const safe = this.resolveCircleVsColliders(tx, tz, kind === 'jumbojet' ? 4.2 : 2.4, this.world.colliders);
@@ -2123,6 +2143,8 @@ export class SanPalmaEngine {
       spawnAhead('mahindra', 7.2);
     } else if (match.code === 'JCB') {
       spawnAhead('jcb', 7.8);
+    } else if (match.code === 'MONSTER') {
+      spawnAhead('monstertruck', 8.4);
     } else if (match.code === 'MAXHEAT') {
       this.neverWanted = false;
       this.raiseWantedLevel(5);
@@ -2160,22 +2182,35 @@ export class SanPalmaEngine {
   }
 
   public respawnAtGrove(): void {
+    const wasWasted = this.mode === 'wasted';
     this.audio.stopAllSounds(true);
     this.audio.setPaused(false);
     this.audio.unlock();
     this.audio.silenceContinuous();
     this.exitCurrentVehicleImmediate();
+    this.inCableCar = false;
+    this.paragliding = false;
+    this.paragliderWing.visible = false;
+    this.isSwimming = false;
     for (const gf of this.girlfriends) {
       if (gf.carriedByPlayer) {
         gf.carriedByPlayer = false;
         if (gf.visual.shadowMesh) gf.visual.shadowMesh.visible = true;
       }
     }
-    this.playerX = 136;
-    this.playerZ = 116;
+    if (wasWasted) {
+      // Reborn at Suvan Capital General Hospital!
+      this.playerX = HOSPITAL_POS.x;
+      this.playerZ = HOSPITAL_POS.z + 3;
+      this.playerYaw = 0;
+    } else {
+      // Released back to Grove Safe House on Bail
+      this.playerX = 136;
+      this.playerZ = 116;
+      this.playerYaw = Math.PI;
+    }
     this.playerY = groundHeightAt(this.playerX, this.playerZ);
     this.playerVy = 0;
-    this.playerYaw = Math.PI;
     this.health = 100;
     this.armor = 65;
     this.ammo = Math.max(this.ammo, 180);
@@ -2197,6 +2232,13 @@ export class SanPalmaEngine {
       this.spawnVehicle('sabre', 132, 124, -Math.PI * 0.5, 'parked', 0x1f8a52);
     }
     this.mode = 'playing';
+    if (wasWasted) {
+      this.showBanner({
+        kind: 'info',
+        title: 'REBORN AT HOSPITAL',
+        subtitle: `Discharged from ${HOSPITAL_POS.name} (-$200 medical fee)`,
+      });
+    }
     this.emitHud();
   }
 
@@ -2834,6 +2876,7 @@ export class SanPalmaEngine {
       desert: { x: 430, z: 275, label: 'Suvan Desert' },
     };
     const dest = coords[district];
+    this.inCableCar = false;
 
     if (this.currentVehicle) {
       this.currentVehicle.x = dest.x;
@@ -4148,6 +4191,35 @@ export class SanPalmaEngine {
       return;
     }
 
+    // Check Cable Car exit / boarding FIRST!
+    if (this.inCableCar) {
+      this.inCableCar = false;
+      const t = this.cableCarProgress;
+      if (t <= 0.14) {
+        this.playerX = CABLE_CAR_STATIONS.base.x;
+        this.playerZ = CABLE_CAR_STATIONS.base.z;
+        this.playerY = groundHeightAt(this.playerX, this.playerZ);
+      } else if (t >= 0.86) {
+        this.playerX = CABLE_CAR_STATIONS.summit.x;
+        this.playerZ = CABLE_CAR_STATIONS.summit.z;
+        this.playerY = groundHeightAt(this.playerX, this.playerZ);
+      } else {
+        this.playerY = this.world.cableCar.cabin.position.y - 2.2;
+        this.playerVy = 0;
+        this.paragliding = true;
+        this.paragliderWing.visible = true;
+        this.showBanner({
+          kind: 'info',
+          title: 'CABLEWAY BASE-JUMP!',
+          subtitle: 'Paraglider deployed mid-span! W/S Glide · A/D Steer · G Stow',
+        });
+      }
+      this.playerVisual.root.visible = true;
+      this.audio.playDoorSlam();
+      this.emitHud();
+      return;
+    }
+
     // Check Train & Sky Metro Station boarding pads first!
     for (const ts of TRAIN_STATIONS) {
       if (Math.hypot(ts.x - this.playerX, ts.z - this.playerZ) < 6.5) {
@@ -4180,6 +4252,27 @@ export class SanPalmaEngine {
         this.emitHud();
         return;
       }
+    }
+
+    // Mount Suvan Aerial Cable Car boarding at Base or Summit terminals!
+    const nearCableBase = Math.hypot(CABLE_CAR_STATIONS.base.x - this.playerX, CABLE_CAR_STATIONS.base.z - this.playerZ) < 6.8;
+    const nearCableSummit = Math.hypot(CABLE_CAR_STATIONS.summit.x - this.playerX, CABLE_CAR_STATIONS.summit.z - this.playerZ) < 6.8;
+    if (nearCableBase || nearCableSummit) {
+      this.cableCarProgress = nearCableBase ? 0 : 1;
+      this.cableCarDir = nearCableBase ? 1 : -1;
+      this.cableCarWaitTimer = 0.25;
+      this.inCableCar = true;
+      this.paragliding = false;
+      this.paragliderWing.visible = false;
+      this.isSwimming = false;
+      this.audio.playDoorSlam();
+      this.showBanner({
+        kind: 'info',
+        title: 'MOUNT SUVAN CABLEWAY',
+        subtitle: 'Auto-gliding up/down the peaks · Hold W/S to control · F to Exit / Base-Jump',
+      });
+      this.emitHud();
+      return;
     }
 
     let best: VehicleEntity | null = null;
@@ -4297,6 +4390,12 @@ export class SanPalmaEngine {
     if (this.justPressed.has('Digit4')) this.setWeapon('shotgun');
     if (this.justPressed.has('Digit5')) this.setWeapon('rifle');
     if (this.justPressed.has('Digit6')) this.setWeapon('rpg');
+
+    if (this.inCableCar) {
+      this.playerFootSpeed = 0;
+      this.playerWalkPhase = THREE.MathUtils.damp(this.playerWalkPhase, 0, 8, dt);
+      return;
+    }
 
     // Hold Left-Click or J to fire continuously at weapon cadence (works locked OR unlocked!)
     if (
@@ -5435,14 +5534,16 @@ export class SanPalmaEngine {
       v.kind === 'tank' ||
       v.kind === 'tata' ||
       v.kind === 'mahindra' ||
-      v.kind === 'jcb';
-    const offRoadMult = onRoad
-      ? 1.0
-      : isOffRoadRig
-        ? 0.9
-        : v.kind === 'cycle'
-          ? 0.72
-          : 0.45;
+      v.kind === 'jcb' ||
+      v.kind === 'monstertruck';
+    const offRoadMult =
+      onRoad || v.kind === 'monstertruck'
+        ? 1.0
+        : isOffRoadRig
+          ? 0.9
+          : v.kind === 'cycle'
+            ? 0.72
+            : 0.45;
     const strain = (onRoad ? 1.0 : isOffRoadRig ? 1.12 : 1.2) * (nitro ? 1.85 : 1.0);
     const fuelMult = this.consumeVehicleFuel(
       v,
@@ -6301,6 +6402,59 @@ export class SanPalmaEngine {
     const ax = this.getActorX();
     const az = this.getActorZ();
 
+    // Animate Mount Suvan Aerial Cable Car & ride player smoothly inside the glass cabin
+    const cc = this.world.cableCar;
+    if (this.inCableCar) {
+      const manual =
+        (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp') ? 1 : 0) -
+        (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown') ? 1 : 0);
+      if (manual !== 0) {
+        this.cableCarProgress = THREE.MathUtils.clamp(this.cableCarProgress + manual * dt * 0.085, 0, 1);
+      } else if (this.cableCarWaitTimer > 0) {
+        this.cableCarWaitTimer = Math.max(0, this.cableCarWaitTimer - dt);
+      } else {
+        this.cableCarProgress += this.cableCarDir * dt * 0.044;
+        if (this.cableCarProgress >= 1) {
+          this.cableCarProgress = 1;
+          this.cableCarDir = -1;
+          this.cableCarWaitTimer = 3.2;
+        } else if (this.cableCarProgress <= 0) {
+          this.cableCarProgress = 0;
+          this.cableCarDir = 1;
+          this.cableCarWaitTimer = 3.2;
+        }
+      }
+    } else {
+      if (this.cableCarWaitTimer > 0) {
+        this.cableCarWaitTimer = Math.max(0, this.cableCarWaitTimer - dt);
+      } else {
+        this.cableCarProgress += this.cableCarDir * dt * 0.044;
+        if (this.cableCarProgress >= 1) {
+          this.cableCarProgress = 1;
+          this.cableCarDir = -1;
+          this.cableCarWaitTimer = 3.2;
+        } else if (this.cableCarProgress <= 0) {
+          this.cableCarProgress = 0;
+          this.cableCarDir = 1;
+          this.cableCarWaitTimer = 3.2;
+        }
+      }
+    }
+    const ccT = THREE.MathUtils.clamp(this.cableCarProgress, 0, 1);
+    const cabinX = THREE.MathUtils.lerp(cc.startX, cc.endX, ccT);
+    const cabinY = THREE.MathUtils.lerp(cc.startY, cc.endY, ccT);
+    const cabinZ = THREE.MathUtils.lerp(cc.startZ, cc.endZ, ccT);
+    cc.cabin.position.set(cabinX, cabinY, cabinZ);
+    if (this.inCableCar && this.mode === 'playing') {
+      this.playerX = cabinX;
+      this.playerZ = cabinZ;
+      this.playerY = cabinY - 1.05;
+      this.playerVy = 0;
+      this.playerVisual.root.position.set(this.playerX, this.playerY, this.playerZ);
+      this.playerVisual.root.rotation.y = this.playerYaw;
+      animateCharacterVisual(this.playerVisual, 0, false, false, this.weapon, 0, this.elapsedSec);
+    }
+
     // Rotate overhead tower cranes & check JCB proximity prompt
     for (const cs of this.world.constructionSites) {
       if (cs.craneArm) {
@@ -6569,6 +6723,7 @@ export class SanPalmaEngine {
     this.heldKeys.clear();
     this.releaseMouseLock();
     this.audio.stopAllSounds(true);
+    this.inCableCar = false;
     this.emitHud();
   }
 
@@ -6579,6 +6734,7 @@ export class SanPalmaEngine {
     this.heldKeys.clear();
     this.releaseMouseLock();
     this.audio.stopAllSounds(true);
+    this.inCableCar = false;
     this.showBanner({ kind: 'mission_failed', title: 'WASTED', subtitle: reason });
     this.emitHud();
   }
@@ -7311,11 +7467,16 @@ export class SanPalmaEngine {
     const wx = (x: number) => (x - px) * scale;
     const wz = (z: number) => (z - pz) * scale;
 
-    // Ocean, Santa Playa Coast, Eastport Channel & South Bay
+    // Ocean, Santa Playa Coast, Eastport Channel, South Bay & 3 Scenic Lakes
     ctx.fillStyle = '#154e68';
-    ctx.fillRect(wx(-420), wz(-520), 265 * scale, 1040 * scale);
+    ctx.fillRect(wx(-420), wz(-540), 265 * scale, 1080 * scale);
     ctx.fillRect(wx(174), wz(-300), 96 * scale, 600 * scale);
     ctx.fillRect(wx(-150), wz(168), 310 * scale, 84 * scale);
+    for (const lk of LAKES) {
+      ctx.beginPath();
+      ctx.arc(wx(lk.x), wz(lk.z), lk.r * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Suvan Desert & Santa Playa Coast
     ctx.fillStyle = '#a38756';
     ctx.fillRect(wx(-160), wz(-220), 34 * scale, 440 * scale);
@@ -7395,6 +7556,23 @@ export class SanPalmaEngine {
       ctx.lineTo(wx(128), wz(rz));
       ctx.stroke();
     }
+    // Mount Suvan Alpine Climbing Highways (x = 40 & x = -28 up to z = -512 Summit Loop)
+    ctx.beginPath();
+    ctx.moveTo(wx(40), wz(-440));
+    ctx.lineTo(wx(40), wz(-512));
+    ctx.lineTo(wx(-28), wz(-512));
+    ctx.lineTo(wx(-28), wz(-440));
+    ctx.stroke();
+    // Aerial Cableway Line
+    ctx.save();
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(wx(CABLE_CAR_STATIONS.base.x), wz(CABLE_CAR_STATIONS.base.z));
+    ctx.lineTo(wx(CABLE_CAR_STATIONS.summit.x), wz(CABLE_CAR_STATIONS.summit.z));
+    ctx.stroke();
+    ctx.restore();
     // Suvan Intl Airport Apron, Cross Taxiways & Dual Super-Runways
     ctx.fillStyle = '#3f3f46';
     ctx.fillRect(wx(448), wz(-385), 152 * scale, 530 * scale);
@@ -7458,6 +7636,10 @@ export class SanPalmaEngine {
     ctx.fillStyle = '#facc15';
     for (const cs of CONSTRUCTION_SITE_COORDS) {
       ctx.fillRect(wx(cs.x) - 3.5, wz(cs.z) - 3.5, 7, 7);
+    }
+    ctx.fillStyle = '#e879f9';
+    for (const cin of CINEMA_SPOTS) {
+      ctx.fillRect(wx(cin.x) - 3.5, wz(cin.z) - 3.5, 7, 7);
     }
 
     // GTA V LSPD Rotating Red/Blue Police Vision Cones!
@@ -7661,7 +7843,9 @@ export class SanPalmaEngine {
 
   private emitHud(): void {
     let nearVehiclePrompt: string | null = null;
-    if (!this.currentVehicle && this.mode === 'playing') {
+    if (this.inCableCar && this.mode === 'playing') {
+      nearVehiclePrompt = 'Mount Suvan Cableway · Hold W/S to Ride · Press F to Exit / Base-Jump';
+    } else if (!this.currentVehicle && this.mode === 'playing') {
       for (const ts of TRAIN_STATIONS) {
         if (Math.hypot(ts.x - this.playerX, ts.z - this.playerZ) < 6.5) {
           nearVehiclePrompt = `Press F to Board Train (${ts.name})`;
@@ -7674,6 +7858,14 @@ export class SanPalmaEngine {
             nearVehiclePrompt = `Press F to Board Sky Metro (${ms.name})`;
             break;
           }
+        }
+      }
+      if (!nearVehiclePrompt) {
+        if (
+          Math.hypot(CABLE_CAR_STATIONS.base.x - this.playerX, CABLE_CAR_STATIONS.base.z - this.playerZ) < 6.8 ||
+          Math.hypot(CABLE_CAR_STATIONS.summit.x - this.playerX, CABLE_CAR_STATIONS.summit.z - this.playerZ) < 6.8
+        ) {
+          nearVehiclePrompt = 'Press F to Ride Mount Suvan Aerial Cable Car';
         }
       }
       if (!nearVehiclePrompt) {
@@ -7730,6 +7922,14 @@ export class SanPalmaEngine {
         for (const sh of SHOP_SPOTS) {
           if (Math.hypot(ax - sh.x, az - (sh.z + 3.8)) < 5.2) {
             nearGirlfriendPrompt = `Press E · ${sh.name} ($${sh.cost} · ${sh.desc})`;
+            break;
+          }
+        }
+      }
+      if (!nearGirlfriendPrompt) {
+        for (const cin of CINEMA_SPOTS) {
+          if (Math.hypot(ax - cin.x, az - cin.z) < 7.5) {
+            nearGirlfriendPrompt = `Press E · ${cin.name} ($20 Movie Ticket · +30 HP & +25 Respect)`;
             break;
           }
         }
@@ -7956,6 +8156,34 @@ export class SanPalmaEngine {
               });
               this.emitHud();
             }
+            interacted = true;
+            break;
+          }
+        }
+      }
+      if (!interacted) {
+        for (const cin of CINEMA_SPOTS) {
+          if (Math.hypot(ax - cin.x, az - cin.z) < 7.5) {
+            if (this.save.cash < 20) {
+              this.showBanner({
+                kind: 'info',
+                title: 'INSUFFICIENT FUNDS',
+                subtitle: `${cin.name} ticket requires $20`,
+              });
+            } else {
+              this.save.cash -= 20;
+              this.save.respect += 25;
+              this.health = Math.min(100, this.health + 30);
+              persistSaveData(this.save);
+              this.audio.playPickup();
+              this.showBanner({
+                kind: 'info',
+                title: 'NOW SHOWING · SUVAN CINEMA',
+                subtitle: `${cin.name} (-$20 · +30 HP & +25 Respect)`,
+              });
+              this.emitHud();
+            }
+            interacted = true;
             break;
           }
         }
