@@ -63,6 +63,7 @@ import {
   getRampHeightAt,
   groundHeightAt,
   HOSPITAL_POS,
+  isNavigableWaterAt,
   isOnPavedRoad,
   METRO_STATIONS,
   PLAYABLE_MAX_X,
@@ -71,6 +72,8 @@ import {
   PLAYABLE_MIN_Z,
   PETROL_PUMPS,
   POLICE_STATION_POS,
+  railwayElevationAt,
+  riverbedHeightAt,
   ROAD_X,
   ROAD_Z,
   VENTURAS_ROAD_X,
@@ -81,6 +84,8 @@ import {
   NORTHWOOD_ROAD_Z,
   SHOP_SPOTS,
   TRAIN_STATIONS,
+  WATER_LEVEL_OCEAN,
+  WATER_LEVEL_RIVER,
   WorldData,
 } from './world';
 
@@ -1215,11 +1220,13 @@ export class SanPalmaEngine {
     }
     const y =
       kind === 'ship'
-        ? -0.55
+        ? x < -170
+          ? WATER_LEVEL_OCEAN
+          : WATER_LEVEL_RIVER
         : kind === 'metro'
           ? 14.35
           : kind === 'train'
-            ? 0.24
+            ? railwayElevationAt(z) + 0.24
             : groundHeightAt(x, z) + (kind === 'maverick' ? 0.25 : 0);
     visual.root.position.set(x, y, z);
     visual.root.rotation.y = yaw;
@@ -3911,7 +3918,8 @@ export class SanPalmaEngine {
     z: number,
     radius: number,
     colliders: ColliderBox[],
-    actorY = 0
+    actorY = 0,
+    actorHeight = 2.2
   ): { x: number; z: number; hit: boolean } {
     let rx = x;
     let rz = z;
@@ -3921,6 +3929,7 @@ export class SanPalmaEngine {
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
         if (actorY > c.maxY) continue;
+        if (c.minY !== undefined && actorY + actorHeight < c.minY) continue;
         const closestX = Math.max(c.minX, Math.min(rx, c.maxX));
         const closestZ = Math.max(c.minZ, Math.min(rz, c.maxZ));
         const dx = rx - closestX;
@@ -3996,10 +4005,16 @@ export class SanPalmaEngine {
           : v.kind === 'train'
             ? v.z
             : v.z + Math.sin(v.yaw) * 2.6;
-      const resolved = this.resolveCircleVsColliders(exitX, exitZ, 0.7, this.world.colliders);
+      const exitYRef = v.kind === 'ship' ? v.y : groundHeightAt(exitX, exitZ);
+      const resolved = this.resolveCircleVsColliders(exitX, exitZ, 0.7, this.world.colliders, exitYRef);
       this.playerX = resolved.x;
       this.playerZ = resolved.z;
-      this.playerY = groundHeightAt(this.playerX, this.playerZ);
+      if (v.kind === 'ship') {
+        this.playerY = v.y - 0.35;
+        this.isSwimming = true;
+      } else {
+        this.playerY = groundHeightAt(this.playerX, this.playerZ);
+      }
       this.playerYaw = v.yaw;
       this.playerVisual.root.visible = true;
       v.aiRole = v === this.missionTargetVehicle ? 'mission_target' : 'parked';
@@ -4014,7 +4029,7 @@ export class SanPalmaEngine {
       if (Math.hypot(ts.x - this.playerX, ts.z - this.playerZ) < 6.5) {
         this.trainVehicle.x = 156;
         this.trainVehicle.z = ts.z;
-        this.trainVehicle.y = 0.24;
+        this.trainVehicle.y = railwayElevationAt(ts.z) + 0.24;
         this.trainVehicle.speed = 0;
         this.syncVehicleMesh(this.trainVehicle, 0.016);
         this.currentVehicle = this.trainVehicle;
@@ -4047,7 +4062,7 @@ export class SanPalmaEngine {
     let bestDist = 6.2;
     for (const v of this.vehicles) {
       const d = Math.hypot(v.x - this.playerX, v.z - this.playerZ);
-      if (d < bestDist) {
+      if (d < bestDist && Math.abs(v.y - this.playerY) <= 4.5) {
         bestDist = d;
         best = v;
       }
@@ -4199,8 +4214,7 @@ export class SanPalmaEngine {
     }
 
     const carryingGirl = this.girlfriends.some((g) => g.carriedByPlayer);
-    const rawGroundY = groundHeightAt(this.playerX, this.playerZ);
-    const inDeepWater = rawGroundY < -0.75;
+    const updatedFloor = groundHeightAt(this.playerX, this.playerZ);
 
     if (this.paragliding) {
       this.isSwimming = false;
@@ -4218,7 +4232,7 @@ export class SanPalmaEngine {
       this.playerVy = THREE.MathUtils.damp(this.playerVy, targetSink, 4.2, dt);
       this.playerY += this.playerVy * dt;
 
-      const floorY = Math.max(-0.55, rawGroundY);
+      const floorY = Math.max(WATER_LEVEL_OCEAN - 0.3, updatedFloor);
       if (this.playerY <= floorY + 0.08 && this.playerVy <= 0) {
         this.playerY = floorY;
         this.playerVy = 0;
@@ -4309,21 +4323,26 @@ export class SanPalmaEngine {
     this.playerZ = resolved.z;
 
     if (!this.paragliding) {
-      const updatedGround = groundHeightAt(this.playerX, this.playerZ);
-      if (updatedGround < -0.75 && this.playerY <= -0.3) {
+      const seaFloor = riverbedHeightAt(this.playerX, this.playerZ);
+      const updatedGround =
+        this.playerY < 2.0 && isNavigableWaterAt(this.playerX, this.playerZ)
+          ? seaFloor
+          : groundHeightAt(this.playerX, this.playerZ);
+      const waterLevel = this.playerX < -170 ? WATER_LEVEL_OCEAN : WATER_LEVEL_RIVER;
+      if (updatedGround < waterLevel - 0.45 && this.playerY <= waterLevel + 0.25) {
         this.isSwimming = true;
-        const swimSurfaceY = -0.98 + Math.sin(this.elapsedSec * 3.1) * 0.05;
+        const swimSurfaceY = waterLevel - 0.42 + Math.sin(this.elapsedSec * 3.1) * 0.05;
         if (this.justPressed.has('Space')) {
-          this.playerVy = 8.2;
+          this.playerVy = 11.4;
           this.isSwimming = false;
-          this.playerY += 0.35;
+          this.playerY += 0.45;
         } else {
           this.playerY = THREE.MathUtils.damp(this.playerY, swimSurfaceY, 8, dt);
           this.playerVy = 0;
         }
       } else {
         this.isSwimming = false;
-        const groundY = Math.max(-0.5, updatedGround);
+        const groundY = Math.max(WATER_LEVEL_OCEAN - 0.3, updatedGround);
         if (this.justPressed.has('Space') && !carryingGirl && this.playerY <= groundY + 0.08) {
           this.playerVy = 7.4;
         }
@@ -4885,8 +4904,10 @@ export class SanPalmaEngine {
 
     if (v.kind === 'train') {
       v.x = 156;
-      v.y = 0.24;
       v.z = THREE.MathUtils.clamp(v.z + v.speed * dt, -420, 400);
+      v.y = railwayElevationAt(v.z) + 0.24;
+      const slopePitch = Math.atan2(railwayElevationAt(v.z + 2) - railwayElevationAt(v.z - 2), 4);
+      v.pitchTilt = v.speed >= -0.1 ? -slopePitch : slopePitch;
       v.yaw = v.speed >= -0.1 ? 0 : Math.PI;
       this.trainPosZ = v.z;
     } else {
@@ -4932,23 +4953,33 @@ export class SanPalmaEngine {
     const nx = THREE.MathUtils.clamp(v.x + Math.sin(v.yaw) * v.speed * dt, PLAYABLE_MIN_X - 40, PLAYABLE_MAX_X);
     const nz = THREE.MathUtils.clamp(v.z + Math.cos(v.yaw) * v.speed * dt, PLAYABLE_MIN_Z, PLAYABLE_MAX_Z);
 
-    const isWater =
-      groundHeightAt(nx, nz) < -0.35 ||
-      (nz > 170 && nz < 248 && nx > -260 && nx < 268);
+    const waterLevel = nx < -170 ? WATER_LEVEL_OCEAN : WATER_LEVEL_RIVER;
+    const isWater = isNavigableWaterAt(nx, nz);
     if (isWater) {
-      v.x = nx;
-      v.z = nz;
+      const col = this.resolveCircleVsColliders(nx, nz, 2.0, this.world.colliders, waterLevel, 4.2);
+      if (!col.hit) {
+        v.x = nx;
+        v.z = nz;
+      } else if (isNavigableWaterAt(col.x, col.z)) {
+        v.x = col.x;
+        v.z = col.z;
+        v.speed *= 0.45;
+      } else {
+        v.speed *= -0.25;
+        this.audio.playImpact(0.35);
+      }
     } else {
       v.speed *= -0.25;
       this.audio.playImpact(0.35);
     }
 
-    v.y = -0.55 + Math.sin(this.elapsedSec * 2.4 + v.x * 0.1) * 0.08;
+    const baseWaterY = v.x < -170 ? WATER_LEVEL_OCEAN : WATER_LEVEL_RIVER;
+    v.y = baseWaterY + Math.sin(this.elapsedSec * 2.4 + v.x * 0.1) * 0.08;
     v.pitchTilt = THREE.MathUtils.damp(v.pitchTilt, -throttle * 0.08, 4, dt);
     v.rollTilt = THREE.MathUtils.damp(v.rollTilt, -steerInput * 0.14, 5, dt);
 
     if (Math.abs(v.speed) > 6 && Math.random() < 0.45) {
-      this.spawnBurst(v.x - Math.sin(v.yaw) * 3.6, -0.35, v.z - Math.cos(v.yaw) * 3.6, 0xe0f2fe, 1);
+      this.spawnBurst(v.x - Math.sin(v.yaw) * 3.6, v.y + 0.16, v.z - Math.cos(v.yaw) * 3.6, 0xe0f2fe, 1);
     }
 
     this.playerX = v.x;
@@ -5310,7 +5341,7 @@ export class SanPalmaEngine {
       }
     }
 
-    const baseGround = Math.max(-0.55, groundHeightAt(v.x, v.z));
+    const baseGround = Math.max(WATER_LEVEL_OCEAN - 0.3, groundHeightAt(v.x, v.z));
     const rampInfo = getRampHeightAt(v.x, v.z, this.world.ramps);
     const surfaceY = baseGround + (rampInfo.onRamp ? rampInfo.height : 0);
 
@@ -5514,6 +5545,7 @@ export class SanPalmaEngine {
 
   private updateTrafficAndPolice(dt: number): void {
     const ax = this.getActorX();
+    const ay = this.getActorY();
     const az = this.getActorZ();
 
     for (let i = 0; i < this.vehicles.length; i++) {
@@ -5553,7 +5585,10 @@ export class SanPalmaEngine {
         const dPlayer = Math.hypot(toPlayerX, toPlayerZ);
         const forwardDot =
           (toPlayerX * laneFwdX + toPlayerZ * laneFwdZ) / Math.max(0.1, dPlayer);
-        if ((dPlayer < 13.5 && forwardDot > 0.52) || (playerOnFoot && dPlayer < 5.5)) {
+        if (
+          Math.abs(ay - v.y) < 4.5 &&
+          ((dPlayer < 13.5 && forwardDot > 0.52) || (playerOnFoot && dPlayer < 5.5))
+        ) {
           blocked = true;
           blockedByPlayer = playerOnFoot;
         }
@@ -5561,7 +5596,9 @@ export class SanPalmaEngine {
           for (let j = 0; j < this.vehicles.length; j++) {
             if (i === j) continue;
             const other = this.vehicles[j];
-            if (other.kind === 'maverick' && other.y > 4) continue;
+            if ((other.kind === 'maverick' && other.y > 4) || Math.abs(other.y - v.y) >= 4.5) {
+              continue;
+            }
             const ox = other.x - v.x;
             const oz = other.z - v.z;
             const od = Math.hypot(ox, oz);
@@ -5663,7 +5700,7 @@ export class SanPalmaEngine {
         }
 
         // Hard guarantee: no traffic car can EVER enter a building footprint!
-        const col = this.resolveCircleVsColliders(v.x, v.z, 1.35, this.world.colliders);
+        const col = this.resolveCircleVsColliders(v.x, v.z, 1.35, this.world.colliders, v.y);
         if (col.hit) {
           v.x = col.x;
           v.z = col.z;
@@ -5755,21 +5792,35 @@ export class SanPalmaEngine {
             v.z += Math.cos(v.yaw) * v.speed * dt;
           }
 
-          const col = this.resolveCircleVsColliders(v.x, v.z, 1.35, this.world.colliders);
+          const col = this.resolveCircleVsColliders(v.x, v.z, 1.35, this.world.colliders, v.y);
           v.x = col.x;
           v.z = col.z;
           v.x = THREE.MathUtils.clamp(v.x, PLAYABLE_MIN_X + 6, PLAYABLE_MAX_X - 6);
           v.z = THREE.MathUtils.clamp(v.z, PLAYABLE_MIN_Z + 6, PLAYABLE_MAX_Z - 6);
           v.y = groundHeightAt(v.x, v.z);
         }
+      } else if (v.kind === 'train' || v.kind === 'metro') {
+        v.speed = 0;
+        continue;
       } else {
         v.speed *= Math.exp(-3.5 * dt);
         v.x += Math.sin(v.yaw) * v.speed * dt;
         v.z += Math.cos(v.yaw) * v.speed * dt;
-        const col = this.resolveCircleVsColliders(v.x, v.z, 1.3, this.world.colliders);
+        const col = this.resolveCircleVsColliders(
+          v.x,
+          v.z,
+          v.kind === 'ship' ? 2.0 : 1.3,
+          this.world.colliders,
+          v.y,
+          v.kind === 'ship' ? 4.2 : 2.2
+        );
         v.x = col.x;
         v.z = col.z;
-        const gy = groundHeightAt(v.x, v.z) + (v.kind === 'maverick' ? 0.25 : 0);
+        const gy =
+          v.kind === 'ship'
+            ? (v.x < -170 ? WATER_LEVEL_OCEAN : WATER_LEVEL_RIVER) +
+              Math.sin(this.elapsedSec * 2.2 + v.x * 0.1) * 0.06
+            : groundHeightAt(v.x, v.z) + (v.kind === 'maverick' ? 0.25 : 0);
         v.y = THREE.MathUtils.damp(v.y, gy, 8, dt);
       }
 
@@ -6828,10 +6879,14 @@ export class SanPalmaEngine {
       tipsyBobY = Math.cos(this.elapsedSec * 2.35) * 0.14 * tipsyStrength;
     }
 
+    const camGroundFloor =
+      this.currentVehicle?.kind === 'ship' || this.isSwimming
+        ? riverbedHeightAt(this.camPos.x, this.camPos.z)
+        : groundHeightAt(this.camPos.x, this.camPos.z);
     this.camera.position.set(
       this.camPos.x + shakeX + tipsyBobX,
       Math.max(
-        groundHeightAt(this.camPos.x, this.camPos.z) + minCamClearance,
+        camGroundFloor + minCamClearance,
         this.camPos.y + shakeY + tipsyBobY
       ),
       this.camPos.z
@@ -7238,7 +7293,10 @@ export class SanPalmaEngine {
       }
       if (!nearVehiclePrompt) {
         for (const v of this.vehicles) {
-          if (Math.hypot(v.x - this.playerX, v.z - this.playerZ) < 6.2) {
+          if (
+            Math.hypot(v.x - this.playerX, v.z - this.playerZ) < 6.2 &&
+            Math.abs(v.y - this.playerY) <= 4.5
+          ) {
             nearVehiclePrompt = `Press F to enter ${v.name}`;
             break;
           }
@@ -7888,8 +7946,13 @@ export class SanPalmaEngine {
         this.trainDir = 1;
       }
       this.trainVehicle.x = 156;
-      this.trainVehicle.y = 0.24;
+      this.trainVehicle.y = railwayElevationAt(this.trainPosZ) + 0.24;
       this.trainVehicle.z = this.trainPosZ;
+      const slopePitch = Math.atan2(
+        railwayElevationAt(this.trainPosZ + 2) - railwayElevationAt(this.trainPosZ - 2),
+        4
+      );
+      this.trainVehicle.pitchTilt = this.trainDir === 1 ? -slopePitch : slopePitch;
       this.trainVehicle.yaw = this.trainDir === 1 ? 0 : Math.PI;
       this.syncVehicleMesh(this.trainVehicle, dt);
     }

@@ -8,6 +8,7 @@ export interface ColliderBox {
   minZ: number;
   maxZ: number;
   maxY: number;
+  minY?: number;
 }
 
 export interface StuntRamp {
@@ -125,37 +126,85 @@ export const SHOP_SPOTS: ShopSpot[] = [
   { id: 'cafe', name: 'Suvan Roast Cafe', x: 342, z: 58, cost: 35, desc: '+35 Health & Stamina', color: 0x38bdf8 },
 ];
 export const ROAD_WIDTH = 24;
+export const WATER_LEVEL_OCEAN = -2.25;
+export const WATER_LEVEL_RIVER = -2.15;
+export const WATER_LEVEL_NORTH_RIVER = -2.05;
 export const PLAYABLE_MIN_X = -195;
 export const PLAYABLE_MAX_X = 548;
 export const PLAYABLE_MIN_Z = -465;
 export const PLAYABLE_MAX_Z = 445;
 
-export function groundHeightAt(x: number, z: number): number {
-  // Flat playable city grid & Grove Cul-de-Sac
+function smoothstep01(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+function bridgeDeckProfile(
+  coord: number,
+  rampStart: number,
+  spanStart: number,
+  spanEnd: number,
+  rampEnd: number,
+  deckHeight: number
+): number {
+  if (coord <= rampStart || coord >= rampEnd) return 0;
+  if (coord < spanStart) {
+    return smoothstep01((coord - rampStart) / (spanStart - rampStart)) * deckHeight;
+  }
+  if (coord <= spanEnd) return deckHeight;
+  return smoothstep01((rampEnd - coord) / (rampEnd - spanEnd)) * deckHeight;
+}
+
+export function railwayElevationAt(z: number): number {
+  return bridgeDeckProfile(z, 142, 178, 234, 272, 7.0);
+}
+
+export function bridgeSurfaceHeightAt(x: number, z: number): number {
+  let h = 0;
+  // Inter-City Suspension Bridge (z = 40, x = 158..272)
+  if (Math.abs(z - 40) <= ROAD_WIDTH * 0.5 + 0.5 && x >= 158 && x <= 272) {
+    h = Math.max(h, bridgeDeckProfile(x, 158, 184, 252, 272, 7.0));
+  }
+  // Southport Causeway Bridge (x = -40, z = 148..252)
+  if (Math.abs(x + 40) <= ROAD_WIDTH * 0.5 + 0.5 && z >= 148 && z <= 252) {
+    h = Math.max(h, bridgeDeckProfile(z, 148, 178, 234, 252, 7.0));
+  }
+  // Steel Railway Trestle Bridge (x = 156, z = 142..272)
+  if (Math.abs(x - 156) <= 3.6 && z >= 142 && z <= 272) {
+    h = Math.max(h, railwayElevationAt(z));
+  }
+  // Paleto Creek Bridge (z = -360, x = -114..-50)
+  if (Math.abs(z + 360) <= 6.2 && x >= -114 && x <= -50) {
+    h = Math.max(h, bridgeDeckProfile(x, -114, -92, -62, -50, 5.6));
+  }
+  return h;
+}
+
+function rawTerrainHeightAt(x: number, z: number): number {
   let h = 0;
 
-  // Santa Playa western slope down to sandy beach and Pacific seabed
+  // Santa Playa western slope down to sandy beach and lowered Pacific seabed
   if (x < -142) {
-    const t = Math.min(1, (-142 - x) / 36);
-    h -= t * t * 2.2;
+    const t = Math.min(1, (-142 - x) / 42);
+    h -= t * t * 3.8;
   }
 
-  // Eastport Channel beneath the Inter-City Suspension Bridge (keep highway corridor flat at 0)
-  if (x > 175 && x < 268 && Math.abs(z - 40) > 10.5) {
-    const edge = Math.min((x - 175) / 14, (268 - x) / 14, (Math.abs(z - 40) - 10.5) / 10, 1);
-    h -= Math.max(0, edge) * 2.4;
+  // Eastport Channel beneath the elevated Inter-City Suspension Bridge (continuous deep bed)
+  if (x > 175 && x < 268) {
+    const edge = Math.min((x - 175) / 14, (268 - x) / 14, 1);
+    h -= Math.max(0, edge) * 3.8;
   }
 
-  // South Bay River connecting Pacific Ocean (-260) to Eastport River (268)
-  if (z > 168 && z < 250 && x > -260 && x < 268 && Math.abs(x + 40) > 10.5) {
-    const edge = Math.min((z - 168) / 14, (250 - z) / 14, (Math.abs(x + 40) - 10.5) / 10, 1);
-    h -= Math.max(0, edge) * 2.4;
+  // South Bay River connecting Pacific Ocean (-260) to Eastport River (268) beneath bridges
+  if (z > 168 && z < 248 && x > -260 && x < 268) {
+    const edge = Math.min((z - 168) / 14, (248 - z) / 14, 1);
+    h -= Math.max(0, edge) * 3.8;
   }
 
-  // Northwood Alpine Riverbed along x = -76 (z = -460..-140)
+  // Northwood Alpine Riverbed along x = -76 (z = -460..-140) beneath Paleto Creek Bridge
   if (z < -140 && z > -460 && x > -96 && x < -56) {
     const edge = Math.min((x + 96) / 8, (-56 - x) / 8, (-140 - z) / 14, (z + 460) / 14, 1);
-    h -= Math.max(0, edge) * 2.1;
+    h -= Math.max(0, edge) * 3.5;
   }
 
   // Suvan Desert gentle rolling dunes (SE x = 350..535, z = 155..410, outside East Valley Village)
@@ -201,12 +250,44 @@ export function groundHeightAt(x: number, z: number): number {
     h += tz * tz * (16 + Math.cos(x * 0.028) * 4);
   }
 
+  return h;
+}
+
+export function riverbedHeightAt(x: number, z: number): number {
+  return rawTerrainHeightAt(x, z);
+}
+
+export function isNavigableWaterAt(x: number, z: number): boolean {
+  // Western Pacific Ocean
+  if (x < -170 && z >= PLAYABLE_MIN_Z && z <= PLAYABLE_MAX_Z) return true;
+  // South Bay Channel (under Southport Causeway & Steel Railway Trestle Bridge)
+  if (z > 171 && z < 245 && x > -260 && x < 265) return true;
+  // Eastport Channel (under Inter-City Suspension Bridge)
+  if (x > 178 && x < 265 && z > -455 && z < 435) return true;
+  // Northwood Alpine River (under Paleto Creek Bridge)
+  if (x > -93 && x < -59 && z < -145 && z > -455) return true;
+  return false;
+}
+
+export function groundHeightAt(x: number, z: number): number {
   // Santa Playa Wooden Pier deck elevation
   if (x < -142 && x > -226 && Math.abs(z - 18) < 7.5) {
     return 0.72;
   }
 
-  return h;
+  // Santa Playa Marina Dock & boat-level boarding pontoon (z = 134..142, x = -180..-144)
+  if (Math.abs(z - 138) <= 4.2 && x <= -144 && x >= -180) {
+    if (x >= -164) return 0.3;
+    if (x >= -173.5) {
+      const t = (-164 - x) / 9.5;
+      return 0.3 - t * 1.8;
+    }
+    return -1.5;
+  }
+
+  const base = rawTerrainHeightAt(x, z);
+  const bridge = bridgeSurfaceHeightAt(x, z);
+  return Math.max(base, bridge);
 }
 
 export function isOnPavedRoad(x: number, z: number): boolean {
@@ -329,67 +410,15 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     const vx = posAttr.getX(i);
     const wx = vx + 150;
     const vz = posAttr.getZ(i);
-    // Compute smooth terrain height excluding the elevated wooden pier
-    let vy = 0;
-    if (wx < -142) {
-      const t = Math.min(1, (-142 - wx) / 36);
-      vy -= t * t * 2.2;
-    }
-    if (wx > 175 && wx < 268 && Math.abs(vz - 40) > 10.5) {
-      const edge = Math.min((wx - 175) / 14, (268 - wx) / 14, (Math.abs(vz - 40) - 10.5) / 10, 1);
-      vy -= Math.max(0, edge) * 2.4;
-    }
-    if (vz > 168 && vz < 250 && wx > -260 && wx < 268 && Math.abs(wx + 40) > 10.5) {
-      const edge = Math.min((vz - 168) / 14, (250 - vz) / 14, (Math.abs(wx + 40) - 10.5) / 10, 1);
-      vy -= Math.max(0, edge) * 2.4;
-    }
-    if (vz < -140 && vz > -460 && wx > -96 && wx < -56) {
-      const edge = Math.min((wx + 96) / 8, (-56 - wx) / 8, (-140 - vz) / 14, (vz + 460) / 14, 1);
-      vy -= Math.max(0, edge) * 2.1;
-    }
-    if (wx > 350 && wx < 535 && vz > 155 && vz < 410) {
-      const dune = Math.sin(wx * 0.045) * Math.cos(vz * 0.04) * 2.2 + Math.sin((wx + vz) * 0.025) * 1.4;
-      const edge = Math.min((wx - 350) / 18, (535 - wx) / 18, (vz - 155) / 18, (410 - vz) / 18, 1);
-      vy += Math.max(0, edge) * (1.2 + dune);
-    }
-    const onHillConn =
-      vz >= -216 && vz <= -148 && (Math.abs(wx + 120) <= 20 || Math.abs(wx - 120) <= 20);
-    if (
-      vz < -148 &&
-      vz > -268 &&
-      Math.abs(wx - 40) > 36 &&
-      Math.abs(wx - 156) > 18 &&
-      Math.abs(vz + 200) > 22 &&
-      !onHillConn
-    ) {
-      const mid = 1 - Math.abs(vz + 208) / 60;
-      const tz = Math.max(0, Math.min(1, mid * 1.4));
-      const txRoad = Math.min(1, (Math.abs(wx - 40) - 36) / 28);
-      const txRail = Math.min(1, (Math.abs(wx - 156) - 18) / 14);
-      const tzHill = Math.min(1, Math.max(0, (Math.abs(vz + 200) - 22) / 16));
-      const tx = Math.min(txRoad, txRail);
-      const ridge = Math.sin(wx * 0.025) * 4.5 + Math.cos(wx * 0.011 + 0.8) * 5.5;
-      vy += tz * tz * tzHill * tx * (20 + ridge);
-    }
-    if (vz < -465) {
-      const tz = Math.min(1, (-465 - vz) / 75);
-      vy += tz * tz * (18 + Math.sin(wx * 0.025) * 4);
-    }
-    if (wx > 548) {
-      const tx = Math.min(1, (wx - 548) / 75);
-      vy += tx * tx * (18 + Math.sin(vz * 0.03) * 4);
-    }
-    if (vz > 445) {
-      const tz = Math.min(1, (vz - 445) / 75);
-      vy += tz * tz * (16 + Math.cos(wx * 0.028) * 4);
-    }
+    // Compute smooth terrain height excluding elevated pier & bridges
+    const vy = rawTerrainHeightAt(wx, vz);
     posAttr.setY(i, vy);
 
     if (wx < -130 || (wx >= 345 && vz >= 155)) {
       tmpColor.copy(cSand);
     } else if (
-      (wx > 175 && wx < 268 && Math.abs(vz - 40) > 10.5) ||
-      (vz > 168 && vz < 250 && wx > -260 && wx < 268 && Math.abs(wx + 40) > 10.5) ||
+      (wx > 175 && wx < 268) ||
+      (vz > 168 && vz < 248 && wx > -260 && wx < 268) ||
       (vz < -140 && vz > -460 && wx > -96 && wx < -56)
     ) {
       tmpColor.copy(cSand);
@@ -431,8 +460,8 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   terrainMesh.receiveShadow = true;
   root.add(terrainMesh);
 
-  // Sandy beach strip overlay for crisp Santa Playa shoreline
-  const beachGeo = track(new THREE.PlaneGeometry(54, 420));
+  // Dry flat sandy beach promenade overlay before coastal slope down to ocean
+  const beachGeo = track(new THREE.PlaneGeometry(24, 420));
   beachGeo.rotateX(-Math.PI / 2);
   const beachMat = track(
     new THREE.MeshStandardMaterial({
@@ -445,7 +474,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     })
   );
   const beachStrip = new THREE.Mesh(beachGeo, beachMat);
-  beachStrip.position.set(-148, 0.015, 0);
+  beachStrip.position.set(-131, 0.015, 0);
   beachStrip.receiveShadow = true;
   root.add(beachStrip);
 
@@ -495,7 +524,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
       );
   };
   const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-  oceanMesh.position.set(-372, -1.05, 0);
+  oceanMesh.position.set(-372, WATER_LEVEL_OCEAN, 0);
   oceanMesh.receiveShadow = true;
   root.add(oceanMesh);
 
@@ -1170,22 +1199,191 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   addBungalow(171, 138, -Math.PI * 0.28, true);
   addBungalow(146, 150, Math.PI, true);
 
-  // 3B. INTER-CITY SUSPENSION BRIDGE & FLOWING EASTPORT RIVER (z = -460..440)
+  // 3B. ELEVATED INTER-CITY SUSPENSION BRIDGE & LOWERED FLOWING RIVERS
   const channelMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(96, 900, 24, 64)), riverMat);
   channelMesh.rotation.x = -Math.PI / 2;
-  channelMesh.position.set(221.5, -0.58, -10);
+  channelMesh.position.set(221.5, WATER_LEVEL_RIVER, -10);
   root.add(channelMesh);
 
   // Flowing Northwood Alpine River (x = -76, z = -460..-140)
   const northRiverMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(36, 320, 14, 36)), riverMat);
   northRiverMesh.rotation.x = -Math.PI / 2;
-  northRiverMesh.position.set(-76, -0.52, -300);
+  northRiverMesh.position.set(-76, WATER_LEVEL_NORTH_RIVER, -300);
   root.add(northRiverMesh);
 
-  const bridgeDeck = new THREE.Mesh(track(new THREE.BoxGeometry(162, 0.36, ROAD_WIDTH)), roadMatEW);
-  bridgeDeck.position.set(200, -0.1, 40);
-  bridgeDeck.receiveShadow = true;
-  root.add(bridgeDeck);
+  const bridgeAsphaltMat = track(
+    new THREE.MeshStandardMaterial({ color: '#33363c', roughness: 0.86, metalness: 0.06 })
+  );
+  const bridgeCenterLineMat = track(
+    new THREE.MeshBasicMaterial({ color: '#facc15' })
+  );
+  const bridgeEdgeLineMat = track(
+    new THREE.MeshBasicMaterial({ color: '#e5e7eb' })
+  );
+  const bridgePierMat = track(
+    new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.78, metalness: 0.18 })
+  );
+
+  const addArchedBridge = (opts: {
+    axis: 'x' | 'z';
+    fixedCoord: number;
+    rampStart: number;
+    spanStart: number;
+    spanEnd: number;
+    rampEnd: number;
+    deckHeight: number;
+    width: number;
+    railOffset: number;
+    segments: number;
+    deckMat: THREE.Material;
+    railMat: THREE.Material;
+    pierCoords: number[];
+    skipGuardrails?: boolean;
+    paintLaneLines?: boolean;
+  }) => {
+    const segSpan = (opts.rampEnd - opts.rampStart) / opts.segments;
+    for (let i = 0; i < opts.segments; i++) {
+      const a = opts.rampStart + i * segSpan;
+      const b = a + segSpan;
+      const mid = (a + b) * 0.5;
+      const ya = bridgeDeckProfile(a, opts.rampStart, opts.spanStart, opts.spanEnd, opts.rampEnd, opts.deckHeight);
+      const yb = bridgeDeckProfile(b, opts.rampStart, opts.spanStart, opts.spanEnd, opts.rampEnd, opts.deckHeight);
+      const ym = (ya + yb) * 0.5;
+      const dy = yb - ya;
+      const len = Math.hypot(segSpan, dy) + 0.18;
+      const slope = Math.atan2(dy, segSpan);
+      const minYGuard = Math.min(ya, yb);
+      const maxYGuard = Math.max(ya, yb);
+
+      const deckGeo =
+        opts.axis === 'x'
+          ? track(new THREE.BoxGeometry(len, 0.72, opts.width))
+          : track(new THREE.BoxGeometry(opts.width, 0.72, len));
+      const segMesh = new THREE.Mesh(deckGeo, opts.deckMat);
+      if (opts.axis === 'x') {
+        segMesh.position.set(mid, ym - 0.32, opts.fixedCoord);
+        segMesh.rotation.z = slope;
+      } else {
+        segMesh.position.set(opts.fixedCoord, ym - 0.32, mid);
+        segMesh.rotation.x = -slope;
+      }
+      segMesh.receiveShadow = true;
+      segMesh.castShadow = true;
+      root.add(segMesh);
+
+      if (opts.paintLaneLines) {
+        const lineGeo =
+          opts.axis === 'x'
+            ? track(new THREE.BoxGeometry(len * 0.76, 0.03, 0.34))
+            : track(new THREE.BoxGeometry(0.34, 0.03, len * 0.76));
+        const centerLine = new THREE.Mesh(lineGeo, bridgeCenterLineMat);
+        if (opts.axis === 'x') {
+          centerLine.position.set(mid, ym + 0.045, opts.fixedCoord);
+          centerLine.rotation.z = slope;
+        } else {
+          centerLine.position.set(opts.fixedCoord, ym + 0.045, mid);
+          centerLine.rotation.x = -slope;
+        }
+        root.add(centerLine);
+
+        const edgeGeo =
+          opts.axis === 'x'
+            ? track(new THREE.BoxGeometry(len, 0.03, 0.28))
+            : track(new THREE.BoxGeometry(0.28, 0.03, len));
+        [-(opts.railOffset - 0.8), opts.railOffset - 0.8].forEach((eOff) => {
+          const edgeStripe = new THREE.Mesh(edgeGeo, bridgeEdgeLineMat);
+          if (opts.axis === 'x') {
+            edgeStripe.position.set(mid, ym + 0.045, opts.fixedCoord + eOff);
+            edgeStripe.rotation.z = slope;
+          } else {
+            edgeStripe.position.set(opts.fixedCoord + eOff, ym + 0.045, mid);
+            edgeStripe.rotation.x = -slope;
+          }
+          root.add(edgeStripe);
+        });
+      }
+
+      if (!opts.skipGuardrails) {
+        const railGeo =
+          opts.axis === 'x'
+            ? track(new THREE.BoxGeometry(len, 1.15, 0.55))
+            : track(new THREE.BoxGeometry(0.55, 1.15, len));
+        [-opts.railOffset, opts.railOffset].forEach((rOff) => {
+          const rail = new THREE.Mesh(railGeo, opts.railMat);
+          if (opts.axis === 'x') {
+            rail.position.set(mid, ym + 0.6, opts.fixedCoord + rOff);
+            rail.rotation.z = slope;
+            if (maxYGuard > 0.35) {
+              colliders.push({
+                minX: a,
+                maxX: b,
+                minZ: opts.fixedCoord + rOff - 0.5,
+                maxZ: opts.fixedCoord + rOff + 0.5,
+                minY: minYGuard - 0.4,
+                maxY: maxYGuard + 2.2,
+              });
+            }
+          } else {
+            rail.position.set(opts.fixedCoord + rOff, ym + 0.6, mid);
+            rail.rotation.x = -slope;
+            if (maxYGuard > 0.35) {
+              colliders.push({
+                minX: opts.fixedCoord + rOff - 0.5,
+                maxX: opts.fixedCoord + rOff + 0.5,
+                minZ: a,
+                maxZ: b,
+                minY: minYGuard - 0.4,
+                maxY: maxYGuard + 2.2,
+              });
+            }
+          }
+          rail.castShadow = true;
+          root.add(rail);
+        });
+      }
+    }
+
+    const pierOffset = Math.max(1.8, opts.width * 0.34);
+    for (const pc of opts.pierCoords) {
+      const py = bridgeDeckProfile(pc, opts.rampStart, opts.spanStart, opts.spanEnd, opts.rampEnd, opts.deckHeight);
+      const pierH = py + 4.8;
+      [-pierOffset, pierOffset].forEach((pOff) => {
+        const pier = new THREE.Mesh(track(new THREE.BoxGeometry(1.9, pierH, 1.9)), bridgePierMat);
+        if (opts.axis === 'x') {
+          pier.position.set(pc, py - pierH * 0.5 - 0.3, opts.fixedCoord + pOff);
+        } else {
+          pier.position.set(opts.fixedCoord + pOff, py - pierH * 0.5 - 0.3, pc);
+        }
+        pier.castShadow = true;
+        root.add(pier);
+      });
+    }
+  };
+
+  // West flat road connector from Suvan grid (x = 130) to bridge ramp (x = 158)
+  const bridgeApproachGeo = track(new THREE.PlaneGeometry(32, ROAD_WIDTH));
+  bridgeApproachGeo.rotateX(-Math.PI / 2);
+  const bridgeApproachMesh = new THREE.Mesh(bridgeApproachGeo, roadMatEW);
+  bridgeApproachMesh.position.set(144, 0.042, 40);
+  bridgeApproachMesh.receiveShadow = true;
+  root.add(bridgeApproachMesh);
+
+  addArchedBridge({
+    axis: 'x',
+    fixedCoord: 40,
+    rampStart: 158,
+    spanStart: 184,
+    spanEnd: 252,
+    rampEnd: 272,
+    deckHeight: 7.0,
+    width: ROAD_WIDTH,
+    railOffset: 10.8,
+    segments: 18,
+    deckMat: bridgeAsphaltMat,
+    railMat: metalTrimMat,
+    pierCoords: [174, 266],
+    paintLaneLines: true,
+  });
 
   const bridgeTowerMat = track(
     new THREE.MeshStandardMaterial({ color: '#c2410c', roughness: 0.45, metalness: 0.42 })
@@ -1193,44 +1391,50 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   const bridgeCableMat = track(
     new THREE.MeshStandardMaterial({ color: '#d4d4d8', roughness: 0.35, metalness: 0.85 })
   );
-  const bridgeRailGeo = track(new THREE.BoxGeometry(108, 1.15, 0.55));
-  [-8.3, 8.3].forEach((rzOff) => {
-    const rail = new THREE.Mesh(bridgeRailGeo, metalTrimMat);
-    rail.position.set(221.5, 0.6, 40 + rzOff);
-    rail.castShadow = true;
-    root.add(rail);
-    colliders.push({
-      minX: 168,
-      maxX: 275,
-      minZ: 40 + rzOff - 0.5,
-      maxZ: 40 + rzOff + 0.5,
-      maxY: 1.8,
-    });
-  });
 
-  const towerLegGeo = track(new THREE.BoxGeometry(1.8, 26, 1.8));
-  const towerBeamGeo = track(new THREE.BoxGeometry(1.4, 1.4, 19));
-  [196, 248].forEach((tx) => {
-    [-8.6, 8.6].forEach((tzOff) => {
+  const towerLegGeo = track(new THREE.BoxGeometry(1.9, 34, 1.9));
+  const towerBeamGeo = track(new THREE.BoxGeometry(1.5, 1.5, 24.4));
+  [190, 252].forEach((tx) => {
+    [-11.4, 11.4].forEach((tzOff) => {
       const leg = new THREE.Mesh(towerLegGeo, bridgeTowerMat);
-      leg.position.set(tx, 12.5, 40 + tzOff);
+      leg.position.set(tx, 12.6, 40 + tzOff);
       leg.castShadow = true;
       root.add(leg);
+      colliders.push({
+        minX: tx - 1.1,
+        maxX: tx + 1.1,
+        minZ: 40 + tzOff - 1.1,
+        maxZ: 40 + tzOff + 1.1,
+        maxY: 30,
+      });
     });
-    [15, 24].forEach((ty) => {
+    [18, 28].forEach((ty) => {
       const beam = new THREE.Mesh(towerBeamGeo, bridgeTowerMat);
       beam.position.set(tx, ty, 40);
       root.add(beam);
     });
   });
 
-  // Suspension main cables spanning between bridge towers
-  const spanCableGeo = track(new THREE.CylinderGeometry(0.14, 0.14, 54, 6));
+  // Suspension main cables + backstay anchor cables spanning above elevated deck
+  const spanCableGeo = track(new THREE.CylinderGeometry(0.16, 0.16, 62, 6));
   spanCableGeo.rotateZ(Math.PI / 2);
-  [-8.6, 8.6].forEach((tzOff) => {
+  const backstayLen = Math.hypot(30, 27);
+  const backstayGeo = track(new THREE.CylinderGeometry(0.12, 0.12, backstayLen, 6));
+  backstayGeo.rotateZ(Math.PI / 2);
+  [-11.4, 11.4].forEach((tzOff) => {
     const spanCable = new THREE.Mesh(spanCableGeo, bridgeCableMat);
-    spanCable.position.set(222, 24.2, 40 + tzOff);
+    spanCable.position.set(221, 28.4, 40 + tzOff);
     root.add(spanCable);
+
+    const westStay = new THREE.Mesh(backstayGeo, bridgeCableMat);
+    westStay.position.set(175, 15.2, 40 + tzOff);
+    westStay.rotation.z = Math.atan2(27, 30);
+    root.add(westStay);
+
+    const eastStay = new THREE.Mesh(backstayGeo, bridgeCableMat);
+    eastStay.position.set(264, 15.2, 40 + tzOff);
+    eastStay.rotation.z = -Math.atan2(27, 30);
+    root.add(eastStay);
   });
 
   // 3C. VENTURAS CITY (Second City East of Inter-City Bridge: x = 280..440, z = -120..120)
@@ -1312,21 +1516,34 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   vHeliGroup.add(vPadRing);
   root.add(vHeliGroup);
 
-  // 3D. SOUTHPORT HARBOR (City #3 South: x = -120..40, z = 260..420) & FLOWING SOUTH BAY RIVER (Ocean <-> Eastport)
-  const southBayMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(84, 520, 20, 44)), riverMat);
+  // 3D. SOUTHPORT HARBOR (City #3 South: x = -120..40, z = 260..420) & LOWERED SOUTH BAY RIVER (Ocean <-> Eastport)
+  const southBayMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(76, 520, 20, 44)), riverMat);
   southBayMesh.rotation.x = -Math.PI / 2;
   southBayMesh.rotation.z = Math.PI / 2;
-  southBayMesh.position.set(-15, -0.58, 209);
+  southBayMesh.position.set(-15, WATER_LEVEL_RIVER, 209);
   root.add(southBayMesh);
 
-  // Santa Playa Marina Boat Dock (x = -168, z = 138)
+  // Santa Playa Marina Boat Dock + sloped boat-level pontoon (x = -164..-176, z = 138)
   const marinaDock = new THREE.Mesh(
-    track(new THREE.BoxGeometry(26, 0.35, 8)),
+    track(new THREE.BoxGeometry(20, 0.35, 8)),
     track(new THREE.MeshStandardMaterial({ color: '#8b633c', roughness: 0.88 }))
   );
-  marinaDock.position.set(-164, 0.15, 138);
+  marinaDock.position.set(-154, 0.12, 138);
   marinaDock.receiveShadow = true;
   root.add(marinaDock);
+  const marinaRamp = new THREE.Mesh(
+    track(new THREE.BoxGeometry(10.5, 0.28, 6.2)),
+    track(new THREE.MeshStandardMaterial({ color: '#785330', roughness: 0.88 }))
+  );
+  marinaRamp.position.set(-168.5, -0.78, 138);
+  marinaRamp.rotation.z = Math.atan2(1.8, 10.2);
+  root.add(marinaRamp);
+  const marinaPontoon = new THREE.Mesh(
+    track(new THREE.BoxGeometry(7.5, 0.36, 7.5)),
+    track(new THREE.MeshStandardMaterial({ color: '#8b633c', roughness: 0.85 }))
+  );
+  marinaPontoon.position.set(-176, -1.68, 138);
+  root.add(marinaPontoon);
 
   // 3E-AIRPORT. SUVAN INTERNATIONAL AIRPORT (East of Venturas: x = 448..536, z = -128..128)
   const airportTarmacMat = track(
@@ -1412,32 +1629,65 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
     colliders.push({ minX: 457, maxX: 479, minZ: hz - 12, maxZ: hz + 12, maxY: 11 });
   });
 
-  // 3F. CLEAR INTER-CITY RAILWAY TRACK (x = 156, z = -440..420) & SOUTH BAY RAILWAY BRIDGE
-  const railBed = new THREE.Mesh(
-    track(new THREE.BoxGeometry(5.2, 0.24, 860)),
-    track(new THREE.MeshStandardMaterial({ color: '#44403c', roughness: 0.92 }))
-  );
-  railBed.position.set(156, 0.08, -10);
-  root.add(railBed);
-  const steelRailGeo = track(new THREE.BoxGeometry(0.2, 0.2, 860));
-  [-1.25, 1.25].forEach((rxOff) => {
-    const r = new THREE.Mesh(steelRailGeo, metalTrimMat);
-    r.position.set(156 + rxOff, 0.26, -10);
-    root.add(r);
-  });
+  // 3F. CLEAR INTER-CITY RAILWAY TRACK (split around elevated South Bay Railway Trestle Bridge)
+  const railBedMat = track(new THREE.MeshStandardMaterial({ color: '#44403c', roughness: 0.92 }));
+  const addFlatRailSegment = (zStart: number, zEnd: number) => {
+    const len = zEnd - zStart;
+    const mid = (zStart + zEnd) * 0.5;
+    const bed = new THREE.Mesh(track(new THREE.BoxGeometry(5.2, 0.24, len)), railBedMat);
+    bed.position.set(156, 0.08, mid);
+    root.add(bed);
+    const steelGeo = track(new THREE.BoxGeometry(0.2, 0.2, len));
+    [-1.25, 1.25].forEach((rxOff) => {
+      const r = new THREE.Mesh(steelGeo, metalTrimMat);
+      r.position.set(156 + rxOff, 0.26, mid);
+      root.add(r);
+    });
+  };
+  addFlatRailSegment(-440, 142);
+  addFlatRailSegment(272, 420);
 
-  // Steel Railway Trestle Bridge across South Bay River (z = 166..252 at x = 156)
-  const railBridgeDeck = new THREE.Mesh(
-    track(new THREE.BoxGeometry(6.4, 0.55, 88)),
-    track(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.5, metalness: 0.65 }))
+  // Elevated Steel Railway Trestle Bridge across South Bay River (z = 142..272 at x = 156, 7m high!)
+  const railDeckMat = track(
+    new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.5, metalness: 0.65 })
   );
-  railBridgeDeck.position.set(156, -0.05, 209);
-  root.add(railBridgeDeck);
-  [-18, 0, 18].forEach((pzOff) => {
-    const pier = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 3.2, 2.0)), metalTrimMat);
-    pier.position.set(156, -1.5, 209 + pzOff);
-    root.add(pier);
+  addArchedBridge({
+    axis: 'z',
+    fixedCoord: 156,
+    rampStart: 142,
+    spanStart: 178,
+    spanEnd: 234,
+    rampEnd: 272,
+    deckHeight: 7.0,
+    width: 6.4,
+    railOffset: 3.1,
+    segments: 16,
+    deckMat: railDeckMat,
+    railMat: metalTrimMat,
+    pierCoords: [168, 246],
+    skipGuardrails: true,
   });
+  // Elevated steel side rails & overhead truss frame over the center river span (7m high)
+  [-1.25, 1.25].forEach((rxOff) => {
+    const topRail = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.22, 56)), metalTrimMat);
+    topRail.position.set(156 + rxOff, 7.12, 206);
+    root.add(topRail);
+  });
+  [-2.9, 2.9].forEach((rxOff) => {
+    const trussTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.35, 0.45, 56)), metalTrimMat);
+    trussTop.position.set(156 + rxOff, 11.4, 206);
+    root.add(trussTop);
+    for (let pz = 180; pz <= 232; pz += 13) {
+      const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.35, 4.4, 0.35)), metalTrimMat);
+      post.position.set(156 + rxOff, 9.2, pz);
+      root.add(post);
+    }
+  });
+  for (let pz = 180; pz <= 232; pz += 13) {
+    const cross = new THREE.Mesh(track(new THREE.BoxGeometry(6.1, 0.35, 0.35)), metalTrimMat);
+    cross.position.set(156, 11.4, pz);
+    root.add(cross);
+  }
 
   // 3G. ELEVATED SKY METRO MONORAIL (y = 14.0, z = -40, x = -125..468) + PORTAL ARCHES & STATIONS
   const metroBeam = new THREE.Mesh(
@@ -1508,20 +1758,36 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   });
 
   // 3H. RURAL VILLAGES: PALETO CREEK VILLAGE (NW x = -132, z = -360) & EAST VALLEY VILLAGE (SE x = 305, z = 270)
-  // Paleto Creek wooden river bridge across Northwood River (z = -360, x = -105..-40)
-  const paletoRoadGeo = track(new THREE.PlaneGeometry(118, 12));
-  paletoRoadGeo.rotateX(-Math.PI / 2);
-  const paletoRoad = new THREE.Mesh(paletoRoadGeo, roadMatEW);
-  paletoRoad.position.set(-99, 0.08, -360);
-  paletoRoad.receiveShadow = true;
-  root.add(paletoRoad);
+  // West ground road from Paleto village (x = -158..-113) + Elevated Paleto Creek Bridge (x = -114..-50)
+  const fencePostMat = track(new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.94 }));
+  const paletoWestGeo = track(new THREE.PlaneGeometry(46, 12));
+  paletoWestGeo.rotateX(-Math.PI / 2);
+  const paletoWestRoad = new THREE.Mesh(paletoWestGeo, roadMatEW);
+  paletoWestRoad.position.set(-135, 0.05, -360);
+  paletoWestRoad.receiveShadow = true;
+  root.add(paletoWestRoad);
+  addArchedBridge({
+    axis: 'x',
+    fixedCoord: -360,
+    rampStart: -114,
+    spanStart: -92,
+    spanEnd: -62,
+    rampEnd: -50,
+    deckHeight: 5.6,
+    width: 12,
+    railOffset: 5.4,
+    segments: 12,
+    deckMat: bridgeAsphaltMat,
+    railMat: fencePostMat,
+    pierCoords: [-98, -54],
+    paintLaneLines: true,
+  });
 
   // Rural Village Off-Road Dirt Trails + Fences & Hay Bales (Paleto Creek & East Valley)
   const dirtTrailMat = track(
     new THREE.MeshStandardMaterial({ color: '#8f6b43', roughness: 0.96, metalness: 0.0 })
   );
   const hayMat = track(new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.92 }));
-  const fencePostMat = track(new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.94 }));
 
   const addDirtSegment = (x: number, z: number, len: number, width: number, yaw: number) => {
     const geo = track(new THREE.PlaneGeometry(width, len));
@@ -1587,23 +1853,29 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   addBungalow(304, 292, Math.PI, true);
   addBungalow(326, 292, Math.PI, true);
 
-  const causewayDeck = new THREE.Mesh(track(new THREE.BoxGeometry(ROAD_WIDTH, 0.36, 142)), roadMatNS);
-  causewayDeck.position.set(-40, -0.1, 190);
-  causewayDeck.receiveShadow = true;
-  root.add(causewayDeck);
+  // North ground connector (z = 128..149) + Elevated Southport Causeway Bridge (z = 148..252, 7m high!)
+  const causewayApproachGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 24));
+  causewayApproachGeo.rotateX(-Math.PI / 2);
+  const causewayApproach = new THREE.Mesh(causewayApproachGeo, roadMatNS);
+  causewayApproach.position.set(-40, 0.042, 138);
+  causewayApproach.receiveShadow = true;
+  root.add(causewayApproach);
 
-  const causewayRailGeo = track(new THREE.BoxGeometry(0.55, 1.15, 86));
-  [-8.3, 8.3].forEach((rxOff) => {
-    const rail = new THREE.Mesh(causewayRailGeo, metalTrimMat);
-    rail.position.set(-40 + rxOff, 0.6, 209);
-    root.add(rail);
-    colliders.push({
-      minX: -40 + rxOff - 0.5,
-      maxX: -40 + rxOff + 0.5,
-      minZ: 166,
-      maxZ: 252,
-      maxY: 1.8,
-    });
+  addArchedBridge({
+    axis: 'z',
+    fixedCoord: -40,
+    rampStart: 148,
+    spanStart: 178,
+    spanEnd: 234,
+    rampEnd: 252,
+    deckHeight: 7.0,
+    width: ROAD_WIDTH,
+    railOffset: 10.8,
+    segments: 16,
+    deckMat: bridgeAsphaltMat,
+    railMat: metalTrimMat,
+    pierCoords: [168, 246],
+    paintLaneLines: true,
   });
 
   const southNSGeo = track(new THREE.PlaneGeometry(ROAD_WIDTH, 176));
@@ -1798,12 +2070,12 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   pierApproach.rotation.z = -0.07;
   pierGroup.add(pierApproach);
 
-  // Pier wooden pilings extending down into ocean seabed
-  const pilingGeo = track(new THREE.CylinderGeometry(0.45, 0.5, 4.4, 8));
+  // Pier wooden pilings extending down into lowered ocean seabed
+  const pilingGeo = track(new THREE.CylinderGeometry(0.45, 0.5, 5.6, 8));
   for (let px = -148; px >= -222; px -= 12) {
     [-6.2, 6.2].forEach((pz) => {
       const p = new THREE.Mesh(pilingGeo, woodPostMat);
-      p.position.set(px, -1.6, 18 + pz);
+      p.position.set(px, -2.2, 18 + pz);
       pierGroup.add(p);
     });
   }
@@ -2268,7 +2540,7 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
 
     const splash = new THREE.Mesh(track(new THREE.RingGeometry(wf.width * 0.25, wf.width * 0.65, 24)), wfPoolMat);
     splash.rotation.x = -Math.PI / 2;
-    splash.position.set(wf.x, -0.4, wf.z + 10);
+    splash.position.set(wf.x, WATER_LEVEL_NORTH_RIVER + 0.08, wf.z + 10);
     root.add(splash);
   });
 
