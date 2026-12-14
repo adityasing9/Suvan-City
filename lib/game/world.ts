@@ -151,7 +151,7 @@ export const NORTHWOOD_ROAD_X = [-40, 40, 120];
 export const NORTHWOOD_ROAD_Z = [-440, -360, -280];
 export const TRAIN_STATIONS = [
   { x: 149, z: -320, name: 'Northwood Rail Station' },
-  { x: 149, z: 40, name: 'Suvan Central Rail' },
+  { x: 149, z: 8, name: 'Suvan Central Rail' },
   { x: 149, z: 340, name: 'Southport Rail Terminal' },
 ] as const;
 export const METRO_STATIONS = [
@@ -3243,6 +3243,45 @@ export function buildOpenWorld(textures: WorldTextures): WorldData {
   addTelecom5GTower(104, -64, 'JIO TRUE 5G', '#2563eb');
   addTelecom5GTower(426, -64, 'AIRTEL 5G+', '#ef4444');
   addPartyHouse(PARTY_HOUSE_POS.x, PARTY_HOUSE_POS.z, PARTY_HOUSE_POS.name);
+
+  // 3K. EXPANDED CITY DISTRICTS (Bigger Suvan Capital, Venturas, Southport & Northwood Skylines)
+  // Suvan Capital South Waterfront Towers (z = 148)
+  [
+    [-100, 148, 16, 14, 28, 0, false],
+    [-64, 148, 15, 14, 34, 2, true],
+    [-15, 148, 16, 15, 42, 1, true],
+    [16, 148, 15, 14, 32, 3, false],
+    [66, 148, 16, 14, 38, 4, true],
+    [98, 148, 15, 14, 26, 0, false],
+  ].forEach(([tx, tz, tw, td, th, tm, heli]) => {
+    addTowerBuilding(tx as number, tz as number, tw as number, td as number, th as number, tm as number, heli as boolean);
+  });
+
+  // Venturas City North & South High-Rise Expansion (z = -142 & z = 142)
+  [
+    [298, -142, 16, 15, 38, 1, true],
+    [338, -142, 16, 14, 46, 0, true],
+    [384, -142, 15, 15, 34, 4, false],
+    [422, -142, 15, 14, 40, 2, true],
+    [298, 142, 16, 14, 32, 3, false],
+    [338, 142, 15, 15, 42, 1, true],
+    [384, 142, 16, 14, 36, 0, false],
+    [422, 142, 15, 14, 28, 2, false],
+  ].forEach(([tx, tz, tw, td, th, tm, heli]) => {
+    addTowerBuilding(tx as number, tz as number, tw as number, td as number, th as number, tm as number, heli as boolean);
+  });
+
+  // Southport Harbor Expansion (z = 436) & Northwood Valley Alpine Lodges
+  [
+    [-96, 436, 16, 14, 24, 3, false],
+    [-64, 436, 15, 14, 30, 1, false],
+    [0, 436, 16, 14, 26, 2, false],
+    [32, 436, 15, 14, 22, 0, false],
+    [16, -264, 14, 13, 22, 4, false],
+    [66, -264, 14, 13, 26, 2, false],
+  ].forEach(([tx, tz, tw, td, th, tm, heli]) => {
+    addTowerBuilding(tx as number, tz as number, tw as number, td as number, th as number, tm as number, heli as boolean);
+  });
 
   // 4. SANTA PLAYA WOODEN PIER & LIFEGUARD TOWER (West Coast)
   const pierGroup = new THREE.Group();
