@@ -180,17 +180,26 @@ export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: 
           </div>
         </div>
 
-        {/* Mobile / Phone Desktop Recommendation Banner */}
-        <div className="md:hidden rounded-lg border border-amber-500/45 bg-stone-950/90 px-3.5 py-2.5 text-xs text-amber-100 shadow-lg backdrop-blur-sm">
-          <div className="flex items-start gap-2.5">
-            <Monitor className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold text-amber-300 uppercase tracking-wide">
-                Desktop Recommended:
-              </span>{' '}
-              For the best 3D graphics, full keyboard &amp; mouse controls, and smooth FPS, please switch to a{' '}
-              <strong className="text-white">Desktop or Laptop</strong>.
-            </div>
+        {/* Mobile / Phone Gate: Big "SWITCH TO DESKTOP" + tiny Play Anyway for external KBM */}
+        <div className="md:hidden rounded-xl border-2 border-amber-500/65 bg-stone-950/92 p-4 text-center shadow-2xl backdrop-blur-md space-y-2.5">
+          <div className="inline-flex items-center justify-center gap-2 text-amber-400">
+            <Monitor className="h-6 w-6" />
+          </div>
+          <div className="font-display text-2xl font-extrabold tracking-wider text-amber-400 uppercase leading-tight">
+            SWITCH TO DESKTOP
+          </div>
+          <p className="text-xs text-stone-300 leading-relaxed">
+            Suvan City is built for Desktop &amp; Laptop with full keyboard &amp; mouse controls.
+          </p>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={onStart}
+              className="inline-flex items-center gap-1 rounded border border-stone-700 bg-stone-900/90 px-2.5 py-1 text-[10px] font-medium text-stone-400 hover:text-stone-200 hover:border-stone-500 transition-colors cursor-pointer"
+            >
+              <Play className="h-2.5 w-2.5 fill-current" />
+              <span>Play anyway (keyboard &amp; mouse connected)</span>
+            </button>
           </div>
         </div>
 
@@ -198,7 +207,7 @@ export function TitleScreen({ hud, onStart, onOpenFeedback, onOpenQuickstart }: 
           <button
             type="button"
             onClick={onStart}
-            className="inline-flex items-center gap-3 rounded-md bg-amber-500 px-8 py-3.5 font-display text-xl font-bold tracking-wider text-stone-950 uppercase transition-transform duration-150 hover:bg-amber-400 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 cursor-pointer whitespace-nowrap shrink-0"
+            className="hidden md:inline-flex items-center gap-3 rounded-md bg-amber-500 px-8 py-3.5 font-display text-xl font-bold tracking-wider text-stone-950 uppercase transition-transform duration-150 hover:bg-amber-400 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Play className="h-5 w-5 fill-current" />
             <span>{hasProgress ? 'Continue Roam' : 'Play'}</span>
