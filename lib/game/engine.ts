@@ -582,7 +582,7 @@ export class SanPalmaEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.32;
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.0)
     );
@@ -604,10 +604,10 @@ export class SanPalmaEngine {
 
     this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 620);
 
-    this.hemiLight = new THREE.HemisphereLight(0xfbd39b, 0x4b4238, 0.72);
+    this.hemiLight = new THREE.HemisphereLight(0xfbd39b, 0x4b4238, 1.35);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffcf91, 1.85);
+    this.sunLight = new THREE.DirectionalLight(0xffcf91, 2.45);
     this.sunLight.position.set(-140, 95, 70);
     this.sunLight.castShadow = !this.isSoftwareGl;
     this.sunLight.shadow.mapSize.width = 1024;
@@ -2949,11 +2949,11 @@ export class SanPalmaEngine {
       this.fog.color.setHex(0xe5985b);
       this.fog.density = 0.0023;
       this.sunLight.color.setHex(0xffc982);
-      this.sunLight.intensity = 1.95;
+      this.sunLight.intensity = 2.45;
       this.hemiLight.color.setHex(0xffd2a1);
       this.hemiLight.groundColor.setHex(0x4a3b34);
-      this.hemiLight.intensity = 0.72;
-      this.renderer.toneMappingExposure = 1.08;
+      this.hemiLight.intensity = 1.35;
+      this.renderer.toneMappingExposure = 1.32;
       this.world.emissiveBuildingMats.forEach((m) => (m.emissiveIntensity = 0.34));
       this.world.streetLampMats.forEach((m) => (m.emissiveIntensity = 0.85));
 
@@ -2968,11 +2968,11 @@ export class SanPalmaEngine {
       this.fog.color.setHex(0x9bc9ea);
       this.fog.density = 0.0018;
       this.sunLight.color.setHex(0xfff5dc);
-      this.sunLight.intensity = 2.15;
+      this.sunLight.intensity = 2.6;
       this.hemiLight.color.setHex(0xcbe6ff);
       this.hemiLight.groundColor.setHex(0x6e6252);
-      this.hemiLight.intensity = 0.82;
-      this.renderer.toneMappingExposure = 1.02;
+      this.hemiLight.intensity = 1.45;
+      this.renderer.toneMappingExposure = 1.25;
       this.world.emissiveBuildingMats.forEach((m) => (m.emissiveIntensity = 0.05));
       this.world.streetLampMats.forEach((m) => (m.emissiveIntensity = 0.1));
 
@@ -2987,11 +2987,11 @@ export class SanPalmaEngine {
       this.fog.color.setHex(0x131b2e);
       this.fog.density = 0.0031;
       this.sunLight.color.setHex(0x8aa8e6);
-      this.sunLight.intensity = 0.65;
+      this.sunLight.intensity = 1.15;
       this.hemiLight.color.setHex(0x3a4d78);
       this.hemiLight.groundColor.setHex(0x16141a);
-      this.hemiLight.intensity = 0.55;
-      this.renderer.toneMappingExposure = 1.12;
+      this.hemiLight.intensity = 1.05;
+      this.renderer.toneMappingExposure = 1.35;
       this.world.emissiveBuildingMats.forEach((m) => (m.emissiveIntensity = 1.3));
       this.world.streetLampMats.forEach((m) => (m.emissiveIntensity = 1.95));
 
