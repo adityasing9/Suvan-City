@@ -393,6 +393,7 @@ export class SanPalmaEngine {
   private nextVehicleId = 1;
   private peds: PedestrianEntity[] = [];
   private buildingWorkers: BuildingWorkerEntity[] = [];
+  private hasDestroyedBuildings = false;
   private jcbHintCooldown = 0;
   private cableCarProgress = 0;
   private cableCarDir: 1 | -1 = 1;
@@ -577,7 +578,7 @@ export class SanPalmaEngine {
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
+      powerPreference: 'default',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -601,11 +602,7 @@ export class SanPalmaEngine {
     this.scene.fog = this.fog;
     this.scene.background = new THREE.Color(0xe69f66);
 
-    const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmremGenerator.dispose();
-
-    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 820);
+    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.3, 620);
 
     this.hemiLight = new THREE.HemisphereLight(0xfbd39b, 0x4b4238, 0.72);
     this.scene.add(this.hemiLight);
@@ -627,7 +624,7 @@ export class SanPalmaEngine {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const maxAniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
     this.textures = createWorldTextures(maxAniso);
     this.world = buildOpenWorld(this.textures);
     this.scene.add(this.world.root);
@@ -4793,7 +4790,7 @@ export class SanPalmaEngine {
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           obj.castShadow = true;
-          obj.receiveShadow = true;
+          obj.receiveShadow = false;
         }
       });
       const box = new THREE.Box3().setFromObject(scene);
@@ -6493,6 +6490,7 @@ export class SanPalmaEngine {
       });
     } else {
       target.destroyed = true;
+      this.hasDestroyedBuildings = true;
       target.collapseProgress = 0.01;
       target.rubbleGroup.visible = true;
       for (const col of target.colliders) {
@@ -6705,6 +6703,7 @@ export class SanPalmaEngine {
     for (let i = 0; i < this.buildingWorkers.length; i++) {
       const w = this.buildingWorkers[i];
       const onDemolished =
+        this.hasDestroyedBuildings &&
         w.role !== 'dancer' &&
         this.world.destructibleBuildings.some(
           (b) => b.destroyed && Math.abs(w.baseX - b.x) < b.w && Math.abs(w.baseZ - b.z) < b.d
@@ -8793,7 +8792,17 @@ export class SanPalmaEngine {
   private tick = (): void => {
     if (this.disposed) return;
 
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.lastTimeMs = performance.now();
+      this.frameId = window.requestAnimationFrame(this.tick);
+      return;
+    }
+
     const now = performance.now();
+    if (!this.isSoftwareGl && now - this.lastTimeMs < 24) {
+      this.frameId = window.requestAnimationFrame(this.tick);
+      return;
+    }
     const rawSec = (now - this.lastTimeMs) / 1000;
     this.lastTimeMs = now;
     const realDt = Math.min(Math.max(rawSec, 0.001), 0.05);
@@ -8992,7 +9001,7 @@ export class SanPalmaEngine {
     }
     this.justPressed.clear();
 
-    if ((this.shadowFrameParity++ & 1) === 0) {
+    if ((this.shadowFrameParity++ & 3) === 0) {
       this.renderer.shadowMap.needsUpdate = true;
     }
     this.renderer.render(this.scene, this.camera);
